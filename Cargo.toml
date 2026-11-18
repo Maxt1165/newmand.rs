@@ -1,0 +1,17 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/core",
+    "crates/asm",
+    # "tauri", # Descomenta cuando inicialices el backend de Tauri
+]
+
+[workspace.package]
+edition = "2024"
+version = "1.99.1"
+rust-version = "1.100"
+
+[workspace.dependencies]
+serde = { version = "1", features = ["derive"] }
+ron = "0.8"
+thiserror = "2"
