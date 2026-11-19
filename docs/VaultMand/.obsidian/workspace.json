@@ -11,14 +11,10 @@
             "id": "5e1ffedc3cbdc60f",
             "type": "leaf",
             "state": {
-              "type": "markdown",
-              "state": {
-                "file": "Arquitectura Propuesta.md",
-                "mode": "source",
-                "source": false
-              },
+              "type": "empty",
+              "state": {},
               "icon": "lucide-file",
-              "title": "Arquitectura Propuesta"
+              "title": "Nueva pestaña"
             }
           }
         ]
@@ -99,7 +95,6 @@
             "state": {
               "type": "backlink",
               "state": {
-                "file": "Arquitectura Propuesta.md",
                 "collapseAll": false,
                 "extraContext": false,
                 "sortOrder": "alphabetical",
@@ -118,7 +113,6 @@
             "state": {
               "type": "outgoing-link",
               "state": {
-                "file": "Arquitectura Propuesta.md",
                 "linksCollapsed": false,
                 "unlinkedCollapsed": true
               },
@@ -188,8 +182,23 @@
       "bases:Crear nueva base": false
     }
   },
-  "active": "5e1ffedc3cbdc60f",
+  "active": "a9035e88a19a74cf",
   "lastOpenFiles": [
+    "ide/ide.md",
+    "asm/ensamblador.md",
+    "core/inicio.md",
+    "frontend/stack.md",
+    "Indice.md",
+    "core/Repertorio de Instrucciones (ISA).md",
+    "core/Arquitectura Computadora Basica.md",
+    "general/Arquitectura Propuesta.md",
+    "general",
+    "ide",
+    "asm",
+    "core",
+    "frontend",
+    "Arquitectura Computadora Basica.md",
+    "Repertorio de Instrucciones (ISA).md",
     "Arquitectura Propuesta.md"
   ]
 }
