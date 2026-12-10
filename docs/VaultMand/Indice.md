@@ -10,12 +10,13 @@ Documentación técnica de referencia para el proyecto **NewMand.rs**.
 ## Organización del equipo
 
 - **Max:** ensamblador (`crates/asm`) e IDE (`gui/`).
-- **Lesly:** núcleo de simulación (`crates/core`) y capa visual (`gui/`).
+- **Lesly y Ariana:** núcleo de simulación (`crates/core`) en Fase 1 y capa visual (`gui/` + puente `tauri/`) en Fase 2 — ver [[general/Ruta de Trabajo]].
 
 ## Mapa de notas
 
 ### General
 - [[general/Arquitectura Propuesta]] — Visión de capas, stack general, persistencia `.ron` y flujo de errores.
+- [[general/Ruta de Trabajo]] — Lista de tareas por fases y distribución de trabajo entre Lesly y Ariana.
 
 ### Núcleo (`crates/core`)
 - [[core/inicio]] — Punto de partida e implementación del primer MVP (por completar).
@@ -30,3 +31,4 @@ Documentación técnica de referencia para el proyecto **NewMand.rs**.
 - [[ide/ide]] — Diseño del editor ASM y paneles de depuración (por completar).
 
 <!-- Responsable: Max | Agente: Antigravity | Modelo: Gemini 4 Hydrogen (Medium) | Fecha: 2026-11-18 22:53:07 -05:00 -->
+<!-- Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-10 00:58:01 -05:00 -->

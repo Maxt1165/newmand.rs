@@ -22,17 +22,17 @@ Relacionado: [[Arquitectura Propuesta]] | [[Repertorio de Instrucciones (ISA)]]
 
 ### 2.1. Registros del procesador
 
-| Registro | Ancho | Función |
-| :--- | :--- | :--- |
-| `DR` | 16 bits | Registro de Datos (*Data Register*): almacena operandos leídos de memoria. |
-| `AR` | 12 bits | Registro de Dirección (*Address Register*): direcciona la memoria principal. |
-| `AC` | 16 bits | Acumulador (*Accumulator*): operando principal y destino de la ALU. |
-| `IR` | 16 bits | Registro de Instrucción (*Instruction Register*): contiene la palabra de instrucción actual. |
-| `PC` | 12 bits | Contador de Programa (*Program Counter*): dirección de la siguiente instrucción. |
-| `TR` | 16 bits | Registro Temporal (*Temporary Register*): resguardo temporal (p. ej. ciclo de interrupción). |
-| `INPR` | 8 bits | Registro de Entrada (*Input Register*): carácter procedente del dispositivo de entrada. |
-| `OUTR` | 8 bits | Registro de Salida (*Output Register*): carácter hacia el dispositivo de salida. |
-| `SP` | *Por definir* | Registro Puntero de Pila (*Stack Pointer*): extensión propia del proyecto. |
+| Registro | Ancho         | Función                                                                                      |
+| :------- | :------------ | :------------------------------------------------------------------------------------------- |
+| `DR`     | 16 bits       | Registro de Datos (*Data Register*): almacena operandos leídos de memoria.                   |
+| `AR`     | 12 bits       | Registro de Dirección (*Address Register*): direcciona la memoria principal.                 |
+| `AC`     | 16 bits       | Acumulador (*Accumulator*): operando principal y destino de la ALU.                          |
+| `IR`     | 16 bits       | Registro de Instrucción (*Instruction Register*): contiene la palabra de instrucción actual. |
+| `PC`     | 12 bits       | Contador de Programa (*Program Counter*): dirección de la siguiente instrucción.             |
+| `TR`     | 16 bits       | Registro Temporal (*Temporary Register*): resguardo temporal (p. ej. ciclo de interrupción). |
+| `INPR`   | 8 bits        | Registro de Entrada (*Input Register*): carácter procedente del dispositivo de entrada.      |
+| `OUTR`   | 8 bits        | Registro de Salida (*Output Register*): carácter hacia el dispositivo de salida.             |
+| `SP`     | *Por definir* | Registro Puntero de Pila (*Stack Pointer*): extensión propia del proyecto.                   |
 
 **Entradas de control de registros (`L`, `C`, `I`):**
 En el diseño de hardware (`UndCtrl.circ`), los registros de carga paralela e incremento utilizan tres señales de control: `L` (*Load* — cargar entrada desde el bus), `C` (*Clear* — limpiar a cero) e `I` (*Increment* — incrementar en 1). *(Nota: algunas diapositivas iniciales del curso invierten las letras `C`/`L` al describir la tabla de verdad; en la implementación se adopta `L` = Load, `C` = Clear, `I` = Increment).*
