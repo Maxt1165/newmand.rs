@@ -10,7 +10,7 @@ Documentación técnica de referencia para el proyecto **NewMand.rs**.
 ## Organización del equipo
 
 - **Max:** ensamblador (`crates/asm`) e IDE (`gui/`).
-- **Lesly y Ariana:** núcleo de simulación (`crates/core`) en Fase 1 y capa visual (`gui/` + puente `tauri/`) en Fase 2 — ver [[general/Ruta de Trabajo]].
+- **Lesly y Ariana:** núcleo de simulación (`crates/core`) y capa visual (`gui/` + puente `tauri/`) -  ver [[general/Ruta de Trabajo]].
 
 ## Mapa de notas
 
@@ -22,6 +22,7 @@ Documentación técnica de referencia para el proyecto **NewMand.rs**.
 - [[core/inicio]] — Punto de partida e implementación del primer MVP (por completar).
 - [[core/Arquitectura Computadora Basica]] — Memoria, registros, bus común, ALU, Unidad de Control y extensión `SP` pendiente.
 - [[core/Repertorio de Instrucciones (ISA)]] — Formato de 16 bits, ciclo de instrucción, tablas RTL e instrucciones base.
+- [[core/Justificacion de enfoque para pila]] — Fundamentos, comparación entre *Memory Stack* y *Register Stack*, criterio de Morris Mano y aporte del proyecto.
 
 ### Ensamblador (`crates/asm`)
 - [[asm/ensamblador]] — Especificación y diseño del analizador y traductor ensamblador (por completar).
@@ -31,4 +32,4 @@ Documentación técnica de referencia para el proyecto **NewMand.rs**.
 - [[ide/ide]] — Diseño del editor ASM y paneles de depuración (por completar).
 
 <!-- Responsable: Max | Agente: Antigravity | Modelo: Gemini 4 Hydrogen (Medium) | Fecha: 2026-11-18 22:53:07 -05:00 -->
-<!-- Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-10 00:58:01 -05:00 -->
+<!-- Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Hydrogen (Medium) | Fecha: 2026-12-11 18:10:59 -05:00 -->

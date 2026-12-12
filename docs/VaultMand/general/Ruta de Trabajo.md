@@ -13,33 +13,36 @@ El módulo **Stack / `SP`** se divide entre la capa de hardware/datos (Bloque 1A
 
 Relacionado: [[Indice]] | [[general/Arquitectura Propuesta]] | [[core/Arquitectura Computadora Basica]] | [[core/Repertorio de Instrucciones (ISA)]] | [[frontend/stack]]
 
-## Fase 0 — Alineación y contratos previos
+## Fase 0 — Alineación y contratos previos *(Lesly)*
 
 Etapa previa de diseño en la que se acuerdan las reglas técnicas y los formatos de intercambio antes de escribir código, evitando retrabajos e incompatibilidades entre `crates/core`, `crates/asm`, `tauri/` y `gui/`.
 
-### Bloque 0A — Diseño de hardware de la Pila y su ISA *(Responsable: por asignar)*
+### Bloque 0A — Diseño de hardware de la Pila y su ISA 
 
 Definición arquitectónica de cómo opera la pila dentro del procesador y qué instrucciones nuevas incorpora el repertorio, asegurando coherencia entre el hardware simulado y las secuencias RTL.
 
-- [ ] Cerrar las 4 decisiones abiertas del módulo **Stack / `SP`** en [[core/Arquitectura Computadora Basica]]:
-  - **Ubicación de la pila:** definir si la pila vive en una zona reservada dentro de la memoria principal de `4096` palabras o en un arreglo de memoria independiente dedicado al hardware de pila.
-  - **Ancho y crecimiento de `SP`:** establecer cuántos bits tiene el registro `SP` (por ejemplo, `12` bits si direcciona memoria principal) y si al hacer `PUSH` el puntero incrementa o decrementa.
-  - **Conexión al bus común:** decidir si `SP` se conecta al bus común usando el código actualmente libre `000` del selector `S2 S1 S0`, ampliando el selector de bus o empleando una ruta de datos directa.
-  - **Umbrales de error:** fijar la condición exacta en la que el núcleo debe detenerse y reportar *Stack Overflow* (pila llena) y *Stack Underflow* (pila vacía).
-- [ ] Acordar con Max las instrucciones de pila en [[core/Repertorio de Instrucciones (ISA)]]:
-  - Seleccionar los nemónicos finales (`PUSH`, `POP`, `CALL`, `RET` u otros equivalentes) para que el ensamblador (`crates/asm`) y el simulador (`crates/core`) utilicen el mismo repertorio.
-  - Asignar el código binario y hexadecimal de 16 bits de cada instrucción nueva (aprovechando bits libres del formato o una codificación propia).
-  - Redactar la secuencia de microoperaciones RTL que ejecuta cada instrucción de pila paso a paso según los tiempos `T0..T15`.
+Detalles : [[core/Justificacion de enfoque para pila]]
 
-### Bloque 0B — Contratos de datos en Rust y guía del MVP *(Responsable: por asignar)*
+- [x] Cerrar las 4 decisiones abiertas del módulo **Stack / `SP`** en [[core/Arquitectura Computadora Basica]]:
+  - **Ubicación de la pila:** definir si la pila vive en una zona reservada dentro de la memoria principal de `4096` palabras o en un arreglo de memoria independiente dedicado al hardware de pila.  ==🟢DECISIÓN: Vive en una zona en la memoria.== 
+  - **Ancho y crecimiento de `SP`:** establecer cuántos bits tiene el registro `SP` y si al hacer `PUSH` el puntero incrementa o decrementa. ==🟢DECISIÓN: Tiene 12 bits como PC, y con PUSH su puntero decrementa.== 
+  - **Conexión al bus común:** decidir si `SP` se conecta al bus común usando el código actualmente libre `000` del selector `S2 S1 S0`, ampliando el selector de bus o empleando una ruta de datos directa. ==🟢DECISIÓN: Se conecta SP a AR con un multiplexor de 2 x 1 que deje entrar la dirección ya sea del bus o de SP== 
+  - **Umbrales de error:** fijar la condición exacta en la que el núcleo debe detenerse y reportar *Stack Overflow* (pila llena) y *Stack Underflow* (pila vacía).  ==🟢DECISIÓN: Límite por configuración con valor por defecto modificable== 
+- [x] Acordar con Max las instrucciones de pila en [[core/Repertorio de Instrucciones (ISA)]]:
+  - Seleccionar los nemónicos finales (`PUSH`, `POP`, `CALL`, `RET` u otros equivalentes) para que el ensamblador (`crates/asm`) y el simulador (`crates/core`) utilicen el mismo repertorio. ==🟢DECISIÓN:  Son PSHD, POPD, BSAS, RETS== 
+  - Asignar el código binario y hexadecimal de 16 bits de cada instrucción nueva (aprovechando bits libres del formato o una codificación propia). ==🟢DECISIÓN:  F008 - PSHD, F004 - POPD, F002 - RETS, F001-BSAS== 
+  - Redactar la secuencia de microoperaciones RTL que ejecuta cada instrucción de pila paso a paso según los tiempos `T0..T15`. ==🟢DECISIÓN:  Revisar el apartado 5 del repertorio== 
+
+### Bloque 0B — Contratos de datos en Rust y guía del MVP  
 
 Definición de las estructuras de intercambio entre el núcleo, el puente Tauri y la interfaz gráfica, junto con la guía de arranque y los criterios de validación del primer MVP en `crates/core`.
 
-- [ ] Definir los tipos de frontera compartidos (contratos de datos entre capas):
+Revisar : [[core/inicio]]
+- [x] Definir los tipos de frontera compartidos (contratos de datos entre capas):
   - **`EstadoSimulacion`:** estructura de datos que representa la fotografía completa del procesador en un instante (valores de todos los registros, banderas, memoria, pila y ciclo de reloj) para enviarla desde `crates/core` hacia `tauri/` y `gui/`.
   - **Enum `ErrorNucleo` (`thiserror` + `serde::Serialize`):** catálogo tipado de errores que el núcleo puede detectar y serializar hacia la interfaz (por ejemplo, *Stack Overflow*, *Stack Underflow*, contención de bus o dirección inválida), incluyendo metadatos útiles como el valor de `SP` o el componente afectado.
   - **Esquema `.ron`:** estructura de los archivos legibles en formato *Rusty Object Notation* para guardar y cargar circuitos (componentes, coordenadas en el canvas y conexiones) junto con estados iniciales de memoria.
-- [ ] Documentar el punto de partida y los criterios del primer MVP en [[core/inicio]]:
+- [x] Documentar el punto de partida y los criterios del primer MVP en [[core/inicio]]:
   - Registrar la guía inicial de compilación y pruebas de `crates/core`, junto con el criterio de aceptación del primer hito: introducir secuencias binarias de forma manual hacia la Unidad de Control, ejecutar los pulsos de reloj y verificar mediante salida en consola y `cargo test` la transición correcta de registros y señales.
 
 ### Validación conjunta (Lesly, Ariana y Max)
@@ -103,4 +106,4 @@ Construcción de los paneles de inspección y control para el usuario final (reg
 - [ ] Implementar el flujo de interfaz para abrir y guardar archivos `.ron`.
 - [ ] Integrar las vistas con el editor ASM/IDE de Max y validar el flujo completo con circuitos y programas en `examples/`.
 
-<!-- Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-10 01:10:07 -05:00 -->
+<!-- Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Hydrogen (Medium) | Fecha: 2026-12-11 20:53:46 -05:00 -->

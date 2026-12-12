@@ -10,6 +10,8 @@ estado: referencia-base
 
 Referencia del conjunto de instrucciones de 16 bits, microoperaciones RTL y formato ensamblador del computador base.
 
+**ISA** son las siglas en inglés de ***Instruction Set Architecture***. Constituye el contrato entre el software (`crates/asm`) y el hardware (`crates/core`) : especifica todo sobre las instrucciones entiende la CPU.  
+
 Relacionado: [[Arquitectura Computadora Basica]] | [[Arquitectura Propuesta]]
 
 ## 1. Formato de Instrucción (16 bits)
@@ -93,12 +95,24 @@ Se ejecutan en `T3 D7 I Bi` con reinicio `SC ← 0`:
 - **Etiquetas:** hasta 3 caracteres (`L(L|D)*`), seguidas de coma (ej. `op1,`).
 - **Comentarios:** iniciados con `/`.
 
-## 5. Instrucciones de Pila (*Stack*) — *Pendiente de definición*
+## 5. Instrucciones de Pila (*Stack*) — *Propuesta )*
 
-Queda pendiente asignar los códigos de operación y secuencias RTL para las operaciones de pila (ej. `PUSH`, `POP`, `CALL`, `RET` o equivalentes), aprovechando bits libres en IRR/IES (como `B5..B0` de `Fxxx`) o un esquema de codificación propio según se defina el módulo `SP`.
+Se asignan los bits libres `B3..B0` del grupo IES (`D7 = 1`, `I = 1`, `Fxxx`) con reinicio `SC ← 0`:
+Información que se incluirá en [[Arquitectura Computadora Basica]] si se aprueba: 
+Para direccionar la pila se emplea el registro `SP` (12 bits, inicializado en `000`, con crecimiento descendente y umbral configurable `stack_limit`, por defecto `0xF00`) enlazado a `AR` mediante `S_SP` (véase [[core/Justificacion de enfoque para pila]]):
+
+| Nemónico   |  Hex   |      Bit (`Fxxx`)       | Secuencia RTL de ejecución (bajo `D7 I`)                                                                                                                                                                                |
+| :--------- | :----: | :---------------------: | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `PSHD`     | `F008` |          `B3`           | `T3`: si `SP == stack_limit` → error *Stack Overflow*,<br>       si no `SP ← SP - 1`<br>`T4`: `AR ← SP` (Con `S_SP = 1`)<br>`T5`: `M[AR] ← AC`, `SC ← 0`                                                                |
+| `POPD`     | `F004` |          `B2`           | `T3`: si `SP == 000` → error *Stack Underflow* <br>       si no `AR ← SP` (Con `S_SP = 1`)<br>`T4`: `DR ← M[AR]`<br>`T5`: `AC ← DR`, `SP ← SP + 1`, `SC ← 0`                                                            |
+| `RETS`     | `F002` |          `B1`           | `T3`: si `SP == 000` → error *Stack Underflow*<br>       si no `AR ← SP` (`S_SP = 1`)<br>`T4`: `PC ← M[AR]`, `SP ← SP + 1`, `SC ← 0`                                                                                    |
+| `BSAS Dir` | `F001` | `B0` <br>*(2 palabras)* | `T3`: si `SP == stack_limit` → error *Stack Overflow*<br>        si no `AR ← PC`<br>`T4`: `TR ← M[AR]`, `PC ← PC + 1`, `SP ← SP - 1`<br>`T5`: `AR ← SP` (`S_SP = 1`)<br>`T6`: `M[AR] ← PC`<br>`T7`: `PC ← TR`, `SC ← 0` |
+
+*Nota sobre `BSAS Dir` (2 palabras):* la primera palabra almacena `F001` y la palabra contigua (`M[PC]`) contiene la dirección de 12 bits de la subrutina; al incrementarse `PC` en `T4`, queda apuntando a la dirección de retorno real que se apila en `T6`.
 
 ## 6. Alcance del Primer MVP
 
 El primer hito funcional consiste en introducir secuencias binarias de forma manual hacia la Unidad de Control en `crates/core`, ejecutar los ciclos de instrucción correspondientes y verificar por salida en consola (`println!`/tests) la correcta transición de registros y señales.
 
 <!-- Responsable: Max | Agente: Antigravity | Modelo: Gemini 4 Hydrogen (Medium) | Fecha: 2026-11-18 22:37:00 -05:00 -->
+<!-- Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Hydrogen (Medium) | Fecha: 2026-12-11 20:18:17 -05:00 -->
