@@ -22,17 +22,17 @@ Relacionado: [[Arquitectura Propuesta]] | [[Repertorio de Instrucciones (ISA)]]
 
 ### 2.1. Registros del procesador
 
-| Registro | Ancho         | Función                                                                                      |
-| :------- | :------------ | :------------------------------------------------------------------------------------------- |
-| `DR`     | 16 bits       | Registro de Datos (*Data Register*): almacena operandos leídos de memoria.                   |
-| `AR`     | 12 bits       | Registro de Dirección (*Address Register*): direcciona la memoria principal.                 |
-| `AC`     | 16 bits       | Acumulador (*Accumulator*): operando principal y destino de la ALU.                          |
-| `IR`     | 16 bits       | Registro de Instrucción (*Instruction Register*): contiene la palabra de instrucción actual. |
-| `PC`     | 12 bits       | Contador de Programa (*Program Counter*): dirección de la siguiente instrucción.             |
-| `TR`     | 16 bits       | Registro Temporal (*Temporary Register*): resguardo temporal (p. ej. ciclo de interrupción). |
-| `INPR`   | 8 bits        | Registro de Entrada (*Input Register*): carácter procedente del dispositivo de entrada.      |
-| `OUTR`   | 8 bits        | Registro de Salida (*Output Register*): carácter hacia el dispositivo de salida.             |
-| `SP`     | *Por definir* | Registro Puntero de Pila (*Stack Pointer*): extensión propia del proyecto.                   |
+| Registro | Ancho   | Función                                                                                      |
+| :------- | :------ | :------------------------------------------------------------------------------------------- |
+| `DR`     | 16 bits | Registro de Datos (*Data Register*): almacena operandos leídos de memoria.                   |
+| `AR`     | 12 bits | Registro de Dirección (*Address Register*): direcciona la memoria principal.                 |
+| `AC`     | 16 bits | Acumulador (*Accumulator*): operando principal y destino de la ALU.                          |
+| `IR`     | 16 bits | Registro de Instrucción (*Instruction Register*): contiene la palabra de instrucción actual. |
+| `PC`     | 12 bits | Contador de Programa (*Program Counter*): dirección de la siguiente instrucción.             |
+| `TR`     | 16 bits | Registro Temporal (*Temporary Register*): resguardo temporal (p. ej. ciclo de interrupción). |
+| `INPR`   | 8 bits  | Registro de Entrada (*Input Register*): carácter procedente del dispositivo de entrada.      |
+| `OUTR`   | 8 bits  | Registro de Salida (*Output Register*): carácter hacia el dispositivo de salida.             |
+| `SP`     | 12 bits | Registro Puntero de Pila (*Stack Pointer*): direcciona la cima de la pila en memoria.        |
 
 **Entradas de control de registros (`L`, `C`, `I`):**
 En el diseño de hardware (`UndCtrl.circ`), los registros de carga paralela e incremento utilizan tres señales de control: `L` (*Load* — cargar entrada desde el bus), `C` (*Clear* — limpiar a cero) e `I` (*Increment* — incrementar en 1). *(Nota: algunas diapositivas iniciales del curso invierten las letras `C`/`L` al describir la tabla de verdad; en la implementación se adopta `L` = Load, `C` = Clear, `I` = Increment).*
@@ -84,13 +84,14 @@ Recibe entradas de `AC` (16 bits), `DR` (16 bits) e `INPR` (8 bits), y entrega u
 - **Decodificador de operación:** decodificador `3x8` sobre `IR[14:12]` que genera `D0` a `D7`.
 - **Señales de entrada a la UC:** `T0..T15`, `D0..D7`, `I` (`IR[15]`), `B0..B11` (`IR[11:0]`), además de `R`, `FGI`, `FGO`, `IEN` y condiciones de salto (`AC`, `DR`, `E`).
 
-## 6. Extensión Stack y Puntero de Pila (`SP`) — *Pendiente de definición*
+## 6. Extensión Stack y Puntero de Pila (`SP`)
 
-Quedan abiertas las siguientes decisiones arquitectónicas antes de cerrar los tipos de frontera:
+Para direccionar la pila se emplea el registro `SP` (12 bits, inicializado en `000`, con crecimiento descendente y umbral configurable `stack_limit`, por defecto `0xF00`) enlazado a `AR` mediante `S_SP` (véase [[core/Justificacion de enfoque para pila]] y [[core/inicio]]):
 
-1. **Ubicación de la pila:** memoria principal compartida (con dirección base/límite definida) frente a un módulo de pila dedicado por hardware.
-2. **Ancho y dirección de crecimiento de `SP`:** 12 bits si direcciona memoria principal (crecimiento ascendente o descendente) o tamaño propio si usa almacenamiento separado.
-3. **Conexión al bus común:** uso del código `000` (actualmente libre), ampliación del selector `S` o ruta de datos dedicada sin pasar por el bus principal.
-4. **Condiciones de error en núcleo:** umbrales exactos para *Stack Overflow* y *Stack Underflow*.
+1. **Ubicación de la pila:** reside en una zona reservada de la memoria principal (`4096 × 16` bits), creciendo desde el extremo superior (`0xFFF`) hacia direcciones menores hasta `stack_limit`.
+2. **Ancho y dirección de crecimiento de `SP`:** registro bidireccional de `12 bits` inicializado en `000` (pila vacía). Al apilar (`PSH`, `BSS`) decrementa (`SP ← SP - 1`, pasando de `000` a `FFF` en la primera inserción por aritmética modular de 12 bits) y al desapilar (`POP`, `RET`) incrementa (`SP ← SP + 1`).
+3. **Conexión al bus común:** el selector del bus común (`S2 S1 S0`) permanece sin cambios. Se incorpora una ruta directa de `SP` hacia la entrada de carga de `AR` mediante un multiplexor `2×1` de 12 bits gobernado por la señal `S_SP` (`0`: Bus Común; `1`: `SP`).
+4. **Condiciones de error en núcleo:** se reporta *Stack Underflow* al intentar desapilar (`POP`, `RET`) con `SP == 000`, y *Stack Overflow* al intentar apilar (`PSH`, `BSS`) cuando `SP == stack_limit` (`0xF00` por defecto, modificable por configuración). Ante cualquiera de estos fallos, el núcleo detiene la ejecución (`H ← 0`) sin corromper la memoria ni el estado previo.
 
 <!-- Responsable: Max | Agente: Antigravity | Modelo: Gemini 4 Hydrogen (Medium) | Fecha: 2026-11-18 22:37:00 -05:00 -->
+<!-- Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Hydrogen (Medium) | Fecha: 2026-12-12 15:29:37 -05:00 -->

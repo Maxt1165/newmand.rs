@@ -88,12 +88,12 @@ En la literatura académica y repositorios educativos (Logisim, Verilog/VHDL y s
 # Decisiones 
 ## Propuesta de nemónicos para la extensión de pila 
 
-Se propone incorporar cuatro instrucciones uniformes de 4 caracteres, sujetas a validación de codificación binaria de 16 bits en [[core/Repertorio de Instrucciones (ISA)]] y `crates/asm`:
+Se propone incorporar cuatro instrucciones uniformes de 3 caracteres, sujetas a validación de codificación binaria de 16 bits en [[core/Repertorio de Instrucciones (ISA)]] y `crates/asm`:
 
-- `BSAS Dir` (*Branch and Save Address on Stack*): reemplaza a `BSA` en subrutinas complejas; requiere dirección de 12 bits para apilar `PC` y saltar al inicio de la subrutina.
-- `RETS` (*Return from Stack*): desapila la dirección de retorno hacia `PC` sin requerir operando de dirección.
-- `PSHD` (*Push Data*): apila el dato contenido en `AC` sin requerir operando de dirección.
-- `POPD` (*Pop Data*): desapila el dato de la cima hacia `AC` sin requerir operando de dirección.
+- `BSS Dir` (*Branch and Save Address on Stack*): reemplaza a `BSA` en subrutinas complejas; requiere dirección de 12 bits para apilar `PC` y saltar al inicio de la subrutina.
+- `RET` (*Return from Stack*): desapila la dirección de retorno hacia `PC` sin requerir operando de dirección.
+- `PSH` (*Push Data*): apila el dato contenido en `AC` sin requerir operando de dirección.
+- `POP` (*Pop Data*): desapila el dato de la cima hacia `AC` sin requerir operando de dirección.
 
 ## ¿Cómo conectar `SP` al Bus Común y a la memoria?
 
@@ -112,8 +112,8 @@ Esta solución conserva intacto el Bus Común (`S2 S1 S0`) y mantiene la regla d
 
 Para evitar que la pila corrompa instrucciones del programa o intente leer fuera del rango asignado, el núcleo debe validar dos condiciones límite antes de ejecutar cualquier escritura o lectura sobre la pila:
 
-1. ***Stack Underflow* (pila vacía):** ocurre al ejecutar `POPD` o `RETS` cuando la pila no contiene elementos. Dado que la memoria principal abarca de `000` (`0`) a `FFF` (`4095`), la dirección conceptual `4096` (`0x1000`) no cabe en un registro de 12 bits; por ello, se adopta **`SP = 000`** como estado inicial de pila vacía. Al primer `PSHD` o `BSAS`, el decremento modular de 12 bits lleva `SP` de `000` a `FFF`, y cualquier intento de desapilar cuando `SP == 000` detiene la ejecución reportando *Stack Underflow*.
-2. ***Stack Overflow* (pila llena):** ocurre al ejecutar `PSHD` o `BSAS` cuando la pila ha alcanzado su frontera inferior. La CPU no puede detectar una colisión inspeccionando el contenido de la RAM (pues `0000` es tanto el valor por defecto como un dato válido), por lo que requiere un umbral explícito de frontera inferior.
+1. ***Stack Underflow* (pila vacía):** ocurre al ejecutar `POP` o `RET` cuando la pila no contiene elementos. Dado que la memoria principal abarca de `000` (`0`) a `FFF` (`4095`), la dirección conceptual `4096` (`0x1000`) no cabe en un registro de 12 bits; por ello, se adopta **`SP = 000`** como estado inicial de pila vacía. Al primer `PSH` o `BSS`, el decremento modular de 12 bits lleva `SP` de `000` a `FFF`, y cualquier intento de desapilar cuando `SP == 000` detiene la ejecución reportando *Stack Underflow*.
+2. ***Stack Overflow* (pila llena):** ocurre al ejecutar `PSH` o `BSS` cuando la pila ha alcanzado su frontera inferior. La CPU no puede detectar una colisión inspeccionando el contenido de la RAM (pues `0000` es tanto el valor por defecto como un dato válido), por lo que requiere un umbral explícito de frontera inferior.
 
 ### Definición de la frontera inferior (fija configurable vs. registro dinámico)
 
@@ -126,21 +126,21 @@ Esta elección coincide con la literatura de Morris Mano (*Computer System Archi
 
 ## Instrucciones de pila
 
-En el repertorio base de Morris Mano (véase [[core/Repertorio de Instrucciones (ISA)]]), las instrucciones de entrada y salida (`Fxxx`, con `CodOp = 111` e `I = 1`) ocupan únicamente los bits `B11..B6` (`F800` a `F040`), dejando libres los bits `B5..B0`. Dado que `PSHD`, `POPD` y `RETS` no requieren operando de dirección en memoria, pueden ubicarse directamente en esos bits libres sin alterar el decodificador `3×8`:
+En el repertorio base de Morris Mano (véase [[core/Repertorio de Instrucciones (ISA)]]), las instrucciones de entrada y salida (`Fxxx`, con `CodOp = 111` e `I = 1`) ocupan únicamente los bits `B11..B6` (`F800` a `F040`), dejando libres los bits `B5..B0`. Dado que `PSH`, `POP` y `RET` no requieren operando de dirección en memoria, pueden ubicarse directamente en esos bits libres sin alterar el decodificador `3×8`:
 
-- `PSHD` → `F008` (`B3`): apila el valor de `AC`.
-- `POPD` → `F004` (`B2`): desapila hacia `AC`.
-- `RETS` → `F002` (`B1`): desapila la dirección de retorno hacia `PC`.
+- `PSH` → `F008` (`B3`): apila el valor de `AC`.
+- `POP` → `F004` (`B2`): desapila hacia `AC`.
+- `RET` → `F002` (`B1`): desapila la dirección de retorno hacia `PC`.
 
-Por el contrario, `BSAS Dir` sí requiere una dirección de salto de 12 bits (`IR[11:0]`). Como las 16 combinaciones de los 4 bits superiores (`15..12`) ya están ocupadas en el formato estándar (`0..6` y `8..E` para IRM directas/indirectas, `7` para IRR y `F` para IES), se evaluaron tres alternativas de codificación para `BSAS Dir`:
+Por el contrario, `BSS Dir` sí requiere una dirección de salto de 12 bits (`IR[11:0]`). Como las 16 combinaciones de los 4 bits superiores (`15..12`) ya están ocupadas en el formato estándar (`0..6` y `8..E` para IRM directas/indirectas, `7` para IRR y `F` para IES), se evaluaron tres alternativas de codificación para `BSS Dir`:
 
 | Opción | Mecanismo | Ventaja | Desventaja |
 | :--- | :--- | :--- | :--- |
-| **A. `F001` en 2 palabras** *(Recomendada)* | `BSAS` se codifica en `F001` (`B0`); la dirección `Dir` de 12 bits se almacena en la palabra inmediatamente siguiente (`M[PC]`). | Conserva íntegro el ISA original (incluida `BSA` para comparación experimental). | Ocupa 2 palabras en memoria y requiere 1 pulso `T` adicional para leer `Dir`. |
-| **B. Reemplazar `BSA` (`5xxx`/`Dxxx`)** | El código `101` pasa a ejecutar `BSAS` en lugar de `BSA`. | Cabe en 1 sola palabra de 16 bits y mantiene el formato `I + CodOp + Dir`. | Elimina `BSA` original del mismo procesador, impidiendo compararlas en un mismo programa. |
-| **C. Reasignar `Dxxx` (`1101`)** | Se destina `BSA` indirecta (`Dxxx`) exclusivamente a `BSAS Dir`. | Cabe en 1 palabra de 16 bits y conserva `BSA` directa (`5xxx`). | Rompe la convención uniforme de que `I = 1` en IRM indica direccionamiento indirecto. |
+| **A. `F001` en 2 palabras** *(Recomendada)* | `BSS` se codifica en `F001` (`B0`); la dirección `Dir` de 12 bits se almacena en la palabra inmediatamente siguiente (`M[PC]`). | Conserva íntegro el ISA original (incluida `BSA` para comparación experimental). | Ocupa 2 palabras en memoria y requiere 1 pulso `T` adicional para leer `Dir`. |
+| **B. Reemplazar `BSA` (`5xxx`/`Dxxx`)** | El código `101` pasa a ejecutar `BSS` en lugar de `BSA`. | Cabe en 1 sola palabra de 16 bits y mantiene el formato `I + CodOp + Dir`. | Elimina `BSA` original del mismo procesador, impidiendo compararlas en un mismo programa. |
+| **C. Reasignar `Dxxx` (`1101`)** | Se destina `BSA` indirecta (`Dxxx`) exclusivamente a `BSS Dir`. | Cabe en 1 palabra de 16 bits y conserva `BSA` directa (`5xxx`). | Rompe la convención uniforme de que `I = 1` en IRM indica direccionamiento indirecto. |
 
-*Ejemplo de la Opción A (2 palabras):* para ejecutar `BSAS 0300` desde la dirección `100`, en `M[100]` se guarda `F001` (`BSAS`) y en `M[101]` la dirección `0300`. La CPU lee `F001`, lee `0300` avanzando `PC` a `102`, apila `102` como dirección de retorno y salta a `0300`; al terminar, `RETS` desapila `102` y continúa el programa principal.
+*Ejemplo de la Opción A (2 palabras):* para ejecutar `BSS 0300` desde la dirección `100`, en `M[100]` se guarda `F001` (`BSS`) y en `M[101]` la dirección `0300`. La CPU lee `F001`, lee `0300` avanzando `PC` a `102`, apila `102` como dirección de retorno y salta a `0300`; al terminar, `RET` desapila `102` y continúa el programa principal.
 
 ## Subrutinas a implementar
 
@@ -149,10 +149,10 @@ Se mantiene intacta la ALU estándar de Morris Mano (sumador y operaciones lógi
 - La resta binaria se resuelve directamente mediante complemento a 2 (`CMA`, `INC`, `ADD`), evitando consumir códigos adicionales del ISA de 16 bits o ampliar innecesariamente la Unidad de Control.
 - Incorporar un circuito dedicado de raíz cuadrada en la ALU excede el alcance de la extensión de pila (`SP`), al menos en esta fase inicial.
 
-En su lugar, las operaciones aritméticas compuestas se implementan por **software como subrutinas complejas** en ensamblador sobre la extensión de pila (`BSAS`, `RETS`, `PSHD`, `POPD`), sirviendo además como casos de prueba experimentales para la investigación:
+En su lugar, las operaciones aritméticas compuestas se implementan por **software como subrutinas complejas** en ensamblador sobre la extensión de pila (`BSS`, `RET`, `PSH`, `POP`), sirviendo además como casos de prueba experimentales para la investigación:
 
 1. **Resta y multiplicación** (sumas sucesivas con resguardo de contexto en pila).
 2. **División entera** (restas sucesivas mediante subrutina anidada de resta).
 3. **Raíz cuadrada entera** (método de restas sucesivas de impares $1, 3, 5, 7\dots$ invocando subrutinas anidadas).
 
-<!-- Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Hydrogen (Medium) | Fecha: 2026-12-11 20:48:36 -05:00 -->
+<!-- Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Hydrogen (Medium) | Fecha: 2026-12-12 15:23:51 -05:00 -->

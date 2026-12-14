@@ -53,7 +53,7 @@ Formato legible de persistencia para archivos en `examples/`, dividido en dos bl
 El primer hito funcional se considera completado cuando `crates/core` permite cargar manualmente secuencias binarias/hexadecimales en memoria o hacia la Unidad de Control (sin depender aún de `crates/asm` ni de `gui/`), avanzar por pulsos `T` o por instrucción completa y verificar mediante `cargo test` y salida en consola:
 
 1. **Ciclo base:** correcta transición de `PC`, `AR`, `IR`, `DR`, `AC`, `E` y `SC` para instrucciones representativas IRM, IRR e IES.
-2. **Subrutinas y pila (`SP`):** ejecución correcta de `PSHD`, `POPD`, `BSAS Dir` (2 palabras) y `RETS` en una rutina anidada o recursiva, evidenciando además el contraste con `BSA` original y el conteo en `ciclos_totales`.
+2. **Subrutinas y pila (`SP`):** ejecución correcta de `PSH`, `POP`, `BSS Dir` (2 palabras) y `RET` en una rutina anidada o recursiva, evidenciando además el contraste con `BSA` original y el conteo en `ciclos_totales`.
 3. **Detección tipada de errores:** retorno de `StackOverflow` al intentar apilar en `stack_limit`, `StackUnderflow` al intentar desapilar con `SP == 000`, e `InstruccionNoReconocida` ante códigos inválidos.
 
-<!-- Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Hydrogen (Medium) | Fecha: 2026-12-11 20:42:32 -05:00 -->
+<!-- Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Hydrogen (Medium) | Fecha: 2026-12-12 15:23:51 -05:00 -->

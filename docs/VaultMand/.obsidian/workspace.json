@@ -4,17 +4,21 @@
     "type": "split",
     "children": [
       {
-        "id": "b6b8a87022108313",
+        "id": "a06cadc6288aeeb3",
         "type": "tabs",
         "children": [
           {
-            "id": "62e5421b02e8826a",
+            "id": "116934b87638999b",
             "type": "leaf",
             "state": {
-              "type": "empty",
-              "state": {},
+              "type": "markdown",
+              "state": {
+                "file": "file:D:/Users/LeslyMuñoz/Downloads/transcripcion.md",
+                "mode": "source",
+                "source": false
+              },
               "icon": "lucide-file",
-              "title": "Nueva pestaña"
+              "title": "transcripcion"
             }
           }
         ]
@@ -37,7 +41,7 @@
               "type": "file-explorer",
               "state": {
                 "sortOrder": "alphabetical",
-                "autoReveal": true,
+                "autoReveal": false,
                 "showSearch": false,
                 "searchQuery": ""
               },
@@ -79,7 +83,8 @@
       }
     ],
     "direction": "horizontal",
-    "width": 298.5
+    "width": 298.5,
+    "collapsed": true
   },
   "right": {
     "id": "b20ba3ff84d07fb0",
@@ -182,17 +187,19 @@
       "bases:Crear nueva base": false
     }
   },
-  "active": "62e5421b02e8826a",
+  "active": "116934b87638999b",
   "lastOpenFiles": [
-    "general/Ruta de Trabajo.md",
-    "general/Arquitectura Propuesta.md",
-    "core/inicio.md",
+    "file:D:/Users/LeslyMuñoz/Downloads/guion_audio_sistema_legajos.md",
+    "file:D:/Users/LeslyMuñoz/Documents/UNP_2024_2029/CICLO_VI/Análisis y Diseño de Sistemas II/legajos-ads-ii/docs/Entregables/InformeADS_II_Entrega_03.pdf",
     "core/Justificacion de enfoque para pila.md",
-    "asm/ensamblador.md",
     "core/Repertorio de Instrucciones (ISA).md",
+    "core/Arquitectura Computadora Basica.md",
+    "general/Arquitectura Propuesta.md",
+    "general/Ruta de Trabajo.md",
+    "core/inicio.md",
+    "asm/ensamblador.md",
     "Indice.md",
     "ide/ide.md",
-    "core/Arquitectura Computadora Basica.md",
     "frontend/stack.md",
     "file:D:/Users/LeslyMuñoz/Downloads/PRACTICANDO_ES/guia-completa-examen-final-sql-server.md",
     "file:D:/Users/LeslyMuñoz/Downloads/PRACTICANDO_ES/ficha-tecnica-bd-tributos.md",
