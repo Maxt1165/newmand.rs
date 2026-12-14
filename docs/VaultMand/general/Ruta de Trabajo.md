@@ -5,7 +5,7 @@ tags:
   - newmand-rs
 estado: borrador
 ---
-# Ruta de Trabajo — Lesly y Ariana
+  # Ruta de Trabajo — Lesly y Ariana
 
 Planificación secuencial por fases para el desarrollo. Ambas integrantes inician en la Fase 0 (alineación y contratos previos), abordan primero el núcleo de simulación (`crates/core`) en la Fase 1 y, tras validar sus pruebas, pasan en conjunto a la capa de comunicación (`tauri/`) e interfaz gráfica (`gui/`) en la Fase 2. 
 
@@ -29,8 +29,8 @@ Detalles : [[core/Justificacion de enfoque para pila]]
   - **Conexión al bus común:** decidir si `SP` se conecta al bus común usando el código actualmente libre `000` del selector `S2 S1 S0`, ampliando el selector de bus o empleando una ruta de datos directa. ==🟢DECISIÓN: Se conecta SP a AR con un multiplexor de 2 x 1 que deje entrar la dirección ya sea del bus o de SP== 
   - **Umbrales de error:** fijar la condición exacta en la que el núcleo debe detenerse y reportar *Stack Overflow* (pila llena) y *Stack Underflow* (pila vacía).  ==🟢DECISIÓN: Límite por configuración con valor por defecto modificable== 
 - [x] Acordar con Max las instrucciones de pila en [[core/Repertorio de Instrucciones (ISA)]]:
-  - Seleccionar los nemónicos finales (`PUSH`, `POP`, `CALL`, `RET` u otros equivalentes) para que el ensamblador (`crates/asm`) y el simulador (`crates/core`) utilicen el mismo repertorio. ==🟢DECISIÓN:  Son PSHD, POPD, BSAS, RETS== 
-  - Asignar el código binario y hexadecimal de 16 bits de cada instrucción nueva (aprovechando bits libres del formato o una codificación propia). ==🟢DECISIÓN:  F008 - PSHD, F004 - POPD, F002 - RETS, F001-BSAS== 
+  - Seleccionar los nemónicos finales (`PUSH`, `POP`, `CALL`, `RET` u otros equivalentes) para que el ensamblador (`crates/asm`) y el simulador (`crates/core`) utilicen el mismo repertorio. ==🟢DECISIÓN:  Son PSH, POP, BSS, RET== 
+  - Asignar el código binario y hexadecimal de 16 bits de cada instrucción nueva (aprovechando bits libres del formato o una codificación propia). ==🟢DECISIÓN:  F008 - PSH, F004 - POP, F002 - RET, F001 - BSS== 
   - Redactar la secuencia de microoperaciones RTL que ejecuta cada instrucción de pila paso a paso según los tiempos `T0..T15`. ==🟢DECISIÓN:  Revisar el apartado 5 del repertorio== 
 
 ### Bloque 0B — Contratos de datos en Rust y guía del MVP  
@@ -106,4 +106,4 @@ Construcción de los paneles de inspección y control para el usuario final (reg
 - [ ] Implementar el flujo de interfaz para abrir y guardar archivos `.ron`.
 - [ ] Integrar las vistas con el editor ASM/IDE de Max y validar el flujo completo con circuitos y programas en `examples/`.
 
-<!-- Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Hydrogen (Medium) | Fecha: 2026-12-11 20:53:46 -05:00 -->
+<!-- Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Hydrogen (Medium) | Fecha: 2026-12-12 15:23:51 -05:00 -->
