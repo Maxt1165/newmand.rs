@@ -86,7 +86,7 @@ Recibe entradas de `AC` (16 bits), `DR` (16 bits) e `INPR` (8 bits), y entrega u
 
 ## 6. Extensión Stack y Puntero de Pila (`SP`)
 
-Para direccionar la pila se emplea el registro `SP` (12 bits, inicializado en `000`, con crecimiento descendente y umbral configurable `stack_limit`, por defecto `0xF00`) enlazado a `AR` mediante `S_SP` (véase [[core/Justificacion de enfoque para pila]] y [[core/inicio]]):
+Para direccionar la pila se emplea el registro `SP` (12 bits, inicializado en `000`, con crecimiento descendente y umbral configurable `stack_limit`, por defecto `0xF00`) enlazado a `AR` mediante `S_SP` (véase [[Etapa 0 Pila]] y [[core/inicio]]):
 
 1. **Ubicación de la pila:** reside en una zona reservada de la memoria principal (`4096 × 16` bits), creciendo desde el extremo superior (`0xFFF`) hacia direcciones menores hasta `stack_limit`.
 2. **Ancho y dirección de crecimiento de `SP`:** registro bidireccional de `12 bits` inicializado en `000` (pila vacía). Al apilar (`PSH`, `BSS`) decrementa (`SP ← SP - 1`, pasando de `000` a `FFF` en la primera inserción por aritmética modular de 12 bits) y al desapilar (`POP`, `RET`) incrementa (`SP ← SP + 1`).

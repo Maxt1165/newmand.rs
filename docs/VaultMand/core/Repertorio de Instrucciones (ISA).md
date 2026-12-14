@@ -12,6 +12,8 @@ Referencia del conjunto de instrucciones de 16 bits, microoperaciones RTL y form
 
 **ISA** son las siglas en inglés de ***Instruction Set Architecture***. Constituye el contrato entre el software (`crates/asm`) y el hardware (`crates/core`) : especifica todo sobre las instrucciones entiende la CPU.  
 
+**RTL** son las siglas en inglés de ***Register Transfer Language*** (Lenguaje de Transferencia de Registros): notación simbólica con flechas (`←`) que describe las transferencias y microoperaciones ejecutadas en cada pulso de reloj `T`.
+
 Relacionado: [[Arquitectura Computadora Basica]] | [[Arquitectura Propuesta]]
 
 ## 1. Formato de Instrucción (16 bits)
@@ -114,4 +116,4 @@ Información que se incluirá en [[Arquitectura Computadora Basica]] si se aprue
 El primer hito funcional consiste en introducir secuencias binarias de forma manual hacia la Unidad de Control en `crates/core`, ejecutar los ciclos de instrucción correspondientes y verificar por salida en consola (`println!`/tests) la correcta transición de registros y señales.
 
 <!-- Responsable: Max | Agente: Antigravity | Modelo: Gemini 4 Hydrogen (Medium) | Fecha: 2026-11-18 22:37:00 -05:00 -->
-<!-- Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Hydrogen (Medium) | Fecha: 2026-12-12 15:23:51 -05:00 -->
+<!-- Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-14 01:50:20 -05:00 -->

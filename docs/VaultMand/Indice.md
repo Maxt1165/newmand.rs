@@ -10,19 +10,19 @@ Documentación técnica de referencia para el proyecto **NewMand.rs**.
 ## Organización del equipo
 
 - **Max:** ensamblador (`crates/asm`) e IDE (`gui/`).
-- **Lesly y Ariana:** núcleo de simulación (`crates/core`) y capa visual (`gui/` + puente `tauri/`) -  ver [[general/Ruta de Trabajo]].
+- **Lesly y Ariana:** núcleo de simulación (`crates/core`) y capa visual (`gui/` + puente `tauri/`) -  ver [[Ruta de Trabajo]].
 
 ## Mapa de notas
 
 ### General
 - [[general/Arquitectura Propuesta]] — Visión de capas, stack general, persistencia `.ron` y flujo de errores.
-- [[general/Ruta de Trabajo]] — Lista de tareas por fases y distribución de trabajo entre Lesly y Ariana.
+- [[Ruta de Trabajo]] — Lista de tareas por fases y distribución de trabajo entre Lesly y Ariana.
 
 ### Núcleo (`crates/core`)
 - [[core/inicio]] — Punto de partida e implementación del primer MVP (por completar).
 - [[core/Arquitectura Computadora Basica]] — Memoria, registros, bus común, ALU, Unidad de Control y extensión `SP` pendiente.
 - [[core/Repertorio de Instrucciones (ISA)]] — Formato de 16 bits, ciclo de instrucción, tablas RTL e instrucciones base.
-- [[core/Justificacion de enfoque para pila]] — Fundamentos, comparación entre *Memory Stack* y *Register Stack*, criterio de Morris Mano y aporte del proyecto.
+- [[Etapa 0 Pila]] — Fundamentos, comparación entre *Memory Stack* y *Register Stack*, criterio de Morris Mano y aporte del proyecto.
 
 ### Ensamblador (`crates/asm`)
 - [[asm/ensamblador]] — Especificación y diseño del analizador y traductor ensamblador (por completar).

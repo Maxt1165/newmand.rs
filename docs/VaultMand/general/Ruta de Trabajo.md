@@ -5,15 +5,15 @@ tags:
   - newmand-rs
 estado: borrador
 ---
-  # Ruta de Trabajo — Lesly y Ariana
+   # Ruta de Trabajo — Lesly y Ariana
 
-Planificación secuencial por fases para el desarrollo. Ambas integrantes inician en la Fase 0 (alineación y contratos previos), abordan primero el núcleo de simulación (`crates/core`) en la Fase 1 y, tras validar sus pruebas, pasan en conjunto a la capa de comunicación (`tauri/`) e interfaz gráfica (`gui/`) en la Fase 2. 
+Planificación secuencial por etapas para el desarrollo. Ambas integrantes inician en la Etapa 0 (alineación y contratos previos), abordan primero el núcleo de simulación (`crates/core`) en la Etapa 1 y, tras validar sus pruebas, pasan en conjunto a la capa de comunicación (`tauri/`) e interfaz gráfica (`gui/`) en la Etapa 2. 
 
 El módulo **Stack / `SP`** se divide entre la capa de hardware/datos (Bloque 1A) y la capa de control/RTL (Bloque 1B). La asignación específica de cada bloque queda abierta para decisión conjunta.
 
 Relacionado: [[Indice]] | [[general/Arquitectura Propuesta]] | [[core/Arquitectura Computadora Basica]] | [[core/Repertorio de Instrucciones (ISA)]] | [[frontend/stack]]
 
-## Fase 0 — Alineación y contratos previos *(Lesly)*
+## Etapa 0 — Alineación y contratos previos *(Lesly)*
 
 Etapa previa de diseño en la que se acuerdan las reglas técnicas y los formatos de intercambio antes de escribir código, evitando retrabajos e incompatibilidades entre `crates/core`, `crates/asm`, `tauri/` y `gui/`.
 
@@ -21,7 +21,7 @@ Etapa previa de diseño en la que se acuerdan las reglas técnicas y los formato
 
 Definición arquitectónica de cómo opera la pila dentro del procesador y qué instrucciones nuevas incorpora el repertorio, asegurando coherencia entre el hardware simulado y las secuencias RTL.
 
-Detalles : [[core/Justificacion de enfoque para pila]]
+Detalles : [[Etapa 0 Pila]]
 
 - [x] Cerrar las 4 decisiones abiertas del módulo **Stack / `SP`** en [[core/Arquitectura Computadora Basica]]:
   - **Ubicación de la pila:** definir si la pila vive en una zona reservada dentro de la memoria principal de `4096` palabras o en un arreglo de memoria independiente dedicado al hardware de pila.  ==🟢DECISIÓN: Vive en una zona en la memoria.== 
@@ -47,36 +47,40 @@ Revisar : [[core/inicio]]
 
 ### Validación conjunta (Lesly, Ariana y Max)
 
-- [ ] Realizar una revisión cruzada entre los resultados del Bloque 0A y del Bloque 0B para confirmar que `ErrorNucleo` refleje exactamente los umbrales definidos para `SP` y que la codificación de instrucciones coincida con `crates/asm`.
+- [x] Realizar una revisión cruzada entre los resultados del Bloque 0A y del Bloque 0B para confirmar que `ErrorNucleo` refleje exactamente los umbrales definidos para `SP` y que la codificación de instrucciones coincida con `crates/asm`.
 
-## Fase 1 — Núcleo de simulación (`crates/core`)
+## Etapa 1 — Núcleo de simulación (`crates/core`)
 
-### Bloque 1A — Datapath y hardware de Pila / `SP` *(Responsable: por asignar)*
+### Bloque 1A — Datapath y hardware de Pila / `SP` *(Ariana)*
 
 Construcción de los componentes pasivos y operativos del procesador en Rust puro: memoria, registros, bus de datos, operaciones de la ALU y la estructura física/lógica de la pila con sus validaciones de límite.
 
-- [ ] Modelar señales lógicas, reloj y compuertas base.
-- [ ] Implementar memoria principal (`4096 × 16` bits, direccionamiento `AR[11:0]` y señales `M_R`, `M_W`).
-- [ ] Implementar registros del procesador (`DR`, `AR`, `AC`, `IR`, `PC`, `TR`, `INPR`, `OUTR`) con controles `L`, `C`, `I`.
-- [ ] Implementar flip-flops de estado (`I`, `E`, `IEN`, `FGI`, `FGO`, `R`, `H`).
-- [ ] Implementar bus común de 16 bits con selector `S2 S1 S0` y verificación de contención de bus.
-- [ ] Implementar la Unidad Aritmético Lógica (`ALU`: `AND`, `ADD`, `LDA`, `CMA`, `CIR`, `CIL`, `INP` y acarreo `E`).
-- [ ] Implementar la estructura de hardware del módulo **Stack** y el registro **`SP`** (almacenamiento, conexión al bus, operaciones base `push`/`pop` y detección tipada de *Stack Overflow* y *Stack Underflow*).
-- [ ] Redactar y validar pruebas unitarias (`cargo test`) para registros, memoria, bus, ALU y límites de la pila.
+Detalles: [[Etapa 1A]]
 
-### Bloque 1B — Unidad de Control, RTL de Pila y persistencia `.ron` *(Responsable: por asignar)*
+- [x] Modelar señales lógicas, reloj y compuertas base.
+- [x] Implementar memoria principal (`4096 × 16` bits, direccionamiento `AR[11:0]` y señales `M_R`, `M_W`).
+- [x] Implementar registros del procesador (`DR`, `AR`, `AC`, `IR`, `PC`, `TR`, `INPR`, `OUTR`) con controles `L`, `C`, `I`.
+- [x] Implementar flip-flops de estado (`I`, `E`, `IEN`, `FGI`, `FGO`, `R`, `H`).
+- [x] Implementar bus común de 16 bits con selector `S2 S1 S0` y verificación de contención de bus.
+- [x] Implementar la Unidad Aritmético Lógica (`ALU`: `AND`, `ADD`, `LDA`, `CMA`, `CIR`, `CIL`, `INP` y acarreo `E`).
+- [x] Implementar la estructura de hardware del módulo **Stack** y el registro **`SP`** (almacenamiento, conexión al bus, operaciones base `push`/`pop` y detección tipada de *Stack Overflow* y *Stack Underflow*).
+- [x] Redactar y validar pruebas unitarias (`cargo test`) para registros, memoria, bus, ALU y límites de la pila.
+
+### Bloque 1B — Unidad de Control, RTL de Pila y persistencia `.ron` *(Lesly)*
 
 Implementación del cerebro secuencial del procesador que coordina el ciclo de instrucción e interrupción, ejecuta las microoperaciones RTL (incluidas las de pila sobre el módulo del Bloque 1A) y gestiona la lectura/escritura de archivos `.ron`.
 
-- [ ] Implementar el contador de secuencia (`SC`, señales `T0..T15`) y el decodificador de operación (`D0..D7`).
-- [ ] Implementar el ciclo de búsqueda y decodificación (`T0..T3`, direccionamiento directo e indirecto) y el ciclo de interrupción (`R = 1`).
-- [ ] Implementar las secuencias RTL de instrucciones de referencia a memoria (IRM: `AND`, `ADD`, `LDA`, `STA`, `BUN`, `BSA`, `ISZ`).
-- [ ] Implementar las secuencias RTL de instrucciones de referencia a registro (IRR: `CLA`–`HLT`) y de entrada/salida (IES: `INP`–`IOF`).
-- [ ] Integrar en la Unidad de Control las secuencias RTL de las instrucciones de pila (`PUSH`, `POP`, `CALL`, `RET` o equivalentes) consumiendo el módulo **Stack / `SP`** del Bloque 1A.
-- [ ] Implementar serialización y deserialización `.ron` (`serde` + `ron`) para esquemas de circuitos y estados iniciales de memoria, con archivos base en `examples/`.
-- [ ] Validar el primer MVP ingresando secuencias binarias a la Unidad de Control y verificando las transiciones mediante `cargo test` y salida por consola.
+Detalles: [[Etapa 1B]]
 
-## Fase 2 — Puente IPC (`tauri/`) y Capa visual (`gui/`)
+- [x] Implementar el contador de secuencia (`SC`, señales `T0..T15`) y el decodificador de operación (`D0..D7`).
+- [x] Implementar el ciclo de búsqueda y decodificación (`T0..T3`, direccionamiento directo e indirecto) y el ciclo de interrupción (`R = 1`).
+- [x] Implementar las secuencias RTL de instrucciones de referencia a memoria (IRM: `AND`, `ADD`, `LDA`, `STA`, `BUN`, `BSA`, `ISZ`).
+- [x] Implementar las secuencias RTL de instrucciones de referencia a registro (IRR: `CLA`–`HLT`) y de entrada/salida (IES: `INP`–`IOF`).
+- [x] Integrar en la Unidad de Control las secuencias RTL de las instrucciones de pila (`PSH`, `POP`, `BSS`, `RET`) consumiendo el módulo **Stack / `SP`** del Bloque 1A.
+- [x] Implementar serialización y deserialización `.ron` (`serde` + `ron`) para esquemas de circuitos y estados iniciales de memoria, con archivos base en `examples/`.
+- [x] Validar el primer MVP ingresando secuencias binarias a la Unidad de Control y verificando las transiciones mediante `cargo test` y salida por consola.
+
+## Etapa 2 — Puente IPC (`tauri/`) y Capa visual (`gui/`)
 
 ### Arranque conjunto (Lesly y Ariana, en coordinación con Max)
 
@@ -106,4 +110,4 @@ Construcción de los paneles de inspección y control para el usuario final (reg
 - [ ] Implementar el flujo de interfaz para abrir y guardar archivos `.ron`.
 - [ ] Integrar las vistas con el editor ASM/IDE de Max y validar el flujo completo con circuitos y programas en `examples/`.
 
-<!-- Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Hydrogen (Medium) | Fecha: 2026-12-12 15:23:51 -05:00 -->
+<!-- Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-14 09:48:46 -05:00 -->

@@ -29,7 +29,7 @@ Catálogo tipado de fallos detectados por `crates/core` y propagados hacia `taur
 | :--- | :--- | :--- |
 | `StackOverflow` | `sp`, `stack_limit` | Módulo `SP` / Pila |
 | `StackUnderflow` | `sp` | Módulo `SP` / Pila |
-| `ContencionBus` | `fuentes_activas` | Bus Común |
+| `ContencionBus` | `sources` | Bus Común |
 | `DireccionInvalida` | `dir` (`> 0xFFF`) | `AR` / Memoria |
 | `InstruccionNoReconocida` | `ir` (código sin operación asignada) | `IR` / Unidad de Control |
 | `CpuDetenida` | *(ninguno; `H == 0` tras `HLT`)* | Flip-flop `H` / Control |
@@ -56,4 +56,4 @@ El primer hito funcional se considera completado cuando `crates/core` permite ca
 2. **Subrutinas y pila (`SP`):** ejecución correcta de `PSH`, `POP`, `BSS Dir` (2 palabras) y `RET` en una rutina anidada o recursiva, evidenciando además el contraste con `BSA` original y el conteo en `ciclos_totales`.
 3. **Detección tipada de errores:** retorno de `StackOverflow` al intentar apilar en `stack_limit`, `StackUnderflow` al intentar desapilar con `SP == 000`, e `InstruccionNoReconocida` ante códigos inválidos.
 
-<!-- Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Hydrogen (Medium) | Fecha: 2026-12-12 15:23:51 -05:00 -->
+<!-- Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Hydrogen (Medium) | Fecha: 2026-12-14 01:30:15 -05:00 -->

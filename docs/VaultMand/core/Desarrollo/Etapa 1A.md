@@ -1,6 +1,6 @@
 ## ¿Qué se construye en esta etapa?
 
-En la etapa 1A se implementa el *datapath*: el conjunto de piezas que almacena, mueve y transforma datos dentro de la computadora simulada. El resultado es una biblioteca Rust reutilizable por la Unidad de Control que se desarrollará en 1B. Cada pieza recibe entradas explícitas, aplica sus reglas y devuelve un resultado o un error tipado.
+En la etapa 1A se implementa el *datapath*: el conjunto de piezas que almacena, mueve y transforma datos dentro de la computadora simulada. El resultado es una biblioteca Rust reutilizada por la Unidad de Control desarrollada en [[Etapa 1B]]. Cada pieza recibe entradas explícitas, aplica sus reglas y devuelve un resultado o un error tipado.
 
 La etapa incluye señales lógicas, reloj, compuertas, memoria principal, registros y banderas, bus común, ALU, conexión de `SP` con `AR`, pila en memoria compartida y pruebas unitarias. Las pruebas comprueban el comportamiento aislado de cada pieza y sus límites. En 1A todavía no existe una CPU que busque, decodifique y ejecute instrucciones completas.
 
@@ -12,7 +12,7 @@ Por ejemplo, para ejecutar una suma, 1A aporta los registros, la memoria, el bus
 
 ## ¿Cómo se organiza el código?
 
-La implementación propuesta se separa en varios archivos para que cada pieza sea fácil de encontrar y revisar. Esta estructura debe crearse dentro de `crates/core/src/`: actualmente el repositorio aún conserva la plantilla inicial y no contiene estos módulos.
+La implementación se separa en varios archivos dentro de `crates/core/src/` para que cada pieza sea fácil de encontrar y revisar:
 
 ```text
 crates/core/
@@ -66,8 +66,8 @@ use crate::bus::BusSource;
 
 #[derive(Debug, Clone, PartialEq, Eq, Error, Serialize, Deserialize)]
 pub enum ErrorNucleo {
-    #[error("Dirección de memoria inválida: {0:#05X}")]
-    DireccionInvalida(u16),
+    #[error("Dirección de memoria inválida: {dir:#05X}")]
+    DireccionInvalida { dir: u16 },
 
     #[error("Selector de bus inválido: {0}")]
     SelectorBusInvalido(u8),
@@ -89,6 +89,12 @@ pub enum ErrorNucleo {
 
     #[error("Stack Underflow: la pila está vacía (SP={sp:#05X})")]
     StackUnderflow { sp: u16 },
+
+    #[error("Instrucción no reconocida: {ir:#06X}")]
+    InstruccionNoReconocida { ir: u16 },
+
+    #[error("La CPU está detenida (H=0)")]
+    CpuDetenida,
 
     #[error("La lectura de memoria no devolvió ningún dato")]
     LecturaSinDato,
@@ -173,14 +179,14 @@ impl Memory {
         self.words
             .get(address as usize)
             .copied()
-            .ok_or(ErrorNucleo::DireccionInvalida(address))
+            .ok_or(ErrorNucleo::DireccionInvalida { dir: address })
     }
 
     pub fn write(&mut self, address: u16, value: u16) -> Result<(), ErrorNucleo> {
         let word = self
             .words
             .get_mut(address as usize)
-            .ok_or(ErrorNucleo::DireccionInvalida(address))?;
+            .ok_or(ErrorNucleo::DireccionInvalida { dir: address })?;
         *word = value;
         Ok(())
     }
@@ -516,51 +522,83 @@ impl Stack {
         self.sp = Register12::default();
     }
 
-    /// Guarda un valor en la pila.
-    pub fn push(
-        &mut self,
-        memory: &mut Memory,
-        ar: &mut Register12,
-        value: u16,
-    ) -> Result<(), ErrorNucleo> {
+    /// Verifica que la pila no haya alcanzado `stack_limit`.
+    pub fn check_overflow(&self) -> Result<(), ErrorNucleo> {
         if self.sp() == self.stack_limit {
             return Err(ErrorNucleo::StackOverflow {
                 sp: self.sp(),
                 stack_limit: self.stack_limit,
             });
         }
+        Ok(())
+    }
 
-        let mut next_sp = Register12::default();
-        next_sp.apply(
+    /// Verifica que la pila no esté vacía (`SP == 000`).
+    pub fn check_underflow(&self) -> Result<(), ErrorNucleo> {
+        if self.sp() == 0 {
+            return Err(ErrorNucleo::StackUnderflow { sp: self.sp() });
+        }
+        Ok(())
+    }
+
+    /// Paso atómico para 1B: valida overflow y decrementa `SP` en 12 bits.
+    pub fn dec_sp(&mut self) -> Result<u16, ErrorNucleo> {
+        self.check_overflow()?;
+        self.sp.apply(
             self.sp().wrapping_sub(1) & 0x0FFF,
             RegisterControl {
                 l: true,
                 ..Default::default()
             },
         )?;
-        AddressMux::load_ar(ar, 0, &next_sp, Signal(true))?;
-        memory.access(
-            ar.get(),
-            value,
-            MemoryControl {
-                m_r: Signal(false),
-                m_w: Signal(true),
+        Ok(self.sp())
+    }
+
+    /// Paso atómico para 1B: valida underflow e incrementa `SP` en 12 bits.
+    pub fn inc_sp(&mut self) -> Result<u16, ErrorNucleo> {
+        self.check_underflow()?;
+        self.sp.apply(
+            0,
+            RegisterControl {
+                i: true,
+                ..Default::default()
             },
         )?;
-        self.sp = next_sp;
+        Ok(self.sp())
+    }
+
+    /// Guarda un valor en la pila (operación compuesta para pruebas de 1A).
+    pub fn push(
+        &mut self,
+        memory: &mut Memory,
+        ar: &mut Register12,
+        value: u16,
+    ) -> Result<(), ErrorNucleo> {
+        let prev_sp = self.sp;
+        let next_addr = self.dec_sp()?;
+        if let Err(err) = AddressMux::load_ar(ar, 0, &self.sp, Signal(true)).and_then(|()| {
+            memory.access(
+                next_addr,
+                value,
+                MemoryControl {
+                    m_r: Signal(false),
+                    m_w: Signal(true),
+                },
+            )
+        }) {
+            self.sp = prev_sp;
+            return Err(err);
+        }
         Ok(())
     }
 
-    /// Retira el último valor que se guardó.
+    /// Retira el último valor que se guardó (operación compuesta para pruebas de 1A).
     pub fn pop(
         &mut self,
         memory: &mut Memory,
         ar: &mut Register12,
     ) -> Result<u16, ErrorNucleo> {
-        if self.sp() == 0 {
-            return Err(ErrorNucleo::StackUnderflow { sp: self.sp() });
-        }
-
+        self.check_underflow()?;
         AddressMux::load_ar(ar, 0, &self.sp, Signal(true))?;
         let value = memory
             .access(
@@ -573,13 +611,7 @@ impl Stack {
             )?
             .ok_or(ErrorNucleo::LecturaSinDato)?;
 
-        self.sp.apply(
-            0,
-            RegisterControl {
-                i: true,
-                ..Default::default()
-            },
-        )?;
+        self.inc_sp()?;
         Ok(value)
     }
 }
@@ -619,7 +651,7 @@ fn memory_is_4096_words_and_reads_and_writes() {
     assert_eq!(memory.words().len(), 4096);
     memory.write(25, 0x1234).unwrap();
     assert_eq!(memory.read(25).unwrap(), 0x1234);
-    assert_eq!(memory.read(0x1000), Err(ErrorNucleo::DireccionInvalida(0x1000)));
+    assert_eq!(memory.read(0x1000), Err(ErrorNucleo::DireccionInvalida { dir: 0x1000 }));
 }
 
 #[test]
@@ -788,6 +820,14 @@ fn stack_rejects_zero_limit_and_can_reset() {
     stack.reset();
     assert_eq!(stack.sp(), 0);
 }
+
+#[test]
+fn stack_step_operations_work_for_control_unit() {
+    let mut stack = Stack::default();
+    assert_eq!(stack.dec_sp().unwrap(), 0x0FFF);
+    assert_eq!(stack.inc_sp().unwrap(), 0x0000);
+    assert_eq!(stack.inc_sp(), Err(ErrorNucleo::StackUnderflow { sp: 0 }));
+}
 ```
 
 
@@ -801,4 +841,7 @@ El proyecto ya acordó que la pila comparte la memoria principal, que `SP` tiene
 
 ### Errores y estado previo
 
-Las operaciones que pueden fallar devuelven `Result<..., ErrorNucleo>`. `StackOverflow` lleva `sp` y `stack_limit`; `StackUnderflow` lleva `sp`, en consonancia con el contrato de `docs/VaultMand/core/inicio.md`. Ante un error de una pieza, esta devuelve el error al llamador. 
+Las operaciones que pueden fallar devuelven `Result<..., ErrorNucleo>`. `StackOverflow` lleva `sp` y `stack_limit`; `StackUnderflow` lleva `sp`, en consonancia con el contrato de `docs/VaultMand/core/inicio.md`. Ante un error de una pieza, esta devuelve el error al llamador.
+
+<!-- Autoría original: Ariana Martinez | Fecha: 2026-12-13 03:21:08 -05:00 -->
+<!-- Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-14 01:58:05 -05:00 -->

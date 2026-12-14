@@ -1,0 +1,24 @@
+(
+    circuito: None,
+    estado_inicial: (
+        pc_inicial: 0x000,
+        sp_inicial: 0x000,
+        stack_limit: 0x0F00,
+        interrupt_mode: Classic,
+        memoria: [
+            (0x000, 0x2010), // LDA 0x010 (AC = 10)
+            (0x001, 0xF008), // PSH (resguarda AC en pila)
+            (0x002, 0xF001), // BSS (palabra 1)
+            (0x003, 0x0020), // dirección de subrutina 0x020 (palabra 2)
+            (0x004, 0xF004), // POP (restaura AC = 10)
+            (0x005, 0x3013), // STA 0x013
+            (0x006, 0x7001), // HLT
+            (0x010, 0x000A), // Dato A = 10
+            (0x011, 0x0003), // Dato B = 3
+            (0x020, 0x1011), // Subrutina: ADD 0x011 (AC = 13)
+            (0x021, 0x3012), // STA 0x012
+            (0x022, 0xF002), // RET
+        ],
+    ),
+)
+// Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-14 01:50:20 -05:00
