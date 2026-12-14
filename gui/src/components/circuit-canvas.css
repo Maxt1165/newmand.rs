@@ -1,0 +1,52 @@
+.canvas-shell { position: relative; flex: 1; min-height: 0; height: 100%; display: flex; flex-direction: column; border: 1px solid var(--nm-border); border-radius: 10px; overflow: hidden; background: var(--nm-canvas-bg); }
+.canvas-workspace { display: flex; flex: 1; min-height: 0; height: 100%; }
+.canvas-flow-area { position: relative; flex: 1; min-width: 0; height: 100%; }
+.canvas-shell .react-flow { flex: 1; width: 100%; height: 100%; background: transparent; }
+.canvas-shell .react-flow__controls, .canvas-shell .react-flow__minimap { border: 1px solid var(--nm-border-strong); background: var(--nm-surface); border-radius: 7px; overflow: hidden; }
+.canvas-shell .react-flow__controls-button { background: var(--nm-surface); border-bottom: 1px solid var(--nm-border); fill: var(--nm-text); }
+.canvas-shell .react-flow__edge-path { stroke: var(--nm-wire); stroke-width: 1.7; }
+.canvas-shell .react-flow__edge.animated .react-flow__edge-path { stroke: var(--nm-wire-active); stroke-width: 2.2; }
+.canvas-shell .react-flow__edge-text { fill: var(--nm-muted); font: 9px ui-monospace, monospace; }
+
+.component-palette { width: 148px; flex-shrink: 0; display: flex; flex-direction: column; gap: 10px; padding: 10px; border-right: 1px solid var(--nm-border); background: var(--nm-surface); overflow-y: auto; }
+.palette-head { display: flex; flex-direction: column; gap: 6px; padding-bottom: 8px; border-bottom: 1px solid var(--nm-border); }
+.palette-head strong { font-size: 11px; color: var(--nm-text); }
+.palette-mode-actions { display: grid; grid-template-columns: 1fr; gap: 4px; }
+.palette-head button { padding: 5px 7px; font-size: 9px; border-radius: 4px; border: 1px solid var(--nm-border-strong); background: var(--nm-surface-3); color: var(--nm-text); cursor: pointer; }
+.palette-head button:hover { border-color: var(--nm-accent); }
+.canvas-mode-bar { position: absolute; z-index: 4; top: 8px; right: 10px; display: flex; gap: 4px; padding: 3px; border: 1px solid var(--nm-border-strong); border-radius: 6px; background: var(--nm-surface); box-shadow: 0 4px 12px rgba(0, 0, 0, .14); }
+.canvas-mode-bar button { padding: 5px 9px; border: 0; border-radius: 4px; background: transparent; color: var(--nm-muted); font: 10px ui-monospace, monospace; cursor: pointer; }
+.canvas-mode-bar button.active { background: var(--nm-accent); color: var(--nm-accent-text); font-weight: 600; }
+.canvas-shell.mode-interact .module-node.family-pin { cursor: pointer; }
+.canvas-edit-bar { position: absolute; z-index: 4; top: 8px; left: 10px; display: flex; align-items: center; gap: 8px; padding: 6px 10px; border: 1px solid var(--nm-border-strong); border-radius: 6px; background: var(--nm-surface); font: 10px ui-monospace, monospace; color: var(--nm-text); box-shadow: 0 4px 12px rgba(0, 0, 0, .18); }
+.canvas-edit-bar label { display: flex; align-items: center; gap: 5px; color: var(--nm-muted); }
+.canvas-edit-bar input { width: 120px; padding: 3px 6px; border: 1px solid var(--nm-border); border-radius: 4px; background: var(--nm-surface-2); color: var(--nm-text); font: 10px ui-monospace, monospace; }
+.canvas-edit-bar button { padding: 4px 8px; border-radius: 4px; border: 1px solid var(--nm-border-strong); background: var(--nm-surface-3); color: var(--nm-text); font: 10px ui-monospace, monospace; cursor: pointer; }
+.canvas-edit-bar button.danger-btn { border-color: var(--nm-error-border); background: var(--nm-error-bg); color: var(--nm-error-text); }
+.palette-group { display: flex; flex-direction: column; gap: 5px; }
+.palette-group small { color: var(--nm-muted); font: 9px ui-monospace, monospace; text-transform: uppercase; letter-spacing: .06em; }
+.palette-items { display: grid; grid-template-columns: 1fr; gap: 4px; }
+.palette-btn { text-align: left; padding: 5px 8px; border-radius: 4px; border: 1px solid var(--nm-border); background: var(--nm-surface-2); color: var(--nm-text); font: 10px ui-monospace, monospace; cursor: pointer; }
+.palette-btn:hover { border-color: var(--nm-accent); color: var(--nm-accent); }
+
+.module-node { width: 196px; min-height: 76px; display: flex; flex-direction: column; gap: 5px; padding: 8px 10px; border: 1.5px solid var(--nm-border-strong); border-radius: 6px; background: var(--nm-node-bg); box-shadow: 0 4px 12px rgba(0, 0, 0, .14); color: var(--nm-text); }
+.module-node-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.module-node small { color: var(--nm-muted); font: 8px ui-monospace, monospace; letter-spacing: .08em; }
+.module-sub { color: var(--nm-muted); font: 8px ui-monospace, monospace; }
+.module-node strong { font-size: 11px; font-weight: 600; }
+.module-node code { color: var(--nm-accent); font: 10px ui-monospace, monospace; }
+.module-node.active { border-color: var(--nm-wire-active); box-shadow: 0 0 0 1px var(--nm-wire-active); }
+.module-node.error { border-color: #ef4444; box-shadow: 0 0 0 1px rgba(239, 68, 68, .45); }
+.module-node.selected { outline: 1.5px solid var(--nm-text); }
+.module-node .react-flow__handle { width: 8px; height: 8px; border: 1.5px solid var(--nm-border-strong); background: var(--nm-surface); }
+
+.timing-leds { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin-top: 2px; }
+.timing-led { text-align: center; padding: 2px 0; border-radius: 3px; border: 1px solid var(--nm-border); background: var(--nm-surface-2); color: var(--nm-muted); font: 9px ui-monospace, monospace; }
+.timing-led.on { background: var(--nm-accent); color: var(--nm-accent-text); border-color: var(--nm-accent); font-weight: 700; }
+
+.gate-body { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.gate-svg { width: 42px; height: 26px; color: var(--nm-text); flex-shrink: 0; }
+
+.canvas-hint { position: absolute; z-index: 3; bottom: 6px; left: 12px; padding: 4px 8px; margin: 0; color: var(--nm-muted); background: var(--nm-surface); border: 1px solid var(--nm-border); border-radius: 4px; font: 10px ui-monospace, monospace; pointer-events: none; }
+
+/* Autoría de diseño: Ariana Martinez | Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-14 12:04:00 -05:00 */

@@ -1,5 +1,6 @@
 pub mod alu;
 pub mod bus;
+pub mod circuito;
 pub mod control;
 pub mod error;
 pub mod logic;
@@ -13,9 +14,12 @@ mod tests;
 
 pub use alu::{Alu, AluOperation, AluResult};
 pub use bus::{AddressMux, Bus, BusDriver, BusSource};
-pub use control::{Cpu, EstadoSimulacion, InterruptMode, decode_opcode};
+pub use circuito::{ResultadoCircuito, evaluar_circuito};
+pub use control::{Cpu, EstadoSimulacion, InterruptMode, decodificar_opcode};
 pub use error::ErrorNucleo;
-pub use logic::{Clock, Signal, gate_and, gate_not, gate_or, gate_xor};
+pub use logic::{
+    Clock, Signal, compuerta_and, compuerta_not, compuerta_or, compuerta_xor,
+};
 pub use memory::{Memory, MemoryControl};
 pub use persistence::{
     ArchivoSimulacion, CircuitoConexion, CircuitoNodo, ErrorPersistencia, EsquemaCircuito,

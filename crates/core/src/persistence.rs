@@ -76,32 +76,32 @@ pub enum ErrorPersistencia {
 }
 
 impl ArchivoSimulacion {
-    pub fn to_ron_pretty(&self) -> Result<String, ErrorPersistencia> {
+    pub fn a_ron_formateado(&self) -> Result<String, ErrorPersistencia> {
         let config = ron::ser::PrettyConfig::default();
         Ok(ron::ser::to_string_pretty(self, config)?)
     }
 
-    pub fn from_ron_str(raw: &str) -> Result<Self, ErrorPersistencia> {
+    pub fn desde_ron(raw: &str) -> Result<Self, ErrorPersistencia> {
         Ok(ron::from_str(raw)?)
     }
 
-    pub fn save_to_path(&self, path: &Path) -> Result<(), ErrorPersistencia> {
-        let content = self.to_ron_pretty()?;
+    pub fn guardar_en_ruta(&self, path: &Path) -> Result<(), ErrorPersistencia> {
+        let content = self.a_ron_formateado()?;
         fs::write(path, content)?;
         Ok(())
     }
 
-    pub fn load_from_path(path: &Path) -> Result<Self, ErrorPersistencia> {
+    pub fn cargar_desde_ruta(path: &Path) -> Result<Self, ErrorPersistencia> {
         let content = fs::read_to_string(path)?;
-        Ok(Self::from_ron_str(&content)?)
+        Ok(Self::desde_ron(&content)?)
     }
 }
 
 impl Cpu {
-    pub fn from_archivo(archivo: &ArchivoSimulacion) -> Result<Self, ErrorNucleo> {
+    pub fn desde_archivo(archivo: &ArchivoSimulacion) -> Result<Self, ErrorNucleo> {
         let init = &archivo.estado_inicial;
         let mut cpu = Cpu::new(init.stack_limit, init.interrupt_mode)?;
-        cpu.registers.pc.apply(
+        cpu.registers.pc.aplicar(
             init.pc_inicial,
             RegisterControl {
                 l: true,
@@ -109,7 +109,7 @@ impl Cpu {
             },
         )?;
         for &(dir, val) in &init.memoria {
-            cpu.memory.write(dir, val)?;
+            cpu.memory.escribir(dir, val)?;
         }
         Ok(cpu)
     }

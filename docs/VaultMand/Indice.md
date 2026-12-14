@@ -31,5 +31,12 @@ Documentación técnica de referencia para el proyecto **NewMand.rs**.
 - [[frontend/stack]] — Stack tecnológico seleccionado para la interfaz web y escritorio.
 - [[ide/ide]] — Diseño del editor ASM y paneles de depuración (por completar).
 
+### Registro de desarrollo por etapas
+- [[Etapa 1A]] — *Datapath* y hardware de Pila / `SP`.
+- [[Etapa 1B]] — Unidad de Control, RTL de Pila y persistencia `.ron`.
+- [[Etapa 2A]] — Puente IPC (`tauri/`) y Canvas de circuitos (`gui/`).
+- [[Etapa 2B]] — Paneles de depuración, controles e integración visual.
+- [[Etapa 3]] — Modos de lienzo, evaluación combinacional y refactorización al español.
+
 <!-- Responsable: Max | Agente: Antigravity | Modelo: Gemini 4 Hydrogen (Medium) | Fecha: 2026-11-18 22:53:07 -05:00 -->
-<!-- Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Hydrogen (Medium) | Fecha: 2026-12-11 18:10:59 -05:00 -->
+<!-- Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-14 12:27:00 -05:00 -->

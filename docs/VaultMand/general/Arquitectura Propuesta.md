@@ -24,13 +24,13 @@ NewMand.rs es un entorno educativo de simulación de arquitectura digital e IDE 
 ```text
 newmand-rs/
 ├── crates/
-│   ├── asm/               # Ensamblador propio, definición del ISA y parser hexadecimal
-│   └── core/              # Motor lógico: puertas, reloj, buses, CPU Morris Mano + Stack
+│   ├── asm/               # Ensamblador, ISA y parser hex
+│   └── core/              # Puertas, reloj, buses, CPU + Stack
 ├── docs/
-│   └── VaultMand.rs/      # Bóveda de documentación en Obsidian e informes académicos
-├── examples/              # Circuitos guardados (.ron) y programas de prueba (.asm)
-├── gui/                   # Aplicación frontend (Canvas de circuitos, paneles IDE, alertas)
-└── tauri/                 # Backend Tauri (comandos IPC, empaquetado de escritorio)
+│   └── VaultMand/         # Bóveda Obsidian e informes
+├── examples/              # Circuitos (.ron) y programas (.asm)
+├── gui/                   # Frontend (canvas, paneles, editor)
+└── tauri/                 # Backend Tauri (comandos IPC)
 ```
 
 ## 4. Arquitectura de Capas y Flujo de Datos

@@ -1,0 +1,53 @@
+@import "tailwindcss";
+
+:root {
+  color-scheme: dark;
+  font-family: Inter, system-ui, sans-serif;
+  --nm-bg: #0b0e14;
+  --nm-surface: #121821;
+  --nm-surface-2: #0e141b;
+  --nm-surface-3: #1b2530;
+  --nm-border: #2b3541;
+  --nm-border-strong: #354352;
+  --nm-text: #e6edf3;
+  --nm-muted: #8291a0;
+  --nm-accent: #84dfbd;
+  --nm-accent-text: #07110e;
+  --nm-warn: #cdb775;
+  --nm-error-bg: #321d22;
+  --nm-error-border: #754149;
+  --nm-error-text: #f0d4d4;
+  --nm-canvas-bg: #0d1219;
+  --nm-wire: #718092;
+  --nm-wire-active: #7ddbb8;
+  --nm-node-bg: linear-gradient(145deg, #19222c, #111720);
+  background: var(--nm-bg);
+  color: var(--nm-text);
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+  --nm-bg: #eef2f6;
+  --nm-surface: #ffffff;
+  --nm-surface-2: #f8fafc;
+  --nm-surface-3: #e2e8f0;
+  --nm-border: #cbd5e1;
+  --nm-border-strong: #94a3b8;
+  --nm-text: #0f172a;
+  --nm-muted: #475569;
+  --nm-accent: #16a34a;
+  --nm-accent-text: #ffffff;
+  --nm-warn: #b45309;
+  --nm-error-bg: #fef2f2;
+  --nm-error-border: #ef4444;
+  --nm-error-text: #991b1b;
+  --nm-canvas-bg: #fbfcfd;
+  --nm-wire: #475569;
+  --nm-wire-active: #16a34a;
+  --nm-node-bg: #ffffff;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; min-width: 320px; min-height: 100vh; background: var(--nm-bg); color: var(--nm-text); }
+
+/* Autoría de diseño: Ariana Martinez | Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-14 12:04:00 -05:00 */

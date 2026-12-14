@@ -86,28 +86,40 @@ Detalles: [[Etapa 1B]]
 
 Puesta en marcha inicial del entorno de escritorio y web para conectar el backend en Rust con la interfaz en React/TypeScript mediante un primer comando de prueba funcional.
 
-- [ ] Habilitar `tauri/` en `Cargo.toml` e inicializar la estructura del proyecto Tauri v2.
-- [ ] Inicializar la aplicación frontend en `gui/` (Vite, React 19, TypeScript, Tailwind CSS v4 y `pnpm`) según [[frontend/stack]].
-- [ ] Validar un comando IPC mínimo entre `gui/` y `tauri/` conectado al núcleo `crates/core`.
+- [x] Habilitar `tauri/` en `Cargo.toml` e inicializar la estructura del proyecto Tauri v2.
+- [x] Inicializar la aplicación frontend en `gui/` (Vite, React 19, TypeScript, Tailwind CSS v4 y `pnpm`) según [[frontend/stack]].
+- [x] Validar un comando IPC mínimo entre `gui/` y `tauri/` conectado al núcleo `crates/core`.
 
-### Bloque 2A — Puente IPC y Canvas de circuitos *(Responsable: por asignar)*
+### Bloque 2A — Puente IPC y Canvas de circuitos *(Lesly Muñoz; base visual de Ariana Martinez)*
 
 Desarrollo de la comunicación entre la interfaz y el núcleo en Tauri, junto con el lienzo interactivo donde se visualizan los componentes digitales, el flujo de señales y el resaltado de fallos.
 
-- [ ] Exponer comandos IPC en `tauri/` con estado concurrente (`Mutex`) y retorno tipado `Result<EstadoSimulacion, ErrorNucleo>` (`step_clock`, `reset`, `load_program`, `save_circuit`, `load_circuit`).
-- [ ] Implementar el canvas interactivo de circuitos en `gui/` con `@xyflow/react` (zoom, pan y cuadrícula).
-- [ ] Crear nodos personalizados para compuertas, registros, memoria, ALU, bus común y módulo **Stack / `SP`**.
-- [ ] Conectar visualmente cables y nodos de forma reactiva al estado lógico (`0`/`1`) de cada pulso de reloj.
-- [ ] Resaltar visualmente en el canvas los componentes afectados ante errores reportados por `crates/core`.
+Detalles: [[Etapa 2A]]
 
-### Bloque 2B — Paneles de depuración, controles e integración visual *(Responsable: por asignar)*
+- [x] Exponer comandos IPC en `tauri/` con estado concurrente (`Mutex`) y retorno tipado `Result<EstadoSimulacion, ErrorNucleo>` (`step_clock`, `reset`, `load_program`, `save_circuit`, `load_circuit`).
+- [x] Implementar el canvas interactivo de circuitos en `gui/` con `@xyflow/react` (zoom, pan y cuadrícula).
+- [x] Crear nodos personalizados para compuertas, registros, memoria, ALU, bus común y módulo **Stack / `SP`**.
+- [x] Conectar visualmente cables y nodos de forma reactiva al estado lógico (`0`/`1`) de cada pulso de reloj.
+- [x] Resaltar visualmente en el canvas los componentes afectados ante errores reportados por `crates/core`.
+
+### Bloque 2B — Paneles de depuración, controles e integración visual *(Lesly Muñoz; base visual de Ariana Martinez)*
 
 Construcción de los paneles de inspección y control para el usuario final (registros, memoria, pila, reloj, alertas y manejo de archivos `.ron`) y su integración con el editor ASM/IDE desarrollado por Max.
 
-- [ ] Implementar el panel de inspección en tiempo real de registros (`AC`, `DR`, `AR`, `IR`, `PC`, `TR`, `INPR`, `OUTR`, `SP`) y flip-flops (`I`, `E`, `IEN`, `FGI`, `FGO`, `R`, `H`).
-- [ ] Implementar el visor de memoria principal (`4096` palabras) y el visor de la pila (*Stack* / `SP`).
-- [ ] Implementar la barra de control de simulación (paso a paso, ejecutar, pausar, reiniciar) y el panel de alertas de diagnóstico de errores.
-- [ ] Implementar el flujo de interfaz para abrir y guardar archivos `.ron`.
-- [ ] Integrar las vistas con el editor ASM/IDE de Max y validar el flujo completo con circuitos y programas en `examples/`.
+Detalles: [[Etapa 2B]]
 
-<!-- Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-14 09:48:46 -05:00 -->
+- [x] Implementar el panel de inspección en tiempo real de registros (`AC`, `DR`, `AR`, `IR`, `PC`, `TR`, `INPR`, `OUTR`, `SP`) y flip-flops (`I`, `E`, `IEN`, `FGI`, `FGO`, `R`, `H`).
+- [x] Implementar el visor de memoria principal (`4096` palabras) y el visor de la pila (*Stack* / `SP`).
+- [x] Implementar la barra de control de simulación (paso a paso, ejecutar, pausar, reiniciar) y el panel de alertas de diagnóstico de errores.
+- [x] Implementar el flujo de interfaz para abrir y guardar archivos `.ron`.
+- [ ] Integrar las vistas con el editor ASM/IDE de Max (editor visual listo; falta conectar la compilación al completar `crates/asm`) y validar el flujo completo con circuitos y programas en `examples/`.
+
+## Etapa 3 — Modos de lienzo, evaluación combinacional y refactorización *(Lesly Muñoz)*
+
+Detalles: [[Etapa 3]]
+
+- [x] Incorporar botones de **Modo Edición** y **Modo Interacción** en `CircuitCanvas`, además de alternancia entre **Cargar CPU** y **Lienzo vacío** y tema claro/oscuro.
+- [x] Implementar el evaluador combinacional en vivo (`evaluar_circuito` en `crates/core/src/circuito.rs`) para `Pin IN`, `Pin OUT` y compuertas `AND`, `OR`, `NOT`, `XOR` sin señal de reloj.
+- [x] Unificar al español los nombres de funciones y métodos en `crates/core` y auxiliares de `tauri/src/main.rs` manteniendo los contratos JSON/RON.
+
+<!-- Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-14 12:27:00 -05:00 -->

@@ -1,0 +1,27 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "NewMand",
+  "version": "0.1.0",
+  "identifier": "rs.newmand.simulator",
+  "build": {
+    "beforeDevCommand": "pnpm --dir ../gui dev",
+    "devUrl": "http://localhost:1420",
+    "beforeBuildCommand": "pnpm --dir ../gui build",
+    "frontendDist": "../gui/dist"
+  },
+  "app": {
+    "windows": [{
+      "title": "NewMand · Laboratorio de arquitectura",
+      "width": 1200,
+      "height": 720,
+      "minWidth": 800,
+      "minHeight": 560,
+      "maximized": true,
+      "center": true
+    }],
+    "security": {
+      "csp": "default-src 'self'; img-src 'self' asset: data:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; script-src 'self'; connect-src ipc: http://ipc.localhost http://localhost:1420 ws://localhost:1420"
+    }
+  },
+  "bundle": { "active": false, "targets": "all" }
+}

@@ -13,12 +13,12 @@
             "state": {
               "type": "markdown",
               "state": {
-                "file": "core/Desarrollo/Guia_Fase2.md",
+                "file": "core/Desarrollo/Etapa 3.md",
                 "mode": "source",
                 "source": false
               },
               "icon": "lucide-file",
-              "title": "Guia_Fase2"
+              "title": "Etapa 3"
             }
           },
           {
@@ -216,7 +216,19 @@
   },
   "active": "116934b87638999b",
   "lastOpenFiles": [
+    "Indice.md",
     "general/Ruta de Trabajo.md",
+    "core/Desarrollo/Etapa 3.md",
+    "core/Repertorio de Instrucciones (ISA).md",
+    "core/Desarrollo/Etapa 0 Pila.md",
+    "core/Desarrollo/Etapa 1B.md",
+    "core/Desarrollo/Etapa 2A.md",
+    "core/Desarrollo/Etapa 2B.md",
+    "general/Arquitectura Propuesta.md",
+    "core/Desarrollo/Etapa 1A.md",
+    "ide/ide.md",
+    "core/Arquitectura Computadora Basica.md",
+    "core/Desarrollo/2A/Guia_Fase2.md",
     "core/Desarrollo/2A/tauri/src/main.rs",
     "core/Desarrollo/2A/tauri/src/circuit_file.rs",
     "core/Desarrollo/2A/tauri/src",
@@ -228,21 +240,12 @@
     "core/Desarrollo/2B/gui/src/components/SimulationFileActions.tsx",
     "core/Desarrollo/2B/gui/src/components/SimulationError.tsx",
     "core/Desarrollo/2B/README_2B.md",
-    "core/Desarrollo/Guia_Fase2.md",
     "core/Desarrollo/2A/README_2A.md",
-    "core/Desarrollo/Etapa 1B.md",
-    "core/Desarrollo/Etapa 1A.md",
-    "core/Desarrollo/Etapa 0 Pila.md",
-    "core/Arquitectura Computadora Basica.md",
-    "core/Repertorio de Instrucciones (ISA).md",
     "core/inicio.md",
-    "general/Arquitectura Propuesta.md",
     "file:D:/Users/LeslyMuñoz/Documents/UNP_2024_2029/CICLO_VI/Arquitectura de computadores/newmand.rs/.agents/AGENTS.md",
     "file:D:/Users/LeslyMuñoz/Documents/UNP_2024_2029/CICLO_VI/GráficosPorComputadora/asteroids-2.5d/README.md",
     "file:D:/Users/LeslyMuñoz/Downloads/guion_audio_sistema_legajos.md",
     "asm/ensamblador.md",
-    "Indice.md",
-    "ide/ide.md",
     "frontend/stack.md",
     "file:D:/Users/LeslyMuñoz/Downloads/PRACTICANDO_ES/guia-completa-examen-final-sql-server.md",
     "file:D:/Users/LeslyMuñoz/Downloads/PRACTICANDO_ES/ficha-tecnica-bd-tributos.md",

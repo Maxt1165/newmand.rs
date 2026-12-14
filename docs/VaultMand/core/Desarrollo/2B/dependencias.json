@@ -1,6 +1,0 @@
-{
-  "dependencies": {
-    "@codemirror/language": "^6.11.3",
-    "@uiw/react-codemirror": "^4.25.2"
-  }
-}

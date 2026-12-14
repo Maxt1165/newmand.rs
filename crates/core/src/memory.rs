@@ -26,14 +26,14 @@ impl Memory {
         }
     }
 
-    pub fn read(&self, address: u16) -> Result<u16, ErrorNucleo> {
+    pub fn leer(&self, address: u16) -> Result<u16, ErrorNucleo> {
         self.words
             .get(address as usize)
             .copied()
             .ok_or(ErrorNucleo::DireccionInvalida { dir: address })
     }
 
-    pub fn write(&mut self, address: u16, value: u16) -> Result<(), ErrorNucleo> {
+    pub fn escribir(&mut self, address: u16, value: u16) -> Result<(), ErrorNucleo> {
         let word = self
             .words
             .get_mut(address as usize)
@@ -42,11 +42,11 @@ impl Memory {
         Ok(())
     }
 
-    pub fn words(&self) -> &[u16] {
+    pub fn palabras(&self) -> &[u16] {
         &self.words
     }
 
-    pub fn access(
+    pub fn acceder(
         &mut self,
         address: u16,
         write_data: u16,
@@ -56,10 +56,10 @@ impl Memory {
             return Err(ErrorNucleo::ConflictoMemoria);
         }
         if control.m_r.0 {
-            return Ok(Some(self.read(address)?));
+            return Ok(Some(self.leer(address)?));
         }
         if control.m_w.0 {
-            self.write(address, write_data)?;
+            self.escribir(address, write_data)?;
         }
         Ok(None)
     }

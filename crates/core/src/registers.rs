@@ -11,7 +11,7 @@ pub struct RegisterControl {
     pub i: bool,
 }
 
-fn next_value(
+fn siguiente_valor(
     current: u16,
     input: u16,
     mask: u16,
@@ -38,16 +38,16 @@ macro_rules! define_register {
         pub struct $name($storage);
 
         impl $name {
-            pub fn get(&self) -> $storage {
+            pub fn valor(&self) -> $storage {
                 self.0
             }
 
-            pub fn apply(
+            pub fn aplicar(
                 &mut self,
                 input: $storage,
                 control: RegisterControl,
             ) -> Result<(), ErrorNucleo> {
-                self.0 = next_value(
+                self.0 = siguiente_valor(
                     self.0 as u16,
                     input as u16,
                     $mask,

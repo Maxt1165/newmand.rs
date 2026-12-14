@@ -3,19 +3,19 @@ use serde::{Deserialize, Serialize};
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Signal(pub bool);
 
-pub fn gate_and(a: Signal, b: Signal) -> Signal {
+pub fn compuerta_and(a: Signal, b: Signal) -> Signal {
     Signal(a.0 && b.0)
 }
 
-pub fn gate_or(a: Signal, b: Signal) -> Signal {
+pub fn compuerta_or(a: Signal, b: Signal) -> Signal {
     Signal(a.0 || b.0)
 }
 
-pub fn gate_not(a: Signal) -> Signal {
+pub fn compuerta_not(a: Signal) -> Signal {
     Signal(!a.0)
 }
 
-pub fn gate_xor(a: Signal, b: Signal) -> Signal {
+pub fn compuerta_xor(a: Signal, b: Signal) -> Signal {
     Signal(a.0 ^ b.0)
 }
 
@@ -26,7 +26,7 @@ pub struct Clock {
 }
 
 impl Clock {
-    pub fn pulse(&mut self) {
+    pub fn pulso(&mut self) {
         self.level = Signal(true);
         self.pulses += 1;
         self.level = Signal(false);

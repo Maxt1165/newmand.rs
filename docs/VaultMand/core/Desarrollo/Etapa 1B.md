@@ -35,13 +35,13 @@ examples/
 
 ## 1. `src/control.rs`
 
-Define `InterruptMode` (`Classic` por defecto o `Stack`), la instantánea `EstadoSimulacion` y la máquina `Cpu` con avance por pulso de reloj (`step_clock`) y por instrucción completa (`step_instruction`).
+Define `InterruptMode` (`Classic` por defecto o `Stack`), la instantánea `EstadoSimulacion` y la máquina `Cpu` con avance por pulso de reloj (`paso_reloj`) y por instrucción completa (`paso_instruccion`).
 
 - **Búsqueda y decodificación (`T0..T2`):** transfiere `PC → AR`, lee `M[AR] → IR` incrementando `PC`, decodifica `D0..D7 ← IR[14:12]` y carga `AR ← IR[11:0]`, `I ← IR[15]`.
 - **Ejecución (`T3..T7`):**
   - **IRM (`D0..D6`):** resuelve indirección en `T3` si `I = 1` y ejecuta `AND`, `ADD`, `LDA`, `STA`, `BUN`, `BSA`, `ISZ`.
   - **IRR (`7xxx`) e IES (`Fxxx`):** ejecuta en `T3` las instrucciones de registro (`CLA`..`HLT`) y entrada/salida (`INP`..`IOF`). Ante códigos no asignados detiene la CPU (`H ← 0`) retornando `ErrorNucleo::InstruccionNoReconocida`.
-  - **Pila (`PSH` `F008`, `POP` `F004`, `RET` `F002`, `BSS` `F001`):** consume los métodos atómicos `check_overflow`, `check_underflow`, `dec_sp`, `inc_sp` y `AddressMux::load_ar` (`S_SP = 1`), ejecutando cada paso RTL en su pulso `T` correspondiente.
+  - **Pila (`PSH` `F008`, `POP` `F004`, `RET` `F002`, `BSS` `F001`):** consume los métodos atómicos `verificar_desborde`, `verificar_vacia`, `decrementar_sp`, `incrementar_sp` y `AddressMux::cargar_ar` (`S_SP = 1`), ejecutando cada paso RTL en su pulso `T` correspondiente.
 - **Ciclo de interrupción (`R = 1`):** activado cuando `T0' T1' T2' (IEN) (FGI + FGO)` se cumple. En `InterruptMode::Classic` resguarda `PC` en `0x000` vía `TR` y salta a `0x001`; en `InterruptMode::Stack` decrementa `SP` y apila `PC` en `M[SP]` antes de saltar a `0x001`.
 - **Manejo seguro de errores:** si `H == 0` retorna `ErrorNucleo::CpuDetenida`; ante cualquier error en medio de un pulso, fija `H ← 0` antes de devolver `Err(ErrorNucleo)`.
 
@@ -51,7 +51,7 @@ Implementa las estructuras serializables con `serde` y `ron` para archivos en `e
 
 - **`EsquemaCircuito` (`nodos` y `conexiones`):** campo opcional (`circuito: Option<EsquemaCircuito>`) en `ArchivoSimulacion`, permitiendo validar programas `.ron` desde `crates/core` antes de inicializar `gui/`.
 - **`EstadoInicial`:** define `pc_inicial`, `sp_inicial`, `stack_limit` (`0x0F00` por defecto), `interrupt_mode` (`Classic` por defecto) y `memoria` dispersa `Vec<(u16, u16)>` con únicamente las palabras distintas de cero.
-- **`Cpu::from_archivo`:** instancia la CPU con el límite y modo indicados, carga `pc_inicial` y escribe las palabras iniciales en memoria.
+- **`Cpu::desde_archivo`:** instancia la CPU con el límite y modo indicados, carga `pc_inicial` y escribe las palabras iniciales en memoria.
 
 ## 3. Ejemplos en `examples/`
 
@@ -67,7 +67,7 @@ Se añaden 6 pruebas de integración de `Cpu` y `.ron` sobre las 15 pruebas base
 3. `cpu_executes_stack_subroutine_and_restores_ac`: valida `PSH`, `BSS` en 2 palabras, `RET` y `POP` comprobando el retorno de `SP` a `0`.
 4. `cpu_detects_stack_errors_and_invalid_opcodes`: comprueba `StackOverflow` (con apagado `H = 0`) e `InstruccionNoReconocida`.
 5. `cpu_handles_io_and_both_interrupt_modes`: verifica `set_input` / `INP` y el ciclo de interrupción tanto en `InterruptMode::Classic` como en `InterruptMode::Stack`.
-6. `ron_persistence_roundtrip_loads_cpu_state`: valida serialización/deserialización `.ron` y ejecución desde `Cpu::from_archivo`.
+6. `ron_persistence_roundtrip_loads_cpu_state`: valida serialización/deserialización `.ron` y ejecución desde `Cpu::desde_archivo`.
 
 ## Explicación de las decisiones
 
@@ -77,10 +77,10 @@ Se expone `InterruptMode` en `Cpu` y en `EstadoInicial` para que el usuario o do
 
 ### Entrada/Salida fiel al hardware (Opción A)
 
-`Cpu` opera exclusivamente sobre los registros `INPR` y `OUTR` y las banderas `FGI` y `FGO`, sin colas ni buffers adicionales: `set_input(byte)` escribe en `INPR` y activa `FGI = 1` cuando está libre, y `ack_output()` lee `OUTR` restableciendo `FGO = 1`.
+`Cpu` opera exclusivamente sobre los registros `INPR` y `OUTR` y las banderas `FGI` y `FGO`, sin colas ni buffers adicionales: `cargar_entrada(byte)` escribe en `INPR` y activa `FGI = 1` cuando está libre, y `confirmar_salida()` lee `OUTR` restableciendo `FGO = 1`.
 
 ### `BSS` en dos palabras y `S_SP`
 
-Al reconocer `0xF001` (`BSS`), `T3` verifica `check_overflow`, `T4` lee la dirección destino desde `M[PC]` incrementando `PC` hacia la dirección de retorno real y decrementando `SP`, `T5` pasa `SP` hacia `AR` (`S_SP = 1`), `T6` escribe `PC` en `M[AR]` y `T7` carga la dirección destino en `PC` reiniciando `SC ← 0`.
+Al reconocer `0xF001` (`BSS`), `T3` verifica `verificar_desborde`, `T4` lee la dirección destino desde `M[PC]` incrementando `PC` hacia la dirección de retorno real y decrementando `SP`, `T5` pasa `SP` hacia `AR` (`S_SP = 1`), `T6` escribe `PC` en `M[AR]` y `T7` carga la dirección destino en `PC` reiniciando `SC ← 0`.
 
-<!-- Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-14 01:50:20 -05:00 -->
+<!-- Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-14 12:27:00 -05:00 -->

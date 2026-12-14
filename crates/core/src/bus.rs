@@ -23,25 +23,25 @@ pub struct BusDriver {
 pub struct Bus;
 
 impl Bus {
-    pub fn read(
+    pub fn leer(
         selector: u8,
         registers: &Registers,
         memory: &Memory,
     ) -> Result<u16, ErrorNucleo> {
         match selector {
             0b000 => Ok(0),
-            0b001 => Ok(registers.ar.get()),
-            0b010 => Ok(registers.pc.get()),
-            0b011 => Ok(registers.dr.get()),
-            0b100 => Ok(registers.ac.get()),
-            0b101 => Ok(registers.ir.get()),
-            0b110 => Ok(registers.tr.get()),
-            0b111 => memory.read(registers.ar.get()),
+            0b001 => Ok(registers.ar.valor()),
+            0b010 => Ok(registers.pc.valor()),
+            0b011 => Ok(registers.dr.valor()),
+            0b100 => Ok(registers.ac.valor()),
+            0b101 => Ok(registers.ir.valor()),
+            0b110 => Ok(registers.tr.valor()),
+            0b111 => memory.leer(registers.ar.valor()),
             other => Err(ErrorNucleo::SelectorBusInvalido(other)),
         }
     }
 
-    pub fn resolve(drivers: &[BusDriver]) -> Result<u16, ErrorNucleo> {
+    pub fn resolver(drivers: &[BusDriver]) -> Result<u16, ErrorNucleo> {
         let active: Vec<BusDriver> = drivers
             .iter()
             .copied()
@@ -60,22 +60,22 @@ impl Bus {
 pub struct AddressMux;
 
 impl AddressMux {
-    pub fn select(bus_value: u16, sp: &Register12, s_sp: Signal) -> u16 {
+    pub fn seleccionar(bus_value: u16, sp: &Register12, s_sp: Signal) -> u16 {
         if s_sp.0 {
-            sp.get() & 0x0FFF
+            sp.valor() & 0x0FFF
         } else {
             bus_value & 0x0FFF
         }
     }
 
-    pub fn load_ar(
+    pub fn cargar_ar(
         ar: &mut Register12,
         bus_value: u16,
         sp: &Register12,
         s_sp: Signal,
     ) -> Result<(), ErrorNucleo> {
-        ar.apply(
-            Self::select(bus_value, sp, s_sp),
+        ar.aplicar(
+            Self::seleccionar(bus_value, sp, s_sp),
             RegisterControl {
                 l: true,
                 ..Default::default()

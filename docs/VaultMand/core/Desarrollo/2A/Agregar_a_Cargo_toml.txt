@@ -1,2 +1,0 @@
-# Fragmento: dentro de [workspace].members en Cargo.toml
-"tauri",

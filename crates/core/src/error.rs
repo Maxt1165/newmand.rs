@@ -37,6 +37,9 @@ pub enum ErrorNucleo {
 
     #[error("La lectura de memoria no devolvió ningún dato")]
     LecturaSinDato,
+
+    #[error("Ciclo combinacional detectado en el circuito")]
+    CicloCombinacional,
 }
 
 // Autoría de diseño: Ariana Martinez | Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-14 01:39:45 -05:00

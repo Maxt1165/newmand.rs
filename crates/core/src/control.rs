@@ -1,4 +1,4 @@
-use serde::{Deserialize, Serialize};
+﻿use serde::{Deserialize, Serialize};
 
 use crate::{
     AddressMux, Alu, AluOperation, Bus, Clock, ErrorNucleo, Flags, Memory, MemoryControl,
@@ -42,7 +42,7 @@ pub struct EstadoSimulacion {
     pub interrupt_mode: InterruptMode,
 }
 
-pub fn decode_opcode(ir: u16) -> u8 {
+pub fn decodificar_opcode(ir: u16) -> u8 {
     ((ir >> 12) & 0x07) as u8
 }
 
@@ -64,7 +64,7 @@ pub struct Cpu {
 
 impl Default for Cpu {
     fn default() -> Self {
-        Self::new(0x0F00, InterruptMode::Classic).expect("el límite predeterminado es válido")
+        Self::new(0x0F00, InterruptMode::Classic).expect("el lÃ­mite predeterminado es vÃ¡lido")
     }
 }
 
@@ -89,9 +89,9 @@ impl Cpu {
         })
     }
 
-    pub fn set_input(&mut self, byte: u8) -> Result<(), ErrorNucleo> {
+    pub fn cargar_entrada(&mut self, byte: u8) -> Result<(), ErrorNucleo> {
         if !self.flags.fgi.0 {
-            self.registers.inpr.apply(
+            self.registers.inpr.aplicar(
                 byte,
                 RegisterControl {
                     l: true,
@@ -103,18 +103,18 @@ impl Cpu {
         Ok(())
     }
 
-    pub fn ack_output(&mut self) -> u8 {
+    pub fn confirmar_salida(&mut self) -> u8 {
         self.flags.fgo = Signal(true);
-        self.registers.outr.get()
+        self.registers.outr.valor()
     }
 
-    pub fn reset(&mut self) {
+    pub fn reiniciar(&mut self) {
         self.clock = Clock::default();
         self.registers = Registers::default();
         self.flags = Flags::default();
         self.flags.h = Signal(true);
         self.flags.fgo = Signal(true);
-        self.stack.reset();
+        self.stack.reiniciar();
         self.sc = 0;
         self.bus_sel = 0;
         self.bus_val = 0;
@@ -123,27 +123,27 @@ impl Cpu {
         self.mem_write = false;
     }
 
-    pub fn load_words(&mut self, start_addr: u16, words: &[u16]) -> Result<(), ErrorNucleo> {
+    pub fn cargar_palabras(&mut self, start_addr: u16, words: &[u16]) -> Result<(), ErrorNucleo> {
         for (offset, &word) in words.iter().enumerate() {
             let addr = start_addr
                 .checked_add(offset as u16)
                 .ok_or(ErrorNucleo::DireccionInvalida { dir: u16::MAX })?;
-            self.memory.write(addr, word)?;
+            self.memory.escribir(addr, word)?;
         }
         Ok(())
     }
 
-    pub fn snapshot(&self) -> EstadoSimulacion {
+    pub fn estado_actual(&self) -> EstadoSimulacion {
         EstadoSimulacion {
-            dr: self.registers.dr.get(),
-            ar: self.registers.ar.get(),
-            ac: self.registers.ac.get(),
-            ir: self.registers.ir.get(),
-            pc: self.registers.pc.get(),
-            tr: self.registers.tr.get(),
+            dr: self.registers.dr.valor(),
+            ar: self.registers.ar.valor(),
+            ac: self.registers.ac.valor(),
+            ir: self.registers.ir.valor(),
+            pc: self.registers.pc.valor(),
+            tr: self.registers.tr.valor(),
             sp: self.stack.sp(),
-            inpr: self.registers.inpr.get(),
-            outr: self.registers.outr.get(),
+            inpr: self.registers.inpr.valor(),
+            outr: self.registers.outr.valor(),
             i: self.flags.i.0,
             e: self.flags.e.0,
             ien: self.flags.ien.0,
@@ -158,36 +158,36 @@ impl Cpu {
             mem_read: self.mem_read,
             mem_write: self.mem_write,
             ciclos_totales: self.clock.pulses,
-            memoria: self.memory.words().to_vec(),
-            stack_limit: self.stack.stack_limit(),
+            memoria: self.memory.palabras().to_vec(),
+            stack_limit: self.stack.limite_pila(),
             interrupt_mode: self.interrupt_mode,
         }
     }
 
-    pub fn step_clock(&mut self) -> Result<EstadoSimulacion, ErrorNucleo> {
+    pub fn paso_reloj(&mut self) -> Result<EstadoSimulacion, ErrorNucleo> {
         if !self.flags.h.0 {
             return Err(ErrorNucleo::CpuDetenida);
         }
 
-        if let Err(err) = self.step_inner() {
+        if let Err(err) = self.ejecutar_pulso() {
             self.flags.h = Signal(false);
             return Err(err);
         }
-        Ok(self.snapshot())
+        Ok(self.estado_actual())
     }
 
-    pub fn step_instruction(&mut self) -> Result<EstadoSimulacion, ErrorNucleo> {
-        let mut last = self.step_clock()?;
+    pub fn paso_instruccion(&mut self) -> Result<EstadoSimulacion, ErrorNucleo> {
+        let mut last = self.paso_reloj()?;
         for _ in 0..16 {
             if self.sc == 0 || !self.flags.h.0 {
                 break;
             }
-            last = self.step_clock()?;
+            last = self.paso_reloj()?;
         }
         Ok(last)
     }
 
-    fn step_inner(&mut self) -> Result<(), ErrorNucleo> {
+    fn ejecutar_pulso(&mut self) -> Result<(), ErrorNucleo> {
         let current_sc = self.sc;
         let in_interrupt = self.flags.r.0;
         let ien_before = self.flags.ien.0;
@@ -199,12 +199,12 @@ impl Cpu {
         self.s_sp = false;
         self.mem_read = false;
         self.mem_write = false;
-        self.clock.pulse();
+        self.clock.pulso();
 
         if in_interrupt {
-            self.step_interrupt(current_sc)?;
+            self.paso_interrupcion(current_sc)?;
         } else {
-            self.step_cycle(current_sc)?;
+            self.paso_ciclo(current_sc)?;
             if current_sc >= 3 && ien_before && (fgi_before || fgo_before) {
                 self.flags.r = Signal(true);
             }
@@ -212,19 +212,19 @@ impl Cpu {
         Ok(())
     }
 
-    fn read_bus(&mut self, selector: u8) -> Result<u16, ErrorNucleo> {
+    fn leer_bus(&mut self, selector: u8) -> Result<u16, ErrorNucleo> {
         self.bus_sel = selector;
         self.mem_read = selector == 0b111;
-        let val = Bus::read(selector, &self.registers, &self.memory)?;
+        let val = Bus::leer(selector, &self.registers, &self.memory)?;
         self.bus_val = val;
         Ok(val)
     }
 
-    fn write_mem_from_bus(&mut self, selector: u8) -> Result<(), ErrorNucleo> {
-        let val = self.read_bus(selector)?;
+    fn escribir_mem_desde_bus(&mut self, selector: u8) -> Result<(), ErrorNucleo> {
+        let val = self.leer_bus(selector)?;
         self.mem_write = true;
-        self.memory.access(
-            self.registers.ar.get(),
+        self.memory.acceder(
+            self.registers.ar.valor(),
             val,
             MemoryControl {
                 m_r: Signal(false),
@@ -234,9 +234,9 @@ impl Cpu {
         Ok(())
     }
 
-    fn load_ar_from_sp(&mut self) -> Result<(), ErrorNucleo> {
+    fn cargar_ar_desde_sp(&mut self) -> Result<(), ErrorNucleo> {
         let mut sp_reg = Register12::default();
-        sp_reg.apply(
+        sp_reg.aplicar(
             self.stack.sp(),
             RegisterControl {
                 l: true,
@@ -244,21 +244,21 @@ impl Cpu {
             },
         )?;
         self.s_sp = true;
-        AddressMux::load_ar(&mut self.registers.ar, 0, &sp_reg, Signal(true))
+        AddressMux::cargar_ar(&mut self.registers.ar, 0, &sp_reg, Signal(true))
     }
 
-    fn step_interrupt(&mut self, sc: u8) -> Result<(), ErrorNucleo> {
+    fn paso_interrupcion(&mut self, sc: u8) -> Result<(), ErrorNucleo> {
         match (self.interrupt_mode, sc) {
             (InterruptMode::Classic, 0) => {
-                self.registers.ar.apply(
+                self.registers.ar.aplicar(
                     0,
                     RegisterControl {
                         c: true,
                         ..Default::default()
                     },
                 )?;
-                let pc = self.read_bus(0b010)?;
-                self.registers.tr.apply(
+                let pc = self.leer_bus(0b010)?;
+                self.registers.tr.aplicar(
                     pc,
                     RegisterControl {
                         l: true,
@@ -268,8 +268,8 @@ impl Cpu {
                 self.sc = 1;
             }
             (InterruptMode::Classic, 1) => {
-                self.write_mem_from_bus(0b110)?;
-                self.registers.pc.apply(
+                self.escribir_mem_desde_bus(0b110)?;
+                self.registers.pc.aplicar(
                     0,
                     RegisterControl {
                         c: true,
@@ -279,7 +279,7 @@ impl Cpu {
                 self.sc = 2;
             }
             (InterruptMode::Classic, 2) => {
-                self.registers.pc.apply(
+                self.registers.pc.aplicar(
                     0,
                     RegisterControl {
                         i: true,
@@ -291,19 +291,19 @@ impl Cpu {
                 self.sc = 0;
             }
             (InterruptMode::Stack, 0) => {
-                self.stack.dec_sp()?;
+                self.stack.decrementar_sp()?;
                 self.sc = 1;
             }
             (InterruptMode::Stack, 1) => {
-                self.load_ar_from_sp()?;
+                self.cargar_ar_desde_sp()?;
                 self.sc = 2;
             }
             (InterruptMode::Stack, 2) => {
-                self.write_mem_from_bus(0b010)?;
+                self.escribir_mem_desde_bus(0b010)?;
                 self.sc = 3;
             }
             (InterruptMode::Stack, 3) => {
-                self.registers.pc.apply(
+                self.registers.pc.aplicar(
                     1,
                     RegisterControl {
                         l: true,
@@ -319,11 +319,11 @@ impl Cpu {
         Ok(())
     }
 
-    fn step_cycle(&mut self, sc: u8) -> Result<(), ErrorNucleo> {
+    fn paso_ciclo(&mut self, sc: u8) -> Result<(), ErrorNucleo> {
         match sc {
             0 => {
-                let pc = self.read_bus(0b010)?;
-                self.registers.ar.apply(
+                let pc = self.leer_bus(0b010)?;
+                self.registers.ar.aplicar(
                     pc,
                     RegisterControl {
                         l: true,
@@ -333,15 +333,15 @@ impl Cpu {
                 self.sc = 1;
             }
             1 => {
-                let word = self.read_bus(0b111)?;
-                self.registers.ir.apply(
+                let word = self.leer_bus(0b111)?;
+                self.registers.ir.aplicar(
                     word,
                     RegisterControl {
                         l: true,
                         ..Default::default()
                     },
                 )?;
-                self.registers.pc.apply(
+                self.registers.pc.aplicar(
                     0,
                     RegisterControl {
                         i: true,
@@ -351,8 +351,8 @@ impl Cpu {
                 self.sc = 2;
             }
             2 => {
-                let ir = self.read_bus(0b101)?;
-                self.registers.ar.apply(
+                let ir = self.leer_bus(0b101)?;
+                self.registers.ar.aplicar(
                     ir,
                     RegisterControl {
                         l: true,
@@ -362,20 +362,20 @@ impl Cpu {
                 self.flags.i = Signal((ir & 0x8000) != 0);
                 self.sc = 3;
             }
-            3 => self.execute_t3()?,
-            _ => self.execute_t4_plus(sc)?,
+            3 => self.ejecutar_t3()?,
+            _ => self.ejecutar_t4_mas(sc)?,
         }
         Ok(())
     }
 
-    fn execute_t3(&mut self) -> Result<(), ErrorNucleo> {
-        let ir = self.registers.ir.get();
-        let d = decode_opcode(ir);
+    fn ejecutar_t3(&mut self) -> Result<(), ErrorNucleo> {
+        let ir = self.registers.ir.valor();
+        let d = decodificar_opcode(ir);
 
         if d < 7 {
             if self.flags.i.0 {
-                let eff = self.read_bus(0b111)?;
-                self.registers.ar.apply(
+                let eff = self.leer_bus(0b111)?;
+                self.registers.ar.aplicar(
                     eff,
                     RegisterControl {
                         l: true,
@@ -388,29 +388,29 @@ impl Cpu {
         }
 
         if !self.flags.i.0 {
-            self.execute_irr(ir)?;
+            self.ejecutar_irr(ir)?;
             self.sc = 0;
             return Ok(());
         }
 
         match ir {
             0xF800 | 0xF400 | 0xF200 | 0xF100 | 0xF080 | 0xF040 => {
-                self.execute_ies(ir)?;
+                self.ejecutar_ies(ir)?;
                 self.sc = 0;
             }
             0xF008 => {
-                self.stack.dec_sp()?;
+                self.stack.decrementar_sp()?;
                 self.sc = 4;
             }
             0xF004 | 0xF002 => {
-                self.stack.check_underflow()?;
-                self.load_ar_from_sp()?;
+                self.stack.verificar_vacia()?;
+                self.cargar_ar_desde_sp()?;
                 self.sc = 4;
             }
             0xF001 => {
-                self.stack.check_overflow()?;
-                let pc = self.read_bus(0b010)?;
-                self.registers.ar.apply(
+                self.stack.verificar_desborde()?;
+                let pc = self.leer_bus(0b010)?;
+                self.registers.ar.aplicar(
                     pc,
                     RegisterControl {
                         l: true,
@@ -424,7 +424,7 @@ impl Cpu {
         Ok(())
     }
 
-    fn execute_irr(&mut self, ir: u16) -> Result<(), ErrorNucleo> {
+    fn ejecutar_irr(&mut self, ir: u16) -> Result<(), ErrorNucleo> {
         let load = RegisterControl {
             l: true,
             ..Default::default()
@@ -434,7 +434,7 @@ impl Cpu {
             ..Default::default()
         };
         match ir {
-            0x7800 => self.registers.ac.apply(
+            0x7800 => self.registers.ac.aplicar(
                 0,
                 RegisterControl {
                     c: true,
@@ -443,57 +443,57 @@ impl Cpu {
             )?,
             0x7400 => self.flags.e = Signal(false),
             0x7200 => {
-                let res = Alu::execute(
+                let res = Alu::ejecutar(
                     AluOperation::Complement,
-                    self.registers.ac.get(),
+                    self.registers.ac.valor(),
                     0,
                     0,
                     self.flags.e,
                 );
-                self.registers.ac.apply(res.ac, load)?;
+                self.registers.ac.aplicar(res.ac, load)?;
             }
             0x7100 => self.flags.e = Signal(!self.flags.e.0),
             0x7080 => {
-                let res = Alu::execute(
+                let res = Alu::ejecutar(
                     AluOperation::ShiftRight,
-                    self.registers.ac.get(),
+                    self.registers.ac.valor(),
                     0,
                     0,
                     self.flags.e,
                 );
-                self.registers.ac.apply(res.ac, load)?;
+                self.registers.ac.aplicar(res.ac, load)?;
                 self.flags.e = res.e;
             }
             0x7040 => {
-                let res = Alu::execute(
+                let res = Alu::ejecutar(
                     AluOperation::ShiftLeft,
-                    self.registers.ac.get(),
+                    self.registers.ac.valor(),
                     0,
                     0,
                     self.flags.e,
                 );
-                self.registers.ac.apply(res.ac, load)?;
+                self.registers.ac.aplicar(res.ac, load)?;
                 self.flags.e = res.e;
             }
-            0x7020 => self.registers.ac.apply(0, inc)?,
+            0x7020 => self.registers.ac.aplicar(0, inc)?,
             0x7010 => {
-                if (self.registers.ac.get() & 0x8000) == 0 {
-                    self.registers.pc.apply(0, inc)?;
+                if (self.registers.ac.valor() & 0x8000) == 0 {
+                    self.registers.pc.aplicar(0, inc)?;
                 }
             }
             0x7008 => {
-                if (self.registers.ac.get() & 0x8000) != 0 {
-                    self.registers.pc.apply(0, inc)?;
+                if (self.registers.ac.valor() & 0x8000) != 0 {
+                    self.registers.pc.aplicar(0, inc)?;
                 }
             }
             0x7004 => {
-                if self.registers.ac.get() == 0 {
-                    self.registers.pc.apply(0, inc)?;
+                if self.registers.ac.valor() == 0 {
+                    self.registers.pc.aplicar(0, inc)?;
                 }
             }
             0x7002 => {
                 if !self.flags.e.0 {
-                    self.registers.pc.apply(0, inc)?;
+                    self.registers.pc.aplicar(0, inc)?;
                 }
             }
             0x7001 => self.flags.h = Signal(false),
@@ -502,21 +502,21 @@ impl Cpu {
         Ok(())
     }
 
-    fn execute_ies(&mut self, ir: u16) -> Result<(), ErrorNucleo> {
+    fn ejecutar_ies(&mut self, ir: u16) -> Result<(), ErrorNucleo> {
         let inc = RegisterControl {
             i: true,
             ..Default::default()
         };
         match ir {
             0xF800 => {
-                let res = Alu::execute(
+                let res = Alu::ejecutar(
                     AluOperation::Input,
-                    self.registers.ac.get(),
+                    self.registers.ac.valor(),
                     0,
-                    self.registers.inpr.get(),
+                    self.registers.inpr.valor(),
                     self.flags.e,
                 );
-                self.registers.ac.apply(
+                self.registers.ac.aplicar(
                     res.ac,
                     RegisterControl {
                         l: true,
@@ -526,8 +526,8 @@ impl Cpu {
                 self.flags.fgi = Signal(false);
             }
             0xF400 => {
-                let low = (self.registers.ac.get() & 0x00FF) as u8;
-                self.registers.outr.apply(
+                let low = (self.registers.ac.valor() & 0x00FF) as u8;
+                self.registers.outr.aplicar(
                     low,
                     RegisterControl {
                         l: true,
@@ -538,12 +538,12 @@ impl Cpu {
             }
             0xF200 => {
                 if self.flags.fgi.0 {
-                    self.registers.pc.apply(0, inc)?;
+                    self.registers.pc.aplicar(0, inc)?;
                 }
             }
             0xF100 => {
                 if self.flags.fgo.0 {
-                    self.registers.pc.apply(0, inc)?;
+                    self.registers.pc.aplicar(0, inc)?;
                 }
             }
             0xF080 => self.flags.ien = Signal(true),
@@ -553,9 +553,9 @@ impl Cpu {
         Ok(())
     }
 
-    fn execute_t4_plus(&mut self, sc: u8) -> Result<(), ErrorNucleo> {
-        let ir = self.registers.ir.get();
-        let d = decode_opcode(ir);
+    fn ejecutar_t4_mas(&mut self, sc: u8) -> Result<(), ErrorNucleo> {
+        let ir = self.registers.ir.valor();
+        let d = decodificar_opcode(ir);
         let load = RegisterControl {
             l: true,
             ..Default::default()
@@ -568,54 +568,54 @@ impl Cpu {
         if d == 7 && self.flags.i.0 {
             match (ir, sc) {
                 (0xF008, 4) => {
-                    self.load_ar_from_sp()?;
+                    self.cargar_ar_desde_sp()?;
                     self.sc = 5;
                 }
                 (0xF008, 5) => {
-                    self.write_mem_from_bus(0b100)?;
+                    self.escribir_mem_desde_bus(0b100)?;
                     self.sc = 0;
                 }
                 (0xF004, 4) => {
-                    let word = self.read_bus(0b111)?;
-                    self.registers.dr.apply(word, load)?;
+                    let word = self.leer_bus(0b111)?;
+                    self.registers.dr.aplicar(word, load)?;
                     self.sc = 5;
                 }
                 (0xF004, 5) => {
-                    let res = Alu::execute(
+                    let res = Alu::ejecutar(
                         AluOperation::Lda,
-                        self.registers.ac.get(),
-                        self.registers.dr.get(),
+                        self.registers.ac.valor(),
+                        self.registers.dr.valor(),
                         0,
                         self.flags.e,
                     );
-                    self.registers.ac.apply(res.ac, load)?;
-                    self.stack.inc_sp()?;
+                    self.registers.ac.aplicar(res.ac, load)?;
+                    self.stack.incrementar_sp()?;
                     self.sc = 0;
                 }
                 (0xF002, 4) => {
-                    let ret_addr = self.read_bus(0b111)?;
-                    self.registers.pc.apply(ret_addr, load)?;
-                    self.stack.inc_sp()?;
+                    let ret_addr = self.leer_bus(0b111)?;
+                    self.registers.pc.aplicar(ret_addr, load)?;
+                    self.stack.incrementar_sp()?;
                     self.sc = 0;
                 }
                 (0xF001, 4) => {
-                    let target = self.read_bus(0b111)?;
-                    self.registers.tr.apply(target, load)?;
-                    self.registers.pc.apply(0, inc)?;
-                    self.stack.dec_sp()?;
+                    let target = self.leer_bus(0b111)?;
+                    self.registers.tr.aplicar(target, load)?;
+                    self.registers.pc.aplicar(0, inc)?;
+                    self.stack.decrementar_sp()?;
                     self.sc = 5;
                 }
                 (0xF001, 5) => {
-                    self.load_ar_from_sp()?;
+                    self.cargar_ar_desde_sp()?;
                     self.sc = 6;
                 }
                 (0xF001, 6) => {
-                    self.write_mem_from_bus(0b010)?;
+                    self.escribir_mem_desde_bus(0b010)?;
                     self.sc = 7;
                 }
                 (0xF001, 7) => {
-                    let target = self.read_bus(0b110)?;
-                    self.registers.pc.apply(target, load)?;
+                    let target = self.leer_bus(0b110)?;
+                    self.registers.pc.aplicar(target, load)?;
                     self.sc = 0;
                 }
                 _ => return Err(ErrorNucleo::InstruccionNoReconocida { ir }),
@@ -625,71 +625,71 @@ impl Cpu {
 
         match (d, sc) {
             (0 | 1 | 2 | 6, 4) => {
-                let word = self.read_bus(0b111)?;
-                self.registers.dr.apply(word, load)?;
+                let word = self.leer_bus(0b111)?;
+                self.registers.dr.aplicar(word, load)?;
                 self.sc = 5;
             }
             (0, 5) => {
-                let res = Alu::execute(
+                let res = Alu::ejecutar(
                     AluOperation::And,
-                    self.registers.ac.get(),
-                    self.registers.dr.get(),
+                    self.registers.ac.valor(),
+                    self.registers.dr.valor(),
                     0,
                     self.flags.e,
                 );
-                self.registers.ac.apply(res.ac, load)?;
+                self.registers.ac.aplicar(res.ac, load)?;
                 self.sc = 0;
             }
             (1, 5) => {
-                let res = Alu::execute(
+                let res = Alu::ejecutar(
                     AluOperation::Add,
-                    self.registers.ac.get(),
-                    self.registers.dr.get(),
+                    self.registers.ac.valor(),
+                    self.registers.dr.valor(),
                     0,
                     self.flags.e,
                 );
-                self.registers.ac.apply(res.ac, load)?;
+                self.registers.ac.aplicar(res.ac, load)?;
                 self.flags.e = res.e;
                 self.sc = 0;
             }
             (2, 5) => {
-                let res = Alu::execute(
+                let res = Alu::ejecutar(
                     AluOperation::Lda,
-                    self.registers.ac.get(),
-                    self.registers.dr.get(),
+                    self.registers.ac.valor(),
+                    self.registers.dr.valor(),
                     0,
                     self.flags.e,
                 );
-                self.registers.ac.apply(res.ac, load)?;
+                self.registers.ac.aplicar(res.ac, load)?;
                 self.sc = 0;
             }
             (3, 4) => {
-                self.write_mem_from_bus(0b100)?;
+                self.escribir_mem_desde_bus(0b100)?;
                 self.sc = 0;
             }
             (4, 4) => {
-                let ar = self.read_bus(0b001)?;
-                self.registers.pc.apply(ar, load)?;
+                let ar = self.leer_bus(0b001)?;
+                self.registers.pc.aplicar(ar, load)?;
                 self.sc = 0;
             }
             (5, 4) => {
-                self.write_mem_from_bus(0b010)?;
-                self.registers.ar.apply(0, inc)?;
+                self.escribir_mem_desde_bus(0b010)?;
+                self.registers.ar.aplicar(0, inc)?;
                 self.sc = 5;
             }
             (5, 5) => {
-                let ar = self.read_bus(0b001)?;
-                self.registers.pc.apply(ar, load)?;
+                let ar = self.leer_bus(0b001)?;
+                self.registers.pc.aplicar(ar, load)?;
                 self.sc = 0;
             }
             (6, 5) => {
-                self.registers.dr.apply(0, inc)?;
+                self.registers.dr.aplicar(0, inc)?;
                 self.sc = 6;
             }
             (6, 6) => {
-                self.write_mem_from_bus(0b011)?;
-                if self.registers.dr.get() == 0 {
-                    self.registers.pc.apply(0, inc)?;
+                self.escribir_mem_desde_bus(0b011)?;
+                if self.registers.dr.valor() == 0 {
+                    self.registers.pc.aplicar(0, inc)?;
                 }
                 self.sc = 0;
             }
@@ -699,4 +699,4 @@ impl Cpu {
     }
 }
 
-// Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-14 02:12:36 -05:00
+// Responsable: Lesly MuÃ±oz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-14 02:12:36 -05:00

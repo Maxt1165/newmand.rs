@@ -28,22 +28,22 @@ impl Stack {
     }
 
     pub fn sp(&self) -> u16 {
-        self.sp.get()
+        self.sp.valor()
     }
 
-    pub fn stack_limit(&self) -> u16 {
+    pub fn limite_pila(&self) -> u16 {
         self.stack_limit
     }
 
-    pub fn capacity(&self) -> usize {
+    pub fn capacidad(&self) -> usize {
         0x1000 - self.stack_limit as usize
     }
 
-    pub fn reset(&mut self) {
+    pub fn reiniciar(&mut self) {
         self.sp = Register12::default();
     }
 
-    pub fn check_overflow(&self) -> Result<(), ErrorNucleo> {
+    pub fn verificar_desborde(&self) -> Result<(), ErrorNucleo> {
         if self.sp() == self.stack_limit {
             return Err(ErrorNucleo::StackOverflow {
                 sp: self.sp(),
@@ -53,16 +53,16 @@ impl Stack {
         Ok(())
     }
 
-    pub fn check_underflow(&self) -> Result<(), ErrorNucleo> {
+    pub fn verificar_vacia(&self) -> Result<(), ErrorNucleo> {
         if self.sp() == 0 {
             return Err(ErrorNucleo::StackUnderflow { sp: self.sp() });
         }
         Ok(())
     }
 
-    pub fn dec_sp(&mut self) -> Result<u16, ErrorNucleo> {
-        self.check_overflow()?;
-        self.sp.apply(
+    pub fn decrementar_sp(&mut self) -> Result<u16, ErrorNucleo> {
+        self.verificar_desborde()?;
+        self.sp.aplicar(
             self.sp().wrapping_sub(1) & 0x0FFF,
             RegisterControl {
                 l: true,
@@ -72,9 +72,9 @@ impl Stack {
         Ok(self.sp())
     }
 
-    pub fn inc_sp(&mut self) -> Result<u16, ErrorNucleo> {
-        self.check_underflow()?;
-        self.sp.apply(
+    pub fn incrementar_sp(&mut self) -> Result<u16, ErrorNucleo> {
+        self.verificar_vacia()?;
+        self.sp.aplicar(
             0,
             RegisterControl {
                 i: true,
@@ -84,16 +84,16 @@ impl Stack {
         Ok(self.sp())
     }
 
-    pub fn push(
+    pub fn apilar(
         &mut self,
         memory: &mut Memory,
         ar: &mut Register12,
         value: u16,
     ) -> Result<(), ErrorNucleo> {
         let prev_sp = self.sp;
-        let next_addr = self.dec_sp()?;
-        if let Err(err) = AddressMux::load_ar(ar, 0, &self.sp, Signal(true)).and_then(|()| {
-            memory.access(
+        let next_addr = self.decrementar_sp()?;
+        if let Err(err) = AddressMux::cargar_ar(ar, 0, &self.sp, Signal(true)).and_then(|()| {
+            memory.acceder(
                 next_addr,
                 value,
                 MemoryControl {
@@ -108,16 +108,16 @@ impl Stack {
         Ok(())
     }
 
-    pub fn pop(
+    pub fn desapilar(
         &mut self,
         memory: &mut Memory,
         ar: &mut Register12,
     ) -> Result<u16, ErrorNucleo> {
-        self.check_underflow()?;
-        AddressMux::load_ar(ar, 0, &self.sp, Signal(true))?;
+        self.verificar_vacia()?;
+        AddressMux::cargar_ar(ar, 0, &self.sp, Signal(true))?;
         let value = memory
-            .access(
-                ar.get(),
+            .acceder(
+                ar.valor(),
                 0,
                 MemoryControl {
                     m_r: Signal(true),
@@ -126,7 +126,7 @@ impl Stack {
             )?
             .ok_or(ErrorNucleo::LecturaSinDato)?;
 
-        self.inc_sp()?;
+        self.incrementar_sp()?;
         Ok(value)
     }
 }

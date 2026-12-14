@@ -20,7 +20,7 @@ pub struct AluResult {
 pub struct Alu;
 
 impl Alu {
-    pub fn execute(
+    pub fn ejecutar(
         operation: AluOperation,
         ac: u16,
         dr: u16,
