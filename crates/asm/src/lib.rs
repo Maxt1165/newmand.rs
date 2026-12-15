@@ -1,7 +1,12 @@
 pub mod error;
+pub mod isa;
 pub mod types;
 
 pub use error::{AdvertenciaAsm, ErrorAsm};
+pub use isa::{
+    clasificar_directiva, clasificar_mnemonico, codificar_bss, normalizar_caso, Directiva,
+    InstruccionIsa, OperacionIrm, OPCODE_BSS,
+};
 pub use types::{
     ConfigEnsamblador, EstandarCaso, ModoEntrada, ProgramaCompilado, MASCARA_DIRECCION,
     STACK_LIMIT_DEFECTO, TAMANO_MEMORIA,
