@@ -3,7 +3,8 @@ use std::collections::BTreeMap;
 use crate::error::ErrorAsm;
 use crate::isa::normalizar_caso;
 use crate::types::{
-    separar_comentario, ConfigEnsamblador, EscritorMemoria, ProgramaCompilado, MASCARA_DIRECCION,
+    separar_comentario, ConfigEnsamblador, EscritorMemoria, EstadisticasAsm, ProgramaCompilado,
+    MASCARA_DIRECCION,
 };
 
 /// Parsea un entero hexadecimal puro (solo dígitos `0-9`, `a-f`, `A-F`, sin prefijos ni signos).
@@ -100,7 +101,11 @@ pub fn parsear_hex(fuente: &str, config: &ConfigEnsamblador) -> Result<ProgramaC
         lineas_normalizadas.push(linea_final);
     }
 
-    Ok(escritor.finalizar(BTreeMap::new(), Some(lineas_normalizadas.join("\n"))))
+    Ok(escritor.finalizar(
+        BTreeMap::new(),
+        EstadisticasAsm::default(),
+        Some(lineas_normalizadas.join("\n")),
+    ))
 }
 
 #[cfg(test)]

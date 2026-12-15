@@ -27,9 +27,11 @@ Tanto el ensamblador simbólico como el parser hexadecimal operan en Rust puro (
 pub struct ProgramaCompilado {
     pub pc_inicial: u16,
     pub memoria: Vec<(u16, u16)>,          // Pares (direccion, palabra_16bits)
-    pub tabla_simbolos: BTreeMap<String, u16>,
+    pub tabla_simbolos: BTreeMap<String, u16>, // Conserva capitalizacion original declarada
     pub mapa_lineas: BTreeMap<u16, usize>, // direccion -> numero de linea fuente
     pub advertencias: Vec<AdvertenciaAsm>,
+    pub estadisticas: EstadisticasAsm,     // Conteo IRM, IRR, IES e IRS
+    pub codigo_normalizado: Option<String>,
 }
 ```
 
@@ -141,16 +143,17 @@ Además del modo simbólico (`ASM`), `crates/asm` soporta un modo de entrada hex
 
 ```text
 crates/asm/src/
-├── lib.rs         # API pública (compilar, ensamblar, parsear_hex) [implementado]
+├── lib.rs         # API pública (compilar, ensamblar, parsear_hex, importar_rtf_cbmm) [implementado]
 ├── types.rs       # ProgramaCompilado, ConfigEnsamblador y EscritorMemoria compartido [implementado]
 ├── error.rs       # ErrorAsm y AdvertenciaAsm (thiserror + serde::Serialize) [implementado]
 ├── isa.rs         # Tabla de opcodes, directivas, codificador de 16 bits (incluido BSS) y normalizador [implementado]
 ├── lexer.rs       # Tokenización por línea (etiquetas, comentarios /, insensible a mayúsculas) [implementado]
 ├── assembler.rs   # Ensamblador en dos pasadas (reutiliza EscritorMemoria, isa y lexer) [implementado]
 ├── hex.rs         # Parser estricto de entrada hexadecimal directa [implementado]
-└── cbmm_import.rs # Conversor de archivos .asm en formato RTF de CBMM a texto plano [pendiente, post-integración visual]
+└── cbmm_import.rs # Conversor de archivos .asm en formato RTF de CBMM a texto plano [implementado]
 ```
 
 <!-- Responsable: Max | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-14 22:28:00 -05:00 -->
 <!-- Responsable: Max | Agente: Antigravity | Modelo: Gemini 4 Hydrogen (High) | Fecha: 2026-12-14 22:37:00 -05:00 -->
 <!-- Responsable: Max | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-15 02:12:00 -05:00 -->
+<!-- Responsable: Max | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-15 17:03:00 -05:00 -->

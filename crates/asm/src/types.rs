@@ -49,6 +49,15 @@ impl Default for ConfigEnsamblador {
     }
 }
 
+/// Conteo de instrucciones ensambladas por categoría del ISA.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+pub struct EstadisticasAsm {
+    pub irm: usize,
+    pub irr: usize,
+    pub ies: usize,
+    pub irs: usize,
+}
+
 /// Resultado binario y metadatos generados tras compilar código ASM o HEX.
 #[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
 pub struct ProgramaCompilado {
@@ -57,6 +66,7 @@ pub struct ProgramaCompilado {
     pub tabla_simbolos: BTreeMap<String, u16>,
     pub mapa_lineas: BTreeMap<u16, usize>,
     pub advertencias: Vec<AdvertenciaAsm>,
+    pub estadisticas: EstadisticasAsm,
     pub codigo_normalizado: Option<String>,
 }
 
@@ -166,6 +176,7 @@ impl EscritorMemoria {
     pub fn finalizar(
         self,
         tabla_simbolos: BTreeMap<String, u16>,
+        estadisticas: EstadisticasAsm,
         codigo_normalizado: Option<String>,
     ) -> ProgramaCompilado {
         ProgramaCompilado {
@@ -174,9 +185,11 @@ impl EscritorMemoria {
             tabla_simbolos,
             mapa_lineas: self.mapa_lineas,
             advertencias: self.advertencias,
+            estadisticas,
             codigo_normalizado,
         }
     }
 }
 
 // Responsable: Max | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-14 23:49:00 -05:00
+// Responsable: Max | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-15 15:52:00 -05:00

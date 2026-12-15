@@ -1,4 +1,5 @@
 pub mod assembler;
+pub mod cbmm_import;
 pub mod error;
 pub mod hex;
 pub mod isa;
@@ -6,15 +7,16 @@ pub mod lexer;
 pub mod types;
 
 pub use assembler::ensamblar;
+pub use cbmm_import::{es_rtf_cbmm, importar_rtf_cbmm};
 pub use error::{AdvertenciaAsm, ErrorAsm};
 pub use hex::parsear_hex;
 pub use isa::{
-    clasificar_directiva, clasificar_mnemonico, codificar_bss, normalizar_caso, Directiva,
-    InstruccionIsa, OperacionIrm, OPCODE_BSS,
+    categoria_mnemonico, clasificar_directiva, clasificar_mnemonico, codificar_bss,
+    normalizar_caso, CategoriaIsa, Directiva, InstruccionIsa, OperacionIrm, OPCODE_BSS,
 };
 pub use types::{
-    separar_comentario, ConfigEnsamblador, EscritorMemoria, EstandarCaso, ModoEntrada,
-    ProgramaCompilado, MASCARA_DIRECCION, STACK_LIMIT_DEFECTO, TAMANO_MEMORIA,
+    separar_comentario, ConfigEnsamblador, EscritorMemoria, EstadisticasAsm, EstandarCaso,
+    ModoEntrada, ProgramaCompilado, MASCARA_DIRECCION, STACK_LIMIT_DEFECTO, TAMANO_MEMORIA,
 };
 
 /// Punto de entrada unificado que respeta estrictamente `config.modo` (`Asm` o `Hex`).

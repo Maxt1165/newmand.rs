@@ -2,12 +2,13 @@ use std::collections::BTreeMap;
 
 use crate::error::{AdvertenciaAsm, ErrorAsm};
 use crate::isa::{
-    clasificar_directiva, clasificar_mnemonico, codificar_bss, normalizar_caso, Directiva,
-    InstruccionIsa,
+    categoria_mnemonico, clasificar_directiva, clasificar_mnemonico, codificar_bss,
+    normalizar_caso, CategoriaIsa, Directiva, InstruccionIsa,
 };
 use crate::lexer::{tokenizar, LineaLexica};
 use crate::types::{
-    ConfigEnsamblador, EscritorMemoria, EstandarCaso, ProgramaCompilado, MASCARA_DIRECCION,
+    ConfigEnsamblador, EscritorMemoria, EstadisticasAsm, EstandarCaso, ProgramaCompilado,
+    MASCARA_DIRECCION,
 };
 
 fn parsear_hex_12(token: &str) -> Option<u16> {
@@ -97,6 +98,7 @@ pub fn ensamblar(fuente: &str, config: &ConfigEnsamblador) -> Result<ProgramaCom
 
     // --- PASADA 1: tabla de símbolos, validación sintáctica y cálculo de direcciones ---
     let mut lc: u16 = 0;
+    let mut mapa_busqueda: BTreeMap<String, u16> = BTreeMap::new();
     let mut tabla_simbolos: BTreeMap<String, u16> = BTreeMap::new();
     let mut linea_etiqueta: BTreeMap<String, usize> = BTreeMap::new();
     let mut pc_inicial_por_ini: Option<u16> = None;
@@ -124,7 +126,8 @@ pub fn ensamblar(fuente: &str, config: &ConfigEnsamblador) -> Result<ProgramaCom
                     linea_previa,
                 });
             }
-            tabla_simbolos.insert(clave.clone(), lc);
+            mapa_busqueda.insert(clave.clone(), lc);
+            tabla_simbolos.insert(etq.to_string(), lc);
             linea_etiqueta.insert(clave.clone(), linea.numero);
             if clave == "INI" {
                 pc_inicial_por_ini = Some(lc);
@@ -229,6 +232,7 @@ pub fn ensamblar(fuente: &str, config: &ConfigEnsamblador) -> Result<ProgramaCom
 
     // --- PASADA 2: generación de código binario y normalización ---
     let mut escritor = EscritorMemoria::nuevo(config.stack_limit);
+    let mut estadisticas = EstadisticasAsm::default();
     if let Some(pc) = pc_inicial_por_ini {
         escritor.fijar_pc_inicial(pc);
     }
@@ -256,7 +260,7 @@ pub fn ensamblar(fuente: &str, config: &ConfigEnsamblador) -> Result<ProgramaCom
                 }
                 Directiva::Ini => {
                     if let Some(arg) = linea.operando {
-                        let pc = resolver_direccion(arg, linea.numero, &tabla_simbolos)?;
+                        let pc = resolver_direccion(arg, linea.numero, &mapa_busqueda)?;
                         escritor.fijar_pc_inicial(pc);
                     } else {
                         escritor.fijar_pc_inicial(escritor.lc());
@@ -277,12 +281,21 @@ pub fn ensamblar(fuente: &str, config: &ConfigEnsamblador) -> Result<ProgramaCom
             continue;
         }
 
+        if let Some(cat) = categoria_mnemonico(op) {
+            match cat {
+                CategoriaIsa::Irm => estadisticas.irm += 1,
+                CategoriaIsa::Irr => estadisticas.irr += 1,
+                CategoriaIsa::Ies => estadisticas.ies += 1,
+                CategoriaIsa::Irs => estadisticas.irs += 1,
+            }
+        }
+
         match clasificar_mnemonico(op).unwrap() {
             InstruccionIsa::Irm(irm) => {
                 let dir = resolver_direccion(
                     linea.operando.unwrap(),
                     linea.numero,
-                    &tabla_simbolos,
+                    &mapa_busqueda,
                 )?;
                 let palabra = irm.codificar(dir, linea.indirecto);
                 escritor.escribir_palabra(palabra, linea.numero);
@@ -294,7 +307,7 @@ pub fn ensamblar(fuente: &str, config: &ConfigEnsamblador) -> Result<ProgramaCom
                 let dir = resolver_direccion(
                     linea.operando.unwrap(),
                     linea.numero,
-                    &tabla_simbolos,
+                    &mapa_busqueda,
                 )?;
                 let [w1, w2] = codificar_bss(dir);
                 escritor.escribir_palabra(w1, linea.numero);
@@ -307,7 +320,11 @@ pub fn ensamblar(fuente: &str, config: &ConfigEnsamblador) -> Result<ProgramaCom
         escritor.agregar_advertencia(AdvertenciaAsm::ContenidoDespuesDeEnd { linea: linea_extra });
     }
 
-    Ok(escritor.finalizar(tabla_simbolos, Some(lineas_normalizadas.join("\n"))))
+    Ok(escritor.finalizar(
+        tabla_simbolos,
+        estadisticas,
+        Some(lineas_normalizadas.join("\n")),
+    ))
 }
 
 #[cfg(test)]
@@ -396,8 +413,17 @@ val,\tdec 42
 ";
         let res = ensamblar(fuente, &ConfigEnsamblador::default()).unwrap();
         assert_eq!(res.pc_inicial, 0x100);
-        assert_eq!(res.tabla_simbolos.get("SUB"), Some(&0x106));
-        assert_eq!(res.tabla_simbolos.get("VAL"), Some(&0x108));
+        assert_eq!(res.tabla_simbolos.get("sub"), Some(&0x106));
+        assert_eq!(res.tabla_simbolos.get("val"), Some(&0x108));
+        assert_eq!(
+            res.estadisticas,
+            EstadisticasAsm {
+                irm: 1,
+                irr: 2,
+                ies: 0,
+                irs: 4,
+            }
+        );
 
         let ram = res.a_ram();
         assert_eq!(ram[0x100], 0x2108); // LDA val
