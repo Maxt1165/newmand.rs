@@ -32,12 +32,20 @@ export type AdvertenciaAsm =
   | { tipo: 'desbordamiento_memoria'; linea: number; direccion: number }
   | { tipo: 'contenido_despues_de_end'; linea: number }
 
+export type EstadisticasAsm = {
+  irm: number
+  irr: number
+  ies: number
+  irs: number
+}
+
 export type ProgramaCompilado = {
   pc_inicial: number
   memoria: Array<[number, number]>
   tabla_simbolos: Record<string, number>
   mapa_lineas: Record<string, number>
   advertencias: AdvertenciaAsm[]
+  estadisticas: EstadisticasAsm
   codigo_normalizado: string | null
 }
 

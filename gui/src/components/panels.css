@@ -708,8 +708,18 @@
   overflow: hidden;
 }
 
-.assembly-editor-body {
+.assembly-editor-workspace {
   flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: row;
+  overflow: hidden;
+}
+
+.assembly-editor-body {
+  position: relative;
+  flex: 1;
+  min-width: 0;
   min-height: 0;
   display: flex;
   flex-direction: column;
@@ -728,11 +738,118 @@
   height: 100%;
   min-height: 0;
   background: var(--nm-surface-2);
-  font: 13px var(--nm-font-mono);
+  font-family: var(--nm-font-mono);
+  font-size: var(--editor-font-size, 13px);
+  line-height: 1.45;
+}
+
+.assembly-editor .cm-line,
+.assembly-editor .cm-gutterElement {
+  line-height: 1.45;
+}
+
+.assembly-editor .cm-lineNumbers .cm-gutterElement {
+  padding: 0 6px 0 8px;
+  min-width: 2.4em;
+}
+
+.assembly-editor .cm-content {
+  tab-size: 8;
+  -moz-tab-size: 8;
 }
 
 .assembly-editor .cm-scroller {
   overflow: auto;
+}
+
+/* Botón flotante de ensamblar abajo a la derecha del editor */
+.editor-assemble-fab {
+  position: absolute;
+  right: 14px;
+  bottom: 14px;
+  z-index: 15;
+  width: 42px;
+  height: 42px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--nm-accent);
+  border-radius: 999px;
+  background: var(--nm-accent);
+  color: var(--nm-accent-text);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.34);
+  cursor: pointer;
+  transition: transform 0.14s ease, filter 0.14s ease, opacity 0.14s ease;
+}
+
+.editor-assemble-fab:hover:not(:disabled) {
+  filter: brightness(1.08);
+  transform: translateY(-1px);
+}
+
+.editor-assemble-fab:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+.editor-assemble-fab:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* Paleta de resaltado del editor ASM / HEX */
+.assembly-editor .nm-tok-directive {
+  color: var(--nm-signal-on);
+  font-weight: 700;
+}
+
+.assembly-editor .nm-tok-tag {
+  color: var(--nm-error-border);
+  font-weight: 700;
+}
+
+.assembly-editor .nm-tok-value {
+  color: var(--nm-accent);
+}
+
+.assembly-editor .nm-tok-irm {
+  color: #facc15;
+  font-weight: 700;
+}
+
+.assembly-editor .nm-tok-irr {
+  color: #fb923c;
+  font-weight: 700;
+}
+
+.assembly-editor .nm-tok-ies {
+  color: #a3e635;
+  font-weight: 700;
+}
+
+.assembly-editor .nm-tok-irs {
+  color: #94a3b8;
+  font-weight: 700;
+}
+
+:root[data-theme="light"] .assembly-editor .nm-tok-irm {
+  color: #ca8a04;
+}
+
+:root[data-theme="light"] .assembly-editor .nm-tok-irr {
+  color: #ea580c;
+}
+
+:root[data-theme="light"] .assembly-editor .nm-tok-ies {
+  color: #4d7c0f;
+}
+
+:root[data-theme="light"] .assembly-editor .nm-tok-irs {
+  color: #64748b;
+}
+
+.assembly-editor .nm-tok-comment {
+  color: var(--nm-muted);
+  font-style: italic;
 }
 
 .editor-heading .editor-primary-btn {
@@ -746,11 +863,11 @@
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 8px 12px;
-  padding: 8px 14px;
+  gap: 6px 10px;
+  padding: 8px 12px;
   border-bottom: 1px solid var(--nm-border);
   background: var(--nm-surface-2);
-  font-size: 12px;
+  font-size: 13px;
 }
 
 .editor-config-group {
@@ -773,7 +890,7 @@
   border: 0;
   background: transparent;
   color: var(--nm-muted);
-  font: 700 11px var(--nm-font-mono);
+  font: 700 12px var(--nm-font-mono);
   cursor: pointer;
 }
 
@@ -786,14 +903,12 @@
   color: var(--nm-accent-text);
 }
 
-.editor-pc-pill {
-  padding: 3px 7px;
-  border-radius: 5px;
-  border: 1px solid var(--nm-mem-pc);
-  color: var(--nm-mem-pc);
-  background: var(--nm-surface);
-  font: 700 11px var(--nm-font-mono);
-  font-variant-numeric: tabular-nums;
+.editor-zoom-label {
+  cursor: pointer;
+}
+
+.editor-zoom-label:hover {
+  color: var(--nm-text);
 }
 
 .editor-symbols-toggle {
@@ -803,7 +918,7 @@
   border-radius: 5px;
   background: var(--nm-surface-3);
   color: var(--nm-text);
-  font: 600 11px var(--nm-font-mono);
+  font: 600 12px var(--nm-font-mono);
   cursor: pointer;
 }
 
@@ -813,35 +928,83 @@
   color: var(--nm-accent);
 }
 
-.editor-symbols-panel {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  max-height: 92px;
-  overflow-y: auto;
-  padding: 8px 14px;
-  border-bottom: 1px solid var(--nm-border);
+.editor-symbols-sidebar {
+  width: 78px;
+  flex-shrink: 0;
+  border-left: 1px solid var(--nm-border);
   background: var(--nm-surface);
+  overflow-y: auto;
 }
 
-.editor-symbol-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 2px 7px;
-  border: 1px solid var(--nm-border);
-  border-radius: 5px;
+.editor-symbols-table {
+  width: 100%;
+  border-collapse: collapse;
+  font: 14px var(--nm-font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.editor-symbols-table th {
+  position: sticky;
+  top: 0;
+  padding: 5px 5px;
   background: var(--nm-surface-2);
-  font: 12px var(--nm-font-mono);
+  border-bottom: 1px solid var(--nm-border);
+  color: var(--nm-muted);
+  text-align: left;
+  font: 700 12px var(--nm-font-mono);
+  letter-spacing: 0.04em;
 }
 
-.editor-symbol-chip b {
+.editor-symbols-table th:last-child,
+.editor-symbols-table td:last-child {
+  text-align: right;
+}
+
+.editor-symbols-table td {
+  padding: 4px 5px;
+  border-bottom: 1px solid var(--nm-border);
+}
+
+.editor-symbol-tag {
+  color: var(--nm-error-border);
+  font-weight: 700;
+}
+
+.editor-symbol-dir {
+  color: var(--nm-accent);
+  font-weight: 700;
+}
+
+.editor-symbols-empty {
+  color: var(--nm-muted);
+  text-align: center !important;
+  padding: 12px 8px !important;
+}
+
+.editor-statusbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px 14px;
+  border-top: 1px solid var(--nm-border);
+  background: var(--nm-surface-2);
+  color: var(--nm-muted);
+  font: 600 12px var(--nm-font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.editor-stats-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 2ch;
   color: var(--nm-text);
 }
 
-.editor-symbol-chip code {
-  color: var(--nm-accent);
-  font-weight: 700;
+.editor-cursor-pos {
+  flex-shrink: 0;
+  color: var(--nm-muted);
 }
 
 .editor-footer-panel {

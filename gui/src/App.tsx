@@ -17,10 +17,10 @@ import {
   loadProgram,
   resetSimulation,
   stepClock,
-  stepInstruction,
   type AdvertenciaAsm,
   type AssembleCommandError,
   type CircuitGraphDto,
+  type EstadisticasAsm,
   type EstandarCaso,
   type ModoEntrada,
 } from './ipc'
@@ -46,10 +46,9 @@ export function App() {
   const [asmMode, setAsmMode] = useState<ModoEntrada>('asm')
   const [asmCaseStandard, setAsmCaseStandard] = useState<EstandarCaso>('mayusculas')
   const [asmMessage, setAsmMessage] = useState<string | undefined>(undefined)
-  const [asmStatus, setAsmStatus] = useState<string | undefined>(undefined)
+  const [asmStats, setAsmStats] = useState<EstadisticasAsm>({ irm: 0, irr: 0, ies: 0, irs: 0 })
   const [asmWarnings, setAsmWarnings] = useState<AdvertenciaAsm[]>([])
   const [asmSymbols, setAsmSymbols] = useState<Record<string, number>>({})
-  const [asmLineMap, setAsmLineMap] = useState<Record<string, number>>({})
   const [graph, setGraph] = useState<{ nodes: Node<ModuleData>[]; edges: Edge[] }>({
     nodes: [],
     edges: [],
@@ -227,7 +226,6 @@ export function App() {
     setBusy(true)
     setError(null)
     setAsmMessage(undefined)
-    setAsmStatus(undefined)
     setAsmWarnings([])
     try {
       const response = await assembleProgram(asmSource, asmMode, asmCaseStandard)
@@ -237,13 +235,7 @@ export function App() {
       }
       setAsmWarnings(response.programa.advertencias)
       setAsmSymbols(response.programa.tabla_simbolos)
-      setAsmLineMap(response.programa.mapa_lineas)
-      const count = response.programa.memoria.length
-      const pcHex = (response.programa.pc_inicial & 0x0fff)
-        .toString(16)
-        .toUpperCase()
-        .padStart(3, '0')
-      setAsmStatus(`Ensamblado: ${count} pal. · PC 0x${pcHex}`)
+      setAsmStats(response.programa.estadisticas)
     } catch (err) {
       setAsmMessage(formatAssembleError(err))
     } finally {
@@ -267,7 +259,6 @@ export function App() {
       setAsmSource(await file.text())
       setAsmMode('asm')
       setAsmMessage(undefined)
-      setAsmStatus(undefined)
       setAsmWarnings([])
       setRightTab('ide')
       setFileStatus(`Programa cargado: ${file.name}`)
@@ -515,21 +506,17 @@ export function App() {
                       onModeChange={(nextMode) => {
                         setAsmMode(nextMode)
                         setAsmMessage(undefined)
-                        setAsmStatus(undefined)
                         setAsmWarnings([])
                       }}
                       caseStandard={asmCaseStandard}
                       onCaseStandardChange={setAsmCaseStandard}
                       onAssemble={() => void handleAssemble()}
-                      onStepInstruction={() => void runAction(stepInstruction)}
-                      stepDisabled={!simState.h || controlsDisabled || running}
                       assembleDisabled={controlsDisabled || running}
                       busy={busy}
                       errorMessage={asmMessage}
-                      statusMessage={asmStatus}
                       warnings={asmWarnings}
+                      stats={asmStats}
                       symbols={asmSymbols}
-                      activeLine={asmLineMap[String(simState.pc)]}
                       theme={theme}
                     />
                   )}
