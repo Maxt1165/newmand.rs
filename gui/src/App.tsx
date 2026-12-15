@@ -11,13 +11,18 @@ import { SimulationError } from './components/SimulationError'
 import { getBridgeStatus, type BridgeStatus } from './bridgeStatus'
 import { readCircuitRon, serializeCircuitRon } from './circuitRon'
 import {
+  assembleProgram,
   getState,
   isTauriRuntime,
   loadProgram,
   resetSimulation,
   stepClock,
   stepInstruction,
+  type AdvertenciaAsm,
+  type AssembleCommandError,
   type CircuitGraphDto,
+  type EstandarCaso,
+  type ModoEntrada,
 } from './ipc'
 import {
   emptySnapshot,
@@ -35,8 +40,16 @@ export function App() {
   })
   const [simState, setSimState] = useState<EstadoSimulacion>(emptySnapshot)
   const [error, setError] = useState<ErrorVisual | null>(null)
-  const [asmSource, setAsmSource] = useState('ORG 000\n  LDA 010\n  ADD 011\n  STA 012\n  HLT\nEND')
+  const [asmSource, setAsmSource] = useState(
+    'ORG 000\nINI,\tLDA NUM\n\tADD NUM\n\tSTA RES\n\tHLT\nNUM,\tDEC 5\nRES,\tHEX 0',
+  )
+  const [asmMode, setAsmMode] = useState<ModoEntrada>('asm')
+  const [asmCaseStandard, setAsmCaseStandard] = useState<EstandarCaso>('mayusculas')
   const [asmMessage, setAsmMessage] = useState<string | undefined>(undefined)
+  const [asmStatus, setAsmStatus] = useState<string | undefined>(undefined)
+  const [asmWarnings, setAsmWarnings] = useState<AdvertenciaAsm[]>([])
+  const [asmSymbols, setAsmSymbols] = useState<Record<string, number>>({})
+  const [asmLineMap, setAsmLineMap] = useState<Record<string, number>>({})
   const [graph, setGraph] = useState<{ nodes: Node<ModuleData>[]; edges: Edge[] }>({
     nodes: [],
     edges: [],
@@ -193,8 +206,49 @@ export function App() {
     setSimState(next)
   }
 
-  function handleAssemblePending() {
-    setAsmMessage('La compilación directa desde texto ASM requiere integrar crates/asm (pendiente de Max). Usa Abrir/Ejemplos .ron o Cargar hex en Memoria.')
+  function formatAssembleError(err: unknown): string {
+    if (typeof err === 'object' && err !== null && 'mensaje' in err) {
+      const typed = err as Partial<AssembleCommandError>
+      if (typeof typed.mensaje === 'string' && typed.mensaje.length > 0) {
+        return typed.mensaje
+      }
+    }
+    if (err instanceof Error) return err.message
+    if (typeof err === 'string') return err
+    return 'No se pudo ensamblar el programa.'
+  }
+
+  async function handleAssemble() {
+    if (controlsDisabled) {
+      setAsmMessage('Conecta la aplicación en Tauri para ensamblar y cargar en la CPU.')
+      return
+    }
+    setRunning(false)
+    setBusy(true)
+    setError(null)
+    setAsmMessage(undefined)
+    setAsmStatus(undefined)
+    setAsmWarnings([])
+    try {
+      const response = await assembleProgram(asmSource, asmMode, asmCaseStandard)
+      setSimState(response.estado)
+      if (response.programa.codigo_normalizado !== null) {
+        setAsmSource(response.programa.codigo_normalizado)
+      }
+      setAsmWarnings(response.programa.advertencias)
+      setAsmSymbols(response.programa.tabla_simbolos)
+      setAsmLineMap(response.programa.mapa_lineas)
+      const count = response.programa.memoria.length
+      const pcHex = (response.programa.pc_inicial & 0x0fff)
+        .toString(16)
+        .toUpperCase()
+        .padStart(3, '0')
+      setAsmStatus(`Ensamblado: ${count} pal. · PC 0x${pcHex}`)
+    } catch (err) {
+      setAsmMessage(formatAssembleError(err))
+    } finally {
+      setBusy(false)
+    }
   }
 
   function switchWorkspaceView(view: 'canvas' | 'pc') {
@@ -211,7 +265,11 @@ export function App() {
     setMenuOpen(false)
     if (file.name.endsWith('.asm')) {
       setAsmSource(await file.text())
+      setAsmMode('asm')
       setAsmMessage(undefined)
+      setAsmStatus(undefined)
+      setAsmWarnings([])
+      setRightTab('ide')
       setFileStatus(`Programa cargado: ${file.name}`)
       return
     }
@@ -449,12 +507,29 @@ export function App() {
                   ) : (
                     <AssemblyEditor
                       value={asmSource}
-                      onChange={setAsmSource}
-                      onAssemble={handleAssemblePending}
+                      onChange={(text) => {
+                        setAsmSource(text)
+                        if (asmMessage) setAsmMessage(undefined)
+                      }}
+                      mode={asmMode}
+                      onModeChange={(nextMode) => {
+                        setAsmMode(nextMode)
+                        setAsmMessage(undefined)
+                        setAsmStatus(undefined)
+                        setAsmWarnings([])
+                      }}
+                      caseStandard={asmCaseStandard}
+                      onCaseStandardChange={setAsmCaseStandard}
+                      onAssemble={() => void handleAssemble()}
                       onStepInstruction={() => void runAction(stepInstruction)}
                       stepDisabled={!simState.h || controlsDisabled || running}
+                      assembleDisabled={controlsDisabled || running}
                       busy={busy}
                       errorMessage={asmMessage}
+                      statusMessage={asmStatus}
+                      warnings={asmWarnings}
+                      symbols={asmSymbols}
+                      activeLine={asmLineMap[String(simState.pc)]}
                       theme={theme}
                     />
                   )}
@@ -478,3 +553,4 @@ export function App() {
 // Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-15 02:01:30 -05:00
 // Responsable: Max | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-15 14:00:00 -05:00
 // Responsable: Max | Agente: Antigravity | Modelo: Gemini 4 Neon (High) | Fecha: 2026-12-15 14:18:00 -05:00
+// Responsable: Max | Agente: Antigravity | Modelo: Gemini 4 Neon (High) | Fecha: 2026-12-15 15:25:00 -05:00
