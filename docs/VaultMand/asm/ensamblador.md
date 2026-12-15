@@ -137,20 +137,20 @@ Además del modo simbólico (`ASM`), `crates/asm` soporta un modo de entrada hex
 
 ---
 
-## 6. Estructura Modular Propuesta en `crates/asm`
+## 6. Estructura Modular en `crates/asm`
 
 ```text
 crates/asm/src/
-├── lib.rs         # API pública (compilar, ensamblar, parsear_hex, importar_rtf_cbmm)
-├── types.rs       # ProgramaCompilado, ConfigEnsamblador (modo, stack_limit, estandar_caso) y EscritorMemoria compartido
-├── error.rs       # ErrorAsm y AdvertenciaAsm (thiserror + serde::Serialize)
-├── isa.rs         # Tabla de opcodes, directivas, codificador de 16 bits (incluido BSS de 2 palabras) y normalizador de caso
-├── lexer.rs       # Tokenización por línea (etiquetas, comentarios /, insensible a mayúsculas)
-├── assembler.rs   # Ensamblador en dos pasadas (reutiliza EscritorMemoria, isa y lexer)
-├── hex.rs         # Parser estricto de entrada hexadecimal directa (reutiliza EscritorMemoria e isa)
-└── cbmm_import.rs # Conversor de archivos .asm en formato RTF de CBMM a texto plano
+├── lib.rs         # API pública (compilar, ensamblar, parsear_hex) [implementado]
+├── types.rs       # ProgramaCompilado, ConfigEnsamblador y EscritorMemoria compartido [implementado]
+├── error.rs       # ErrorAsm y AdvertenciaAsm (thiserror + serde::Serialize) [implementado]
+├── isa.rs         # Tabla de opcodes, directivas, codificador de 16 bits (incluido BSS) y normalizador [implementado]
+├── lexer.rs       # Tokenización por línea (etiquetas, comentarios /, insensible a mayúsculas) [implementado]
+├── assembler.rs   # Ensamblador en dos pasadas (reutiliza EscritorMemoria, isa y lexer) [implementado]
+├── hex.rs         # Parser estricto de entrada hexadecimal directa [implementado]
+└── cbmm_import.rs # Conversor de archivos .asm en formato RTF de CBMM a texto plano [pendiente, post-integración visual]
 ```
 
 <!-- Responsable: Max | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-14 22:28:00 -05:00 -->
 <!-- Responsable: Max | Agente: Antigravity | Modelo: Gemini 4 Hydrogen (High) | Fecha: 2026-12-14 22:37:00 -05:00 -->
-<!-- Responsable: Max | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-14 23:48:00 -05:00 -->
+<!-- Responsable: Max | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-15 02:12:00 -05:00 -->

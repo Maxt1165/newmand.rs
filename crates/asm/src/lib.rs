@@ -1,8 +1,11 @@
+pub mod assembler;
 pub mod error;
 pub mod hex;
 pub mod isa;
+pub mod lexer;
 pub mod types;
 
+pub use assembler::ensamblar;
 pub use error::{AdvertenciaAsm, ErrorAsm};
 pub use hex::parsear_hex;
 pub use isa::{
@@ -13,6 +16,14 @@ pub use types::{
     separar_comentario, ConfigEnsamblador, EscritorMemoria, EstandarCaso, ModoEntrada,
     ProgramaCompilado, MASCARA_DIRECCION, STACK_LIMIT_DEFECTO, TAMANO_MEMORIA,
 };
+
+/// Punto de entrada unificado que respeta estrictamente `config.modo` (`Asm` o `Hex`).
+pub fn compilar(fuente: &str, config: &ConfigEnsamblador) -> Result<ProgramaCompilado, ErrorAsm> {
+    match config.modo {
+        ModoEntrada::Asm => ensamblar(fuente, config),
+        ModoEntrada::Hex => parsear_hex(fuente, config),
+    }
+}
 
 #[cfg(test)]
 mod tests {
