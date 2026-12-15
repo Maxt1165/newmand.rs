@@ -44,26 +44,29 @@ Relacionado: [[Indice]] | [[frontend/stack]] | [[asm/ensamblador]] | [[core/Repe
 
 ---
 
-## 3. Importación de Archivos CBMM (Visual Basic / RTF) *(Pendiente)*
+## 3. Apertura, Guardado e Importación de Archivos `.asm` (Incluyendo CBMM / RTF)
 
 Los archivos `.asm` producidos por el entorno clásico CBMM en Visual Basic (control `RichTextBox`) suelen almacenarse encapsulados en formato RTF (`{\rtf1\ansi\ansicpg1252...}`) con comandos de formato como `\pard`, `\f0`, `\fs17`, `\tab`, `\par` y escapes hexadecimales de Windows-1252 (p. ej. `\'f3` para `ó`).
 
-El IDE debe ofrecer una función de **Importar archivo CBMM** que:
+El menú dispone de dos acciones dedicadas para código ensamblador (independientes de `Abrir RON` / `Guardar RON`):
 
-1. Detecte automáticamente si el archivo cargado comienza con cabecera RTF (`{\rtf`) o si ya es texto plano.
-2. Elimine la declaración inicial RTF, tablas de fuentes (`{\fonttbl...}`), metadatos de generador (`{\*\generator ...}`), llaves de bloque y directivas de formato visual (`\pard`, `\viewkind`, `\uc`, `\fN`, `\fsN`).
-3. Reemplace `\tab` por tabulación real (`\t`) y `\par` por salto de línea (`\n`).
-4. Decodifique las secuencias `\'xx` de Windows-1252 a UTF-8 para preservar acentos en comentarios.
-5. Cargue el código `.asm` limpio en el editor, listo para editarse y ensamblarse en `crates/asm`.
+- **Abrir archivo `.asm`:** acepta tanto archivos `.asm` en texto plano exportados por NewMand.rs como archivos `.asm` en formato RTF de CBMM:
+  1. Detecta automáticamente si el archivo comienza con cabecera RTF (`{\rtf`) o si ya es texto plano.
+  2. Elimina la declaración inicial RTF, tablas de fuentes (`{\fonttbl...}`), metadatos de generador (`{\*\generator ...}`), llaves de bloque y directivas de formato visual (`\pard`, `\viewkind`, `\uc`, `\fN`, `\fsN`).
+  3. Reemplaza `\tab` por tabulación real (`\t`) y `\par` por salto de línea (`\n`).
+  4. Decodifica las secuencias `\'xx` de Windows-1252 a UTF-8 para preservar acentos en comentarios.
+  5. Carga el código `.asm` limpio en el editor, cambia a modo `ASM` y abre la pestaña **IDE**.
+- **Guardar en archivo:** exporta el contenido actual del editor en texto plano UTF-8 con extensión `.asm`.
 
 ---
 
-## 4. Presentación de Errores y Advertencias en el Editor
+## 4. *Soft Assembler* en Vivo, Errores y Advertencias en el Editor
 
 En coherencia con la filosofía definida en [[asm/ensamblador]]:
 
-- **Errores de compilación (`ErrorAsm`):** bloquean la carga en memoria, resaltan la línea exacta en CodeMirror 6 en estado de error y muestran el diagnóstico (`EtiquetaNoDeclarada`, `EtiquetaDuplicada`, `InstruccionNoReconocida`, `InstruccionRequiereValor`).
-- **Advertencias (`AdvertenciaAsm`):** no bloquean la carga ni la ejecución; se muestran como avisos no bloqueantes sobre la línea afectada y en el panel de diagnóstico (colisión entre `ORG`, escritura sobre la zona configurable de pila `stack_limit..=0xFFF`, desbordamiento `0xFFF -> 0x000` o contenido ignorado tras `END`).
+- ***Soft assembler* (500 ms):** tras `500 ms` de pausa al editar o cambiar el modo (`ASM`/`HEX`), el IDE invoca `check_program` sin modificar la memoria de la CPU ni alterar el texto en edición, actualizando en tiempo real diagnósticos, advertencias, la tabla lateral `TAG`/`DIR` y las estadísticas `IRM`/`IRR`/`IES`/`IRS`. La carga en memoria y la normalización al estándar de capitalización ocurren únicamente al pulsar **Ensamblar**.
+- **Errores de compilación (`ErrorAsm`):** bloquean la carga en memoria, resaltan el error con número de línea y muestran el diagnóstico (`EtiquetaNoDeclarada`, `EtiquetaDuplicada`, `InstruccionNoReconocida`, `InstruccionRequiereValor`).
+- **Advertencias (`AdvertenciaAsm`):** no bloquean la carga ni la ejecución; se muestran como avisos no bloqueantes (colisión entre `ORG`, escritura sobre la zona configurable de pila `stack_limit..=0xFFF`, desbordamiento `0xFFF -> 0x000` o contenido ignorado tras `END`).
 
 <!-- Responsable: Max | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-14 22:28:00 -05:00 -->
 <!-- Responsable: Max | Agente: Antigravity | Modelo: Gemini 4 Hydrogen (High) | Fecha: 2026-12-14 22:37:00 -05:00 -->

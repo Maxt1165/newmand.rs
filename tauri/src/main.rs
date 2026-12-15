@@ -186,6 +186,38 @@ fn compilar_y_cargar_en_sesion(
 }
 
 #[tauri::command]
+fn import_cbmm_asm(contents: String) -> String {
+    newmand_asm::importar_rtf_cbmm(&contents)
+}
+
+#[tauri::command]
+fn check_program(
+    state: State<'_, SimAppState>,
+    source: String,
+    modo: Option<ModoEntrada>,
+    estandar_caso: Option<EstandarCaso>,
+) -> Result<ProgramaCompilado, AssembleCommandError> {
+    let stack_limit = {
+        let session = bloquear_sesion(&state).map_err(|error| {
+            let mensaje = error.to_string();
+            AssembleCommandError::Nucleo { error, mensaje }
+        })?;
+        session.cpu.stack.limite_pila()
+    };
+
+    let config = ConfigEnsamblador {
+        modo: modo.unwrap_or_default(),
+        stack_limit,
+        estandar_caso: estandar_caso.unwrap_or_default(),
+    };
+
+    newmand_asm::compilar(&source, &config).map_err(|error| {
+        let mensaje = error.to_string();
+        AssembleCommandError::Asm { error, mensaje }
+    })
+}
+
+#[tauri::command]
 fn assemble_program(
     state: State<'_, SimAppState>,
     source: String,
@@ -332,6 +364,8 @@ fn main() {
             step_clock,
             step_instruction,
             reset,
+            import_cbmm_asm,
+            check_program,
             assemble_program,
             load_program,
             set_input,

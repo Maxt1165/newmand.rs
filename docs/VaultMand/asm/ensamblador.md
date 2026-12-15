@@ -143,14 +143,14 @@ Además del modo simbólico (`ASM`), `crates/asm` soporta un modo de entrada hex
 
 ```text
 crates/asm/src/
-├── lib.rs         # API pública (compilar, ensamblar, parsear_hex) [implementado]
+├── lib.rs         # API pública (compilar, ensamblar, parsear_hex, importar_rtf_cbmm) [implementado]
 ├── types.rs       # ProgramaCompilado, ConfigEnsamblador y EscritorMemoria compartido [implementado]
 ├── error.rs       # ErrorAsm y AdvertenciaAsm (thiserror + serde::Serialize) [implementado]
 ├── isa.rs         # Tabla de opcodes, directivas, codificador de 16 bits (incluido BSS) y normalizador [implementado]
 ├── lexer.rs       # Tokenización por línea (etiquetas, comentarios /, insensible a mayúsculas) [implementado]
 ├── assembler.rs   # Ensamblador en dos pasadas (reutiliza EscritorMemoria, isa y lexer) [implementado]
 ├── hex.rs         # Parser estricto de entrada hexadecimal directa [implementado]
-└── cbmm_import.rs # Conversor de archivos .asm en formato RTF de CBMM a texto plano [pendiente, post-integración visual]
+└── cbmm_import.rs # Conversor de archivos .asm en formato RTF de CBMM a texto plano [implementado]
 ```
 
 <!-- Responsable: Max | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-14 22:28:00 -05:00 -->

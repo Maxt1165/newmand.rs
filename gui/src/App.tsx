@@ -12,7 +12,9 @@ import { getBridgeStatus, type BridgeStatus } from './bridgeStatus'
 import { readCircuitRon, serializeCircuitRon } from './circuitRon'
 import {
   assembleProgram,
+  checkProgram,
   getState,
+  importCbmmAsm,
   isTauriRuntime,
   loadProgram,
   resetSimulation,
@@ -64,7 +66,9 @@ export function App() {
   const [resizingPanel, setResizingPanel] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
   const [fileStatus, setFileStatus] = useState('')
+  const [asmFileName, setAsmFileName] = useState('programa.asm')
   const fileInputRef = useRef<HTMLInputElement>(null)
+  const asmFileInputRef = useRef<HTMLInputElement>(null)
   const menuWrapRef = useRef<HTMLDivElement>(null)
   const columnsRef = useRef<HTMLElement>(null)
   const canvasRef = useRef<CircuitCanvasHandle>(null)
@@ -117,6 +121,32 @@ export function App() {
   useEffect(() => {
     document.documentElement.dataset.theme = theme
   }, [theme])
+
+  // Soft assembler: analiza el código tras 500 ms sin modificar la CPU ni normalizar el texto en edición.
+  useEffect(() => {
+    if (!bridge.coreConnected || !isTauriRuntime()) return
+    let cancelled = false
+    const timer = window.setTimeout(() => {
+      void checkProgram(asmSource, asmMode, asmCaseStandard)
+        .then((programa) => {
+          if (cancelled) return
+          setAsmMessage(undefined)
+          setAsmWarnings(programa.advertencias)
+          setAsmSymbols(programa.tabla_simbolos)
+          setAsmStats(programa.estadisticas)
+        })
+        .catch((err: unknown) => {
+          if (cancelled) return
+          setAsmMessage(formatAssembleError(err))
+          setAsmWarnings([])
+        })
+    }, 500)
+
+    return () => {
+      cancelled = true
+      window.clearTimeout(timer)
+    }
+  }, [asmSource, asmMode, asmCaseStandard, bridge.coreConnected])
 
   useEffect(() => {
     void getBridgeStatus()
@@ -252,20 +282,11 @@ export function App() {
     setWorkspaceView(view)
   }
 
-  async function handleOpenFile(file?: File) {
+  async function handleOpenRonFile(file?: File) {
     if (!file) return
     setMenuOpen(false)
-    if (file.name.endsWith('.asm')) {
-      setAsmSource(await file.text())
-      setAsmMode('asm')
-      setAsmMessage(undefined)
-      setAsmWarnings([])
-      setRightTab('ide')
-      setFileStatus(`Programa cargado: ${file.name}`)
-      return
-    }
-    if (!file.name.endsWith('.ron')) {
-      setFileStatus('Selecciona un archivo .ron o .asm')
+    if (!file.name.toLowerCase().endsWith('.ron')) {
+      setFileStatus('Selecciona un archivo .ron')
       return
     }
     try {
@@ -273,6 +294,52 @@ export function App() {
       setFileStatus(`Circuito leído: ${file.name}`)
     } catch (err) {
       setFileStatus(err instanceof Error ? err.message : 'No se pudo leer el archivo')
+    }
+  }
+
+  async function handleOpenAsmFile(file?: File) {
+    if (!file) return
+    setMenuOpen(false)
+    if (!file.name.toLowerCase().endsWith('.asm')) {
+      setFileStatus('Selecciona un archivo .asm')
+      return
+    }
+    try {
+      const rawText = await file.text()
+      const isRtf = rawText.trimStart().startsWith('{\\rtf')
+      const imported = isTauriRuntime() ? await importCbmmAsm(rawText) : rawText
+      setAsmSource(imported)
+      setAsmFileName(file.name)
+      setAsmMode('asm')
+      setAsmMessage(undefined)
+      setAsmWarnings([])
+      setWorkspaceView('pc')
+      setRightTab('ide')
+      setFileStatus(
+        isRtf ? `Programa CBMM importado: ${file.name}` : `Programa cargado: ${file.name}`,
+      )
+    } catch (err) {
+      setFileStatus(err instanceof Error ? err.message : 'No se pudo abrir el archivo .asm')
+    }
+  }
+
+  function handleSaveAsm() {
+    setMenuOpen(false)
+    try {
+      const targetName = asmFileName.toLowerCase().endsWith('.asm')
+        ? asmFileName
+        : `${asmFileName}.asm`
+      const url = URL.createObjectURL(
+        new Blob([asmSource], { type: 'text/plain;charset=utf-8' }),
+      )
+      const anchor = document.createElement('a')
+      anchor.href = url
+      anchor.download = targetName
+      anchor.click()
+      window.setTimeout(() => URL.revokeObjectURL(url), 0)
+      setFileStatus(`Archivo guardado: ${targetName}`)
+    } catch (err) {
+      setFileStatus(err instanceof Error ? err.message : 'No se pudo guardar el archivo .asm')
     }
   }
 
@@ -300,10 +367,20 @@ export function App() {
         <input
           ref={fileInputRef}
           type="file"
-          accept=".ron,.asm"
+          accept=".ron"
           hidden
           onChange={(event) => {
-            void handleOpenFile(event.target.files?.[0])
+            void handleOpenRonFile(event.target.files?.[0])
+            event.target.value = ''
+          }}
+        />
+        <input
+          ref={asmFileInputRef}
+          type="file"
+          accept=".asm"
+          hidden
+          onChange={(event) => {
+            void handleOpenAsmFile(event.target.files?.[0])
             event.target.value = ''
           }}
         />
@@ -350,7 +427,7 @@ export function App() {
               disabled={controlsDisabled}
               onClick={() => fileInputRef.current?.click()}
             >
-              Abrir archivo
+              Abrir RON
             </button>
             <button
               type="button"
@@ -359,6 +436,23 @@ export function App() {
               onClick={() => void handleSaveRon()}
             >
               Guardar RON
+            </button>
+            <div className="top-menu-divider" role="separator" />
+            <button
+              type="button"
+              role="menuitem"
+              className="top-menu-item"
+              onClick={() => asmFileInputRef.current?.click()}
+            >
+              Abrir archivo .asm
+            </button>
+            <button
+              type="button"
+              role="menuitem"
+              className="top-menu-item"
+              onClick={handleSaveAsm}
+            >
+              Guardar en archivo
             </button>
           </div>
         )}

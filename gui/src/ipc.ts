@@ -93,6 +93,24 @@ export async function resetSimulation(): Promise<EstadoSimulacion> {
   return invoke<EstadoSimulacion>('reset')
 }
 
+export async function importCbmmAsm(contents: string): Promise<string> {
+  ensureTauri()
+  return invoke<string>('import_cbmm_asm', { contents })
+}
+
+export async function checkProgram(
+  source: string,
+  modo: ModoEntrada = 'asm',
+  estandarCaso: EstandarCaso = 'mayusculas',
+): Promise<ProgramaCompilado> {
+  ensureTauri()
+  return invoke<ProgramaCompilado>('check_program', {
+    source,
+    modo,
+    estandarCaso,
+  })
+}
+
 export async function assembleProgram(
   source: string,
   modo: ModoEntrada = 'asm',

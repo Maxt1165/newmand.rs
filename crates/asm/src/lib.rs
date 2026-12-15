@@ -1,4 +1,5 @@
 pub mod assembler;
+pub mod cbmm_import;
 pub mod error;
 pub mod hex;
 pub mod isa;
@@ -6,6 +7,7 @@ pub mod lexer;
 pub mod types;
 
 pub use assembler::ensamblar;
+pub use cbmm_import::{es_rtf_cbmm, importar_rtf_cbmm};
 pub use error::{AdvertenciaAsm, ErrorAsm};
 pub use hex::parsear_hex;
 pub use isa::{
