@@ -1,13 +1,20 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import {
+  forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState, type ReactNode,
+} from 'react'
 import {
   addEdge, Background, BackgroundVariant, Controls, MiniMap, ReactFlow,
   useEdgesState, useNodesState, type Connection, type Edge, type Node,
 } from '@xyflow/react'
 import ModuleNode, { type ModuleData } from './ModuleNode'
-import { ComponentPalette, type PaletteItem } from './ComponentPalette'
+import type { PaletteItem } from './ComponentPalette'
 import { toCircuitGraphDto } from '../circuitRon'
 import { evaluarCircuito, isTauriRuntime, type CircuitGraphDto } from '../ipc'
 import { normalizeCoreError, type ErrorVisual, type EstadoSimulacion } from '../types/EstadoSimulacion'
+
+export type CircuitCanvasHandle = {
+  addFromPalette: (item: PaletteItem) => void
+  clearCanvas: () => void
+}
 
 const nodeTypes = { module: ModuleNode }
 
@@ -135,16 +142,19 @@ type Props = {
   onError?: (error: ErrorVisual | null) => void
 }
 
-export function CircuitCanvas({
-  initialPreset = 'empty',
-  state,
-  theme = 'dark',
-  errorModule,
-  loadedGraph,
-  topBar,
-  onGraphChange,
-  onError,
-}: Props) {
+export const CircuitCanvas = forwardRef<CircuitCanvasHandle, Props>(function CircuitCanvas(
+  {
+    initialPreset = 'empty',
+    state,
+    theme = 'dark',
+    errorModule,
+    loadedGraph,
+    topBar,
+    onGraphChange,
+    onError,
+  },
+  ref,
+) {
   const [nodes, setNodes, onNodesChange] = useNodesState(
     initialPreset === 'cpu' ? startingNodes : [],
   )
@@ -388,6 +398,11 @@ export function CircuitCanvas({
     onError?.(null)
   }
 
+  useImperativeHandle(ref, () => ({
+    addFromPalette: handleAddFromPalette,
+    clearCanvas: handleClearCanvas,
+  }))
+
   function togglePin(nodeId: string) {
     setPinInputs((prev) => ({ ...prev, [nodeId]: !prev[nodeId] }))
   }
@@ -436,11 +451,6 @@ export function CircuitCanvas({
   return (
     <section className={`canvas-shell ${isEditMode ? 'mode-edit' : 'mode-interact'}`} aria-label="Canvas del datapath">
       <div className="canvas-workspace">
-        <ComponentPalette
-          mode={initialPreset}
-          onAdd={handleAddFromPalette}
-          onClearCanvas={handleClearCanvas}
-        />
         <div className="canvas-flow-area">
           {topBar && <div className="canvas-clock-bar">{topBar}</div>}
           <div className="canvas-top-right-controls">
@@ -541,33 +551,33 @@ export function CircuitCanvas({
           >
             <Background
               variant={BackgroundVariant.Dots}
-              gap={10}
-              size={1.6}
-              color={isLight ? '#8a94a6' : '#4a5568'}
+              gap={12}
+              size={1.5}
+              color={isLight ? '#9eb2cc' : '#2a3d5c'}
             />
             <MiniMap
               style={{ width: 160, height: 120 }}
               nodeColor={(node) =>
-                node.data.error ? '#d64545' : node.data.active ? '#16a34a' : isLight ? '#94a3b8' : '#536170'
+                node.data.error
+                  ? '#f43f5e'
+                  : node.data.active
+                    ? isLight
+                      ? '#059669'
+                      : '#34d399'
+                    : isLight
+                      ? '#9cb0cc'
+                      : '#3d5478'
               }
-              maskColor={isLight ? 'rgba(241,245,249,.72)' : 'rgba(8,12,18,.76)'}
+              maskColor={isLight ? 'rgba(240,245,252,.72)' : 'rgba(11,18,32,.78)'}
             />
             <Controls showInteractive={false} />
           </ReactFlow>
-          <p className="canvas-hint">
-            {nodes.length === 0
-              ? 'Lienzo en blanco. Agrega puertas o pines desde la paleta izquierda para construir tu circuito.'
-              : !isEditMode
-                ? 'Modo Interacción: haz clic en cualquier Pin IN para alternar 0/1 sin mover el circuito.'
-                : state
-                  ? `Modo Edición · CPU: PC=${hex(state.pc, 3)} · T${state.sc} · Arrastra, conecta o selecciona`
-                  : 'Modo Edición: arrastra, conecta o selecciona nodos y cables.'}
-          </p>
+          <p className="canvas-hint">{isEditMode ? 'Modo Edición' : 'Modo Interacción'}</p>
         </div>
       </div>
     </section>
   )
-}
+})
 
 // Autoría de diseño: Ariana Martinez | Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-14 12:20:00 -05:00
 // Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-15 00:19:48 -05:00
@@ -583,3 +593,5 @@ export function CircuitCanvas({
 // Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-15 02:00:00 -05:00
 // Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-15 02:00:30 -05:00
 // Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-15 02:01:00 -05:00
+// Responsable: Max | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-15 14:00:00 -05:00
+// Responsable: Max | Agente: Antigravity | Modelo: Gemini 4 Neon (High) | Fecha: 2026-12-15 14:18:00 -05:00

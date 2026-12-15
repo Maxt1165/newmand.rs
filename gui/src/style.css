@@ -2,52 +2,90 @@
 
 :root {
   color-scheme: dark;
-  font-family: Inter, system-ui, sans-serif;
-  --nm-bg: #0b0e14;
-  --nm-surface: #121821;
-  --nm-surface-2: #0e141b;
-  --nm-surface-3: #1b2530;
-  --nm-border: #2b3541;
-  --nm-border-strong: #354352;
-  --nm-text: #e6edf3;
-  --nm-muted: #8291a0;
-  --nm-accent: #84dfbd;
-  --nm-accent-text: #07110e;
-  --nm-warn: #cdb775;
-  --nm-error-bg: #321d22;
-  --nm-error-border: #754149;
-  --nm-error-text: #f0d4d4;
-  --nm-canvas-bg: #0d1219;
-  --nm-wire: #718092;
-  --nm-wire-active: #7ddbb8;
-  --nm-node-bg: linear-gradient(145deg, #19222c, #111720);
+  --nm-font-sans: 'Ubuntu', system-ui, -apple-system, sans-serif;
+  --nm-font-mono: 'Ubuntu Mono', ui-monospace, SFMono-Regular, monospace;
+  font-family: var(--nm-font-sans);
+
+  /* Superficies base (Blueprint Académico oscuro) */
+  --nm-bg: #0b1220;
+  --nm-surface: #121c2e;
+  --nm-surface-2: #0e1626;
+  --nm-surface-3: #1b2940;
+  --nm-canvas-bg: #0d1627;
+  --nm-border: #24344d;
+  --nm-border-strong: #344a6b;
+  --nm-text: #ecf2ff;
+  --nm-muted: #93a7c6;
+
+  /* Tokens semánticos de interacción y señales */
+  --nm-accent: #38bdf8;
+  --nm-accent-text: #06131f;
+  --nm-signal-on: #34d399;
+  --nm-wire: #647b9c;
+  --nm-wire-active: #34d399;
+  --nm-warn: #f97316;
+  --nm-error-bg: #351621;
+  --nm-error-border: #f43f5e;
+  --nm-error-text: #ffd6de;
+  --nm-node-bg: linear-gradient(150deg, #162338, #101929);
+
+  /* Tokens semánticos de memoria y pila */
+  --nm-mem-ar: #f97316;
+  --nm-mem-pc: #38bdf8;
+  --nm-mem-sp: #22c55e;
+  --nm-mem-limit: #ef4444;
+  --nm-stack-zone: rgba(34, 197, 94, 0.16);
+  --nm-stack-cell-bg: #132c2d;
+
   background: var(--nm-bg);
   color: var(--nm-text);
 }
 
 :root[data-theme="light"] {
   color-scheme: light;
-  --nm-bg: #eef2f6;
+
+  /* Superficies base (Blueprint Académico claro) */
+  --nm-bg: #f4f7fb;
   --nm-surface: #ffffff;
-  --nm-surface-2: #f8fafc;
-  --nm-surface-3: #e2e8f0;
-  --nm-border: #cbd5e1;
-  --nm-border-strong: #94a3b8;
-  --nm-text: #0f172a;
-  --nm-muted: #475569;
-  --nm-accent: #16a34a;
+  --nm-surface-2: #eef3fa;
+  --nm-surface-3: #e0e9f5;
+  --nm-canvas-bg: #f0f5fc;
+  --nm-border: #cbd7e8;
+  --nm-border-strong: #9cb0cc;
+  --nm-text: #10203a;
+  --nm-muted: #4b6182;
+
+  /* Tokens semánticos de interacción y señales */
+  --nm-accent: #0284c7;
   --nm-accent-text: #ffffff;
-  --nm-warn: #b45309;
+  --nm-signal-on: #059669;
+  --nm-wire: #526887;
+  --nm-wire-active: #059669;
+  --nm-warn: #ea580c;
   --nm-error-bg: #fef2f2;
-  --nm-error-border: #ef4444;
+  --nm-error-border: #dc2626;
   --nm-error-text: #991b1b;
-  --nm-canvas-bg: #fbfcfd;
-  --nm-wire: #475569;
-  --nm-wire-active: #16a34a;
   --nm-node-bg: #ffffff;
+
+  /* Tokens semánticos de memoria y pila */
+  --nm-mem-ar: #ea580c;
+  --nm-mem-pc: #0284c7;
+  --nm-mem-sp: #16a34a;
+  --nm-mem-limit: #dc2626;
+  --nm-stack-zone: rgba(22, 163, 74, 0.14);
+  --nm-stack-cell-bg: #e4f5ea;
 }
 
 * { box-sizing: border-box; }
-body { margin: 0; min-width: 320px; min-height: 100vh; background: var(--nm-bg); color: var(--nm-text); }
+body {
+  margin: 0;
+  min-width: 320px;
+  min-height: 100vh;
+  background: var(--nm-bg);
+  color: var(--nm-text);
+  font-family: var(--nm-font-sans);
+  font-size: 13px;
+}
 
 /* Autoría de diseño: Ariana Martinez | Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-14 12:04:00 -05:00 */
+/* Responsable: Max | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-15 14:00:00 -05:00 */

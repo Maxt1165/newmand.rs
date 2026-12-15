@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { AnsiGateSymbol, AnsiPinSymbol, type ModuleData } from './ModuleNode'
 
 export type PaletteItem = {
@@ -41,62 +42,72 @@ const groups: Array<{ label: string; items: PaletteItem[] }> = [
 
 type Props = {
   mode: 'empty' | 'cpu'
+  topControls?: ReactNode
+  statusNote?: string
   onAdd: (item: PaletteItem) => void
   onClearCanvas: () => void
 }
 
-export function ComponentPalette({ mode, onAdd, onClearCanvas }: Props) {
+export function ComponentPalette({ mode, topControls, statusNote, onAdd, onClearCanvas }: Props) {
   return (
     <aside className="component-palette" aria-label="Paleta de componentes">
-      <div className="palette-head">
-        <strong>Componentes</strong>
-        {mode === 'empty' && (
-          <div className="palette-mode-actions">
-            <button type="button" onClick={onClearCanvas} title="Vaciar lienzo para diseño libre">
-              Limpiar lienzo
-            </button>
-          </div>
-        )}
-      </div>
-      <div className="palette-groups">
-        {groups.map((group) => {
-          const iconGroup = group.items.every((item) => item.family === 'gate' || item.family === 'pin')
-          return (
-            <div className="palette-group" key={group.label}>
-              <small>{group.label}</small>
-              <div className={`palette-items ${iconGroup ? 'palette-items-icons' : ''}`}>
-                {group.items.map((item) => {
-                  const isGate = item.family === 'gate' && item.gateKind
-                  const isPin = item.family === 'pin'
-                  return (
-                    <button
-                      key={item.idPrefix}
-                      type="button"
-                      className={`palette-btn ${isGate || isPin ? 'palette-icon-btn' : ''}`}
-                      title={item.title}
-                      aria-label={item.title}
-                      onClick={() => onAdd(item)}
-                    >
-                      {isGate && item.gateKind ? (
-                        <AnsiGateSymbol kind={item.gateKind} className="palette-ansi-svg" />
-                      ) : isPin ? (
-                        <AnsiPinSymbol
-                          direction={item.idPrefix === 'pin-out' ? 'out' : 'in'}
-                          value="0"
-                          compact
-                          className="palette-ansi-svg"
-                        />
-                      ) : (
-                        item.title
-                      )}
-                    </button>
-                  )
-                })}
-              </div>
+      {topControls && <div className="palette-top-bar">{topControls}</div>}
+      <div className="palette-scroll">
+        <div className="palette-head">
+          <strong>Componentes</strong>
+          {mode === 'empty' && (
+            <div className="palette-mode-actions">
+              <button type="button" onClick={onClearCanvas} title="Vaciar lienzo para diseño libre">
+                Limpiar lienzo
+              </button>
             </div>
-          )
-        })}
+          )}
+        </div>
+        <div className="palette-groups">
+          {groups.map((group) => {
+            const iconGroup = group.items.every((item) => item.family === 'gate' || item.family === 'pin')
+            return (
+              <div className="palette-group" key={group.label}>
+                <small>{group.label}</small>
+                <div className={`palette-items ${iconGroup ? 'palette-items-icons' : ''}`}>
+                  {group.items.map((item) => {
+                    const isGate = item.family === 'gate' && item.gateKind
+                    const isPin = item.family === 'pin'
+                    return (
+                      <button
+                        key={item.idPrefix}
+                        type="button"
+                        className={`palette-btn ${isGate || isPin ? 'palette-icon-btn' : ''}`}
+                        title={item.title}
+                        aria-label={item.title}
+                        onClick={() => onAdd(item)}
+                      >
+                        {isGate && item.gateKind ? (
+                          <AnsiGateSymbol kind={item.gateKind} className="palette-ansi-svg" />
+                        ) : isPin ? (
+                          <AnsiPinSymbol
+                            direction={item.idPrefix === 'pin-out' ? 'out' : 'in'}
+                            value="0"
+                            compact
+                            className="palette-ansi-svg"
+                          />
+                        ) : (
+                          item.title
+                        )}
+                      </button>
+                    )
+                  })}
+                </div>
+              </div>
+            )
+          })}
+        </div>
       </div>
+      {statusNote && (
+        <p className="palette-status-note" title={statusNote}>
+          {statusNote}
+        </p>
+      )}
     </aside>
   )
 }
@@ -105,3 +116,4 @@ export function ComponentPalette({ mode, onAdd, onClearCanvas }: Props) {
 // Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-15 00:46:53 -05:00
 // Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-15 01:44:00 -05:00
 // Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-15 01:42:00 -05:00
+// Responsable: Max | Agente: Antigravity | Modelo: Gemini 4 Neon (High) | Fecha: 2026-12-15 14:18:00 -05:00

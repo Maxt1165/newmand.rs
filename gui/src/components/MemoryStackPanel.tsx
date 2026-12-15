@@ -15,6 +15,18 @@ function hex(value: number, width: number) {
   return value.toString(16).toUpperCase().padStart(width, '0')
 }
 
+function buildMarkerBorderBg(colors: string[]): string | undefined {
+  if (colors.length === 0) return undefined
+  if (colors.length === 1) return colors[0]
+  if (colors.length === 2) {
+    return `linear-gradient(90deg, ${colors[0]} 0% 50%, ${colors[1]} 50% 100%)`
+  }
+  if (colors.length === 3) {
+    return `conic-gradient(from -90deg, ${colors[0]} 0deg 120deg, ${colors[1]} 120deg 240deg, ${colors[2]} 240deg 360deg)`
+  }
+  return `conic-gradient(from -90deg, ${colors[0]} 0deg 90deg, ${colors[1]} 90deg 180deg, ${colors[2]} 180deg 270deg, ${colors[3]} 270deg 360deg)`
+}
+
 function parseLogisimRamImage(rawText: string): number[] {
   const lines = rawText
     .split(/\r?\n/)
@@ -86,15 +98,57 @@ function parseLogisimRamImage(rawText: string): number[] {
   return words
 }
 
+function parseManualSequence(startAddrRaw: string, valuesRaw: string): {
+  startAddr: number
+  words: number[]
+} {
+  const cleanedAddr = startAddrRaw.trim().replace(/^0x/i, '').replace(/h$/i, '')
+  if (!/^[0-9a-fA-F]{1,3}$/.test(cleanedAddr)) {
+    throw new Error('La dirección inicial debe ser hexadecimal entre 000 y FFF.')
+  }
+  const startAddr = Number.parseInt(cleanedAddr, 16)
+  if (startAddr < 0 || startAddr > 0xfff) {
+    throw new Error('La dirección inicial está fuera del rango 000..FFF.')
+  }
+
+  const tokens = valuesRaw
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean)
+
+  if (tokens.length === 0) {
+    throw new Error('Ingresa al menos un valor hexadecimal separado por espacios o saltos de línea.')
+  }
+
+  const words: number[] = []
+  for (const tok of tokens) {
+    const cleaned = tok.replace(/^0x/i, '').replace(/h$/i, '')
+    if (!/^[0-9a-fA-F]{1,4}$/.test(cleaned)) {
+      throw new Error(`Valor hexadecimal inválido: "${tok}" (esperado 0000..FFFF).`)
+    }
+    words.push(Number.parseInt(cleaned, 16))
+  }
+
+  if (startAddr + words.length > 4096) {
+    throw new Error(
+      `La secuencia excede la memoria disponible (máximo ${4096 - startAddr} palabras desde ${hex(startAddr, 3)}h).`,
+    )
+  }
+
+  return { startAddr, words }
+}
+
 export function MemoryStackPanel({ state, disabled = false, onLoadHex }: Props) {
   const [query, setQuery] = useState('')
   const [statusMsg, setStatusMsg] = useState('')
   const [loadMenuOpen, setLoadMenuOpen] = useState(false)
-  const [modalMode, setModalMode] = useState<'closed' | 'view' | 'edit'>('closed')
-  const [draftWords, setDraftWords] = useState<number[]>(() => [...state.memoria])
-  const [undoHistory, setUndoHistory] = useState<number[][]>([])
+  const [modalMode, setModalMode] = useState<'closed' | 'view' | 'manual'>('closed')
   const [editingAddr, setEditingAddr] = useState<number | null>(null)
   const [editingValue, setEditingValue] = useState('')
+  const [undoStack, setUndoStack] = useState<Array<{ addr: number; prevValue: number }>>([])
+  const [manualAddr, setManualAddr] = useState('000')
+  const [manualInput, setManualInput] = useState('')
+  const [manualError, setManualError] = useState('')
 
   const loadMenuRef = useRef<HTMLDivElement>(null)
   const imageInputRef = useRef<HTMLInputElement>(null)
@@ -117,29 +171,49 @@ export function MemoryStackPanel({ state, disabled = false, onLoadHex }: Props) 
     }
   }, [loadMenuOpen])
 
-  const handleModalUndo = useCallback(() => {
-    setUndoHistory((prev) => {
-      if (prev.length === 0) return prev
-      const previous = prev[prev.length - 1]
-      setDraftWords(previous)
-      setEditingAddr(null)
-      return prev.slice(0, -1)
-    })
-  }, [])
+  const handleUndoCell = useCallback(async () => {
+    if (disabled || !onLoadHex || undoStack.length === 0) return
+    const last = undoStack[undoStack.length - 1]
+    setUndoStack((prev) => prev.slice(0, -1))
+    try {
+      await onLoadHex(last.addr, [last.prevValue])
+      setStatusMsg(`Deshecho: ${hex(last.addr, 3)}h ← ${hex(last.prevValue, 4)}`)
+    } catch (err) {
+      setStatusMsg(err instanceof Error ? err.message : 'No se pudo deshacer el cambio')
+    }
+  }, [disabled, onLoadHex, undoStack])
 
   useEffect(() => {
-    if (modalMode === 'closed') return
     const onKeyDown = (event: KeyboardEvent) => {
-      if (modalMode === 'edit' && (event.ctrlKey || event.metaKey) && !event.shiftKey && event.key.toLowerCase() === 'z') {
-        event.preventDefault()
-        handleModalUndo()
-      } else if (event.key === 'Escape' && editingAddr === null) {
+      if (modalMode !== 'closed' && event.key === 'Escape' && editingAddr === null) {
         setModalMode('closed')
+        return
+      }
+      if (
+        (event.ctrlKey || event.metaKey) &&
+        !event.shiftKey &&
+        event.key.toLowerCase() === 'z' &&
+        editingAddr === null &&
+        modalMode !== 'manual' &&
+        undoStack.length > 0
+      ) {
+        const target = event.target as HTMLElement | null
+        if (
+          target &&
+          (target.tagName === 'INPUT' ||
+            target.tagName === 'TEXTAREA' ||
+            target.isContentEditable ||
+            target.closest('.cm-editor'))
+        ) {
+          return
+        }
+        event.preventDefault()
+        void handleUndoCell()
       }
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [modalMode, editingAddr, handleModalUndo])
+  }, [modalMode, editingAddr, undoStack.length, handleUndoCell])
 
   const visibleRows = useMemo(() => {
     const q = query.trim().toUpperCase()
@@ -157,6 +231,15 @@ export function MemoryStackPanel({ state, disabled = false, onLoadHex }: Props) 
     })
   }, [state.memoria, query])
 
+  const manualPreview = useMemo(() => {
+    if (!manualInput.trim()) return null
+    try {
+      return { ok: true as const, ...parseManualSequence(manualAddr, manualInput) }
+    } catch (err) {
+      return { ok: false as const, message: err instanceof Error ? err.message : 'Entrada inválida' }
+    }
+  }, [manualAddr, manualInput])
+
   async function handleImageFile(file?: File) {
     if (!file || !onLoadHex) return
     setLoadMenuOpen(false)
@@ -171,49 +254,147 @@ export function MemoryStackPanel({ state, disabled = false, onLoadHex }: Props) 
 
   function openManualModal() {
     setLoadMenuOpen(false)
-    setDraftWords([...state.memoria])
-    setUndoHistory([])
-    setEditingAddr(null)
-    setModalMode('edit')
+    setManualError('')
+    setModalMode('manual')
   }
 
-  function startCellEdit(addr: number) {
-    setEditingAddr(addr)
-    setEditingValue(hex(draftWords[addr] ?? 0, 4))
-  }
-
-  function commitCellEdit(addr: number) {
-    const cleaned = editingValue.trim()
-    const parsed = cleaned === '' ? 0 : Number.parseInt(cleaned, 16)
-    if (!Number.isNaN(parsed) && parsed >= 0 && parsed <= 0xffff && parsed !== draftWords[addr]) {
-      setUndoHistory((prev) => [...prev.slice(-49), [...draftWords]])
-      setDraftWords((prev) => {
-        const next = [...prev]
-        next[addr] = parsed
-        return next
-      })
-    }
-    setEditingAddr(null)
-  }
-
-  async function saveManualGrid() {
+  async function submitManualLoad() {
     if (!onLoadHex) return
     try {
-      await onLoadHex(0, draftWords)
+      const { startAddr, words } = parseManualSequence(manualAddr, manualInput)
+      await onLoadHex(startAddr, words)
       setModalMode('closed')
-      setStatusMsg('Memoria actualizada manualmente')
+      setManualError('')
+      setManualInput('')
+      setStatusMsg(`${words.length} palabra(s) cargada(s) desde ${hex(startAddr, 3)}h`)
     } catch (err) {
-      setStatusMsg(err instanceof Error ? err.message : 'Error al guardar memoria')
+      setManualError(err instanceof Error ? err.message : 'No se pudieron cargar los valores')
     }
+  }
+
+  function startInlineEdit(addr: number) {
+    if (disabled || !onLoadHex) return
+    setEditingAddr(addr)
+    setEditingValue(hex(state.memoria[addr] ?? 0, 4))
+  }
+
+  async function commitInlineEdit(addr: number) {
+    const cleaned = editingValue.trim()
+    const parsed = cleaned === '' ? 0 : Number.parseInt(cleaned, 16)
+    const prevValue = state.memoria[addr] ?? 0
+    setEditingAddr(null)
+    if (disabled || !onLoadHex || Number.isNaN(parsed) || parsed < 0 || parsed > 0xffff || parsed === prevValue) {
+      return
+    }
+    try {
+      setUndoStack((prev) => [...prev.slice(-49), { addr, prevValue }])
+      await onLoadHex(addr, [parsed])
+      setStatusMsg(`${hex(addr, 3)}h ← ${hex(parsed, 4)}`)
+    } catch (err) {
+      setStatusMsg(err instanceof Error ? err.message : 'Error al actualizar la dirección')
+    }
+  }
+
+  function renderMemoryTable(expanded: boolean) {
+    return (
+      <table className={`memory-grid-table ${expanded ? '' : 'memory-panel-grid-table'}`}>
+        <thead>
+          <tr>
+            <th>Hex</th>
+            {COLS.map((col) => (
+              <th key={col}>{col}</th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {visibleRows.map((row) => (
+            <tr key={row}>
+              <th>{hex(row, 2)}</th>
+              {COLS.map((_, col) => {
+                const addr = row * 16 + col
+                const val = state.memoria[addr] ?? 0
+                const isStack = addr >= state.stack_limit
+                const isAr = addr === state.ar
+                const isPc = addr === state.pc
+                const isSp = state.sp !== 0 && addr === state.sp
+                const isLimit = addr === state.stack_limit
+
+                const borderColors: string[] = []
+                if (isAr) borderColors.push('var(--nm-mem-ar)')
+                if (isPc) borderColors.push('var(--nm-mem-pc)')
+                if (isSp) borderColors.push('var(--nm-mem-sp)')
+                if (isLimit) borderColors.push('var(--nm-mem-limit)')
+
+                const markerBg = buildMarkerBorderBg(borderColors)
+                const isEditing = editingAddr === addr
+                const tags = [
+                  `${hex(addr, 3)}h`,
+                  isAr ? 'AR' : '',
+                  isPc ? 'PC' : '',
+                  isSp ? 'SP' : '',
+                  isLimit ? 'Límite pila' : '',
+                  isStack ? 'Zona pila' : '',
+                  !disabled && onLoadHex ? 'Doble clic para editar' : '',
+                ].filter(Boolean)
+
+                return (
+                  <td
+                    key={col}
+                    className={`mem-grid-cell ${isStack ? 'stack-zone' : ''} ${markerBg ? 'has-marker' : ''}`}
+                    style={markerBg ? { background: markerBg } : undefined}
+                    title={tags.join(' · ')}
+                    onDoubleClick={() => startInlineEdit(addr)}
+                  >
+                    <div className="mem-cell-inner">
+                      {isEditing ? (
+                        <input
+                          className="mem-grid-input"
+                          value={editingValue}
+                          maxLength={4}
+                          autoFocus
+                          onFocus={(e) => e.currentTarget.select()}
+                          onChange={(e) => setEditingValue(e.target.value.replace(/[^0-9a-fA-F]/g, '').toUpperCase())}
+                          onBlur={() => void commitInlineEdit(addr)}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter') {
+                              void commitInlineEdit(addr)
+                            } else if (e.key === 'Escape') {
+                              e.stopPropagation()
+                              setEditingAddr(null)
+                            }
+                          }}
+                        />
+                      ) : (
+                        <span className="mem-cell-value">{hex(val, 4)}</span>
+                      )}
+                    </div>
+                  </td>
+                )
+              })}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    )
   }
 
   return (
     <section className="panel-card memory-stack-panel">
       <div className="memory-toolbar">
-        <span>
-          AR <code>{hex(state.ar, 3)}h</code> · PC <code>{hex(state.pc, 3)}h</code> · SP{' '}
-          <code>{hex(state.sp, 3)}h</code> · Pila ≥ <code>{hex(state.stack_limit, 3)}h</code>
-        </span>
+        <div className="memory-legend">
+          <span className="mem-badge mem-badge-ar">
+            AR <code>{hex(state.ar, 3)}h</code>
+          </span>
+          <span className="mem-badge mem-badge-pc">
+            PC <code>{hex(state.pc, 3)}h</code>
+          </span>
+          <span className="mem-badge mem-badge-sp">
+            SP <code>{hex(state.sp, 3)}h</code>
+          </span>
+          <span className="mem-badge mem-badge-limit">
+            Límite <code>{hex(state.stack_limit, 3)}h</code>
+          </span>
+        </div>
         <div className="memory-toolbar-actions">
           <input
             value={query}
@@ -278,74 +459,26 @@ export function MemoryStackPanel({ state, disabled = false, onLoadHex }: Props) 
       {statusMsg && <p className="memory-status-msg">{statusMsg}</p>}
 
       <div className="memory-grid-wrap memory-panel-grid-wrap" role="region" aria-label="Mapa de memoria 16 por 256">
-        <table className="memory-grid-table memory-panel-grid-table">
-          <thead>
-            <tr>
-              <th>Hex</th>
-              {COLS.map((col) => (
-                <th key={col}>{col}</th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {visibleRows.map((row) => (
-              <tr key={row}>
-                <th>{hex(row, 2)}</th>
-                {COLS.map((_, col) => {
-                  const addr = row * 16 + col
-                  const val = state.memoria[addr] ?? 0
-                  const isStack = addr >= state.stack_limit
-                  const isAr = addr === state.ar
-                  const isPc = addr === state.pc
-                  const isSp = state.sp !== 0 && addr === state.sp
-                  const tags = [
-                    `${hex(addr, 3)}h`,
-                    isAr ? 'AR' : '',
-                    isPc ? 'PC' : '',
-                    isSp ? 'SP' : '',
-                    isStack ? 'Pila' : '',
-                  ].filter(Boolean)
-                  return (
-                    <td
-                      key={col}
-                      className={`mem-grid-cell mem-panel-cell ${isStack ? 'stack-zone' : ''} ${isAr ? 'address-current' : ''} ${isPc ? 'pc-current' : ''} ${isSp ? 'sp-current' : ''}`}
-                      title={tags.join(' · ')}
-                    >
-                      {hex(val, 4)}
-                    </td>
-                  )
-                })}
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        {renderMemoryTable(false)}
       </div>
 
-      {modalMode !== 'closed' && (
+      {modalMode === 'view' && (
         <div
           className="memory-modal-backdrop"
           role="dialog"
           aria-modal="true"
-          aria-label={modalMode === 'edit' ? 'Editor manual de memoria' : 'Memoria 4096 × 16 bits'}
+          aria-label="Memoria 4096 × 16 bits"
         >
           <div className="memory-modal">
             <header className="memory-modal-head">
               <div>
-                <strong>
-                  {modalMode === 'edit'
-                    ? 'Editor manual de memoria (4096 × 16 bits)'
-                    : 'Memoria 4096 × 16 bits'}
-                </strong>
-                {modalMode === 'edit' && (
-                  <small>
-                    Haz clic en cualquier celda para editar en hexadecimal · Zona verde: pila (≥ {hex(state.stack_limit, 3)}h)
-                  </small>
-                )}
+                <strong>Memoria 4096 × 16 bits</strong>
+                <small>Doble clic sobre cualquier celda para editar en hexadecimal</small>
               </div>
               <div className="memory-modal-head-actions">
-                {modalMode === 'view' && onLoadHex && !disabled && (
+                {onLoadHex && !disabled && (
                   <button type="button" onClick={openManualModal}>
-                    Editar manualmente
+                    Cargar manualmente
                   </button>
                 )}
                 <button type="button" onClick={() => setModalMode('closed')} aria-label="Cerrar ventana">
@@ -353,109 +486,89 @@ export function MemoryStackPanel({ state, disabled = false, onLoadHex }: Props) 
                 </button>
               </div>
             </header>
-            <div className="memory-grid-wrap">
-              <table className="memory-grid-table">
-                <thead>
-                  <tr>
-                    <th aria-label="Fila" />
-                    {COLS.map((col) => (
-                      <th key={col}>{col}</th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {(modalMode === 'edit' ? ROWS_256 : visibleRows).map((row) => (
-                    <tr key={row}>
-                      <th>{hex(row, 2)}</th>
-                      {COLS.map((_, col) => {
-                        const addr = row * 16 + col
-                        const isStack = addr >= state.stack_limit
-                        const isAr = addr === state.ar
-                        const isPc = addr === state.pc
-                        const isSp = state.sp !== 0 && addr === state.sp
-                        if (modalMode === 'view') {
-                          const tags = [
-                            `${hex(addr, 3)}h`,
-                            isAr ? 'AR' : '',
-                            isPc ? 'PC' : '',
-                            isSp ? 'SP' : '',
-                            isStack ? 'Pila' : '',
-                          ].filter(Boolean)
-                          return (
-                            <td
-                              key={col}
-                              className={`mem-grid-cell mem-panel-cell ${isStack ? 'stack-zone' : ''} ${isAr ? 'address-current' : ''} ${isPc ? 'pc-current' : ''} ${isSp ? 'sp-current' : ''}`}
-                              title={tags.join(' · ')}
-                            >
-                              {hex(state.memoria[addr] ?? 0, 4)}
-                            </td>
-                          )
-                        }
-                        const isEditing = editingAddr === addr
-                        return (
-                          <td
-                            key={col}
-                            className={`mem-grid-cell ${isStack ? 'stack-zone' : ''} ${isAr ? 'address-current' : ''}`}
-                          >
-                            {isEditing ? (
-                              <input
-                                className="mem-grid-input"
-                                value={editingValue}
-                                maxLength={4}
-                                autoFocus
-                                onFocus={(e) => e.currentTarget.select()}
-                                onChange={(e) => setEditingValue(e.target.value.replace(/[^0-9a-fA-F]/g, '').toUpperCase())}
-                                onBlur={() => commitCellEdit(addr)}
-                                onKeyDown={(e) => {
-                                  if (e.key === 'Enter') {
-                                    commitCellEdit(addr)
-                                  } else if (e.key === 'Escape') {
-                                    e.stopPropagation()
-                                    setEditingAddr(null)
-                                  }
-                                }}
-                              />
-                            ) : (
-                              <button
-                                type="button"
-                                className="mem-grid-btn"
-                                title={`${hex(addr, 3)}h`}
-                                onClick={() => startCellEdit(addr)}
-                              >
-                                {hex(draftWords[addr] ?? 0, 4)}
-                              </button>
-                            )}
-                          </td>
-                        )
-                      })}
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+            <div className="memory-grid-wrap">{renderMemoryTable(true)}</div>
+            <footer className="memory-modal-footer">
+              <button type="button" onClick={() => void handleUndoCell()} disabled={undoStack.length === 0}>
+                Deshacer (Ctrl+Z)
+              </button>
+              <button type="button" onClick={() => setModalMode('closed')}>
+                Cerrar
+              </button>
+            </footer>
+          </div>
+        </div>
+      )}
+
+      {modalMode === 'manual' && (
+        <div
+          className="memory-modal-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Cargar valores manualmente en memoria"
+        >
+          <div className="memory-modal memory-manual-modal">
+            <header className="memory-modal-head">
+              <div>
+                <strong>Cargar memoria manualmente</strong>
+              </div>
+              <button type="button" onClick={() => setModalMode('closed')} aria-label="Cerrar ventana">
+                ×
+              </button>
+            </header>
+            <div className="manual-load-body">
+              <label className="manual-field">
+                <span>Dirección inicial (hex 000–FFF)</span>
+                <input
+                  type="text"
+                  maxLength={3}
+                  value={manualAddr}
+                  onChange={(e) => {
+                    setManualAddr(e.target.value.replace(/[^0-9a-fA-F]/g, '').toUpperCase())
+                    setManualError('')
+                  }}
+                  placeholder="000"
+                />
+              </label>
+              <label className="manual-field">
+                <span>Valores Hexadecimales</span>
+                <textarea
+                  rows={6}
+                  value={manualInput}
+                  onChange={(e) => {
+                    setManualInput(e.target.value)
+                    setManualError('')
+                  }}
+                  placeholder={'2010 1011 3012\n7001'}
+                />
+              </label>
+              {manualPreview && manualPreview.ok && (
+                <p className="manual-preview-ok">
+                  Se escribirán {manualPreview.words.length} palabra(s):{' '}
+                  <code>{hex(manualPreview.startAddr, 3)}h</code> –{' '}
+                  <code>{hex(manualPreview.startAddr + manualPreview.words.length - 1, 3)}h</code>
+                </p>
+              )}
+              {(manualError || (manualPreview && !manualPreview.ok)) && (
+                <p className="manual-preview-err" role="alert">
+                  {manualError || (!manualPreview?.ok ? manualPreview?.message : '')}
+                </p>
+              )}
             </div>
             <footer className="memory-modal-footer">
-              {modalMode === 'edit' ? (
-                <>
-                  <button type="button" onClick={handleModalUndo} disabled={undoHistory.length === 0}>
-                    Deshacer (Ctrl+Z)
-                  </button>
-                  <div className="memory-modal-actions">
-                    <button type="button" onClick={() => setModalMode('closed')}>
-                      Cancelar
-                    </button>
-                    <button type="button" className="primary-save-btn" onClick={() => void saveManualGrid()}>
-                      Guardar cambios
-                    </button>
-                  </div>
-                </>
-              ) : (
-                <>
-                  <span />
-                  <button type="button" onClick={() => setModalMode('closed')}>
-                    Cerrar
-                  </button>
-                </>
-              )}
+              <span />
+              <div className="memory-modal-actions">
+                <button type="button" onClick={() => setModalMode('closed')}>
+                  Cancelar
+                </button>
+                <button
+                  type="button"
+                  className="primary-save-btn"
+                  disabled={!manualPreview?.ok}
+                  onClick={() => void submitManualLoad()}
+                >
+                  Cargar en memoria
+                </button>
+              </div>
             </footer>
           </div>
         </div>
@@ -472,3 +585,5 @@ export function MemoryStackPanel({ state, disabled = false, onLoadHex }: Props) 
 // Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-15 01:40:00 -05:00
 // Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-15 01:40:30 -05:00
 // Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-15 01:42:00 -05:00
+// Responsable: Max | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-15 14:00:00 -05:00
+// Responsable: Max | Agente: Antigravity | Modelo: Gemini 4 Neon (High) | Fecha: 2026-12-15 14:18:00 -05:00

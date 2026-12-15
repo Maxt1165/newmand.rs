@@ -11,7 +11,7 @@
   },
   "app": {
     "windows": [{
-      "title": "NewMand · Laboratorio de arquitectura",
+      "title": "NewMand.rs",
       "width": 1200,
       "height": 720,
       "minWidth": 800,

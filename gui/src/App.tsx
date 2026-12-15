@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { Edge, Node } from '@xyflow/react'
-import { CircuitCanvas } from './components/CircuitCanvas'
+import { CircuitCanvas, type CircuitCanvasHandle } from './components/CircuitCanvas'
+import { ComponentPalette } from './components/ComponentPalette'
 import type { ModuleData } from './components/ModuleNode'
 import { AssemblyEditor } from './components/AssemblyEditor'
 import { MemoryStackPanel } from './components/MemoryStackPanel'
@@ -47,14 +48,41 @@ export function App() {
   const [workspaceView, setWorkspaceView] = useState<'canvas' | 'pc'>('canvas')
   const [theme, setTheme] = useState<'light' | 'dark'>('dark')
   const [rightTab, setRightTab] = useState<'registers' | 'memory' | 'ide'>('registers')
+  const [rightPanelWidth, setRightPanelWidth] = useState(460)
+  const [resizingPanel, setResizingPanel] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
   const [fileStatus, setFileStatus] = useState('')
   const fileInputRef = useRef<HTMLInputElement>(null)
   const menuWrapRef = useRef<HTMLDivElement>(null)
+  const columnsRef = useRef<HTMLElement>(null)
+  const canvasRef = useRef<CircuitCanvasHandle>(null)
   const runningRef = useRef(false)
   const clockFreqHz = CLOCK_FREQUENCIES[clockFreqIndex] ?? CLOCK_FREQUENCIES[4]
   const clockFreqHzRef = useRef(clockFreqHz)
   clockFreqHzRef.current = clockFreqHz
+
+  useEffect(() => {
+    if (!resizingPanel) return
+    const onPointerMove = (event: MouseEvent) => {
+      const container = columnsRef.current
+      if (!container) return
+      const rect = container.getBoundingClientRect()
+      const maxWidth = Math.min(Math.floor(rect.width * 0.72), 980)
+      const nextWidth = Math.round(rect.right - event.clientX)
+      setRightPanelWidth(Math.max(320, Math.min(maxWidth, nextWidth)))
+    }
+    const onPointerUp = () => setResizingPanel(false)
+    document.body.style.cursor = 'col-resize'
+    document.body.style.userSelect = 'none'
+    window.addEventListener('mousemove', onPointerMove)
+    window.addEventListener('mouseup', onPointerUp)
+    return () => {
+      document.body.style.cursor = ''
+      document.body.style.userSelect = ''
+      window.removeEventListener('mousemove', onPointerMove)
+      window.removeEventListener('mouseup', onPointerUp)
+    }
+  }, [resizingPanel])
 
   useEffect(() => {
     if (!menuOpen) return
@@ -217,188 +245,225 @@ export function App() {
 
   const controlsDisabled = !bridge.coreConnected
 
-  return (
-    <main className="phase2-layout">
-      <header>
-        <div className="header-left">
-          <h1>NewMand</h1>
-        </div>
-        <div className="header-right">
-          {fileStatus && <span className="header-file-status">{fileStatus}</span>}
-          <span>{bridge.message}</span>
-          <button
-            type="button"
-            className="theme-toggle-btn"
-            onClick={() => setTheme((current) => (current === 'light' ? 'dark' : 'light'))}
-          >
-            {theme === 'light' ? 'Tema oscuro' : 'Tema claro'}
-          </button>
-          <div className="top-menu-wrap" ref={menuWrapRef}>
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept=".ron,.asm"
-              hidden
-              onChange={(event) => {
-                void handleOpenFile(event.target.files?.[0])
-                event.target.value = ''
-              }}
-            />
+  const paletteTopControls = (
+    <>
+      <div className="top-menu-wrap" ref={menuWrapRef}>
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept=".ron,.asm"
+          hidden
+          onChange={(event) => {
+            void handleOpenFile(event.target.files?.[0])
+            event.target.value = ''
+          }}
+        />
+        <button
+          type="button"
+          className="kebab-menu-trigger"
+          aria-expanded={menuOpen}
+          aria-haspopup="menu"
+          aria-label="Menú principal"
+          title="Menú principal"
+          onClick={() => setMenuOpen((open) => !open)}
+        >
+          <svg viewBox="0 0 20 20" width="18" height="18" fill="currentColor" aria-hidden="true">
+            <circle cx="10" cy="4.5" r="1.6" />
+            <circle cx="10" cy="10" r="1.6" />
+            <circle cx="10" cy="15.5" r="1.6" />
+          </svg>
+        </button>
+        {menuOpen && (
+          <div className="top-menu-dropdown" role="menu" aria-label="Opciones de entorno y archivo">
             <button
               type="button"
-              className="top-menu-trigger"
-              aria-expanded={menuOpen}
-              aria-haspopup="menu"
-              onClick={() => setMenuOpen((open) => !open)}
+              role="menuitemradio"
+              aria-checked={workspaceView === 'canvas'}
+              className={`top-menu-item ${workspaceView === 'canvas' ? 'active' : ''}`}
+              onClick={() => switchWorkspaceView('canvas')}
             >
-              {menuOpen ? 'Menú ▴' : 'Menú ▾'}
+              Lienzo libre
             </button>
-            {menuOpen && (
-              <div className="top-menu-dropdown" role="menu" aria-label="Opciones de entorno y archivo">
-                <button
-                  type="button"
-                  role="menuitemradio"
-                  aria-checked={workspaceView === 'canvas'}
-                  className={`top-menu-item ${workspaceView === 'canvas' ? 'active' : ''}`}
-                  onClick={() => switchWorkspaceView('canvas')}
-                >
-                  Lienzo libre
-                </button>
-                <button
-                  type="button"
-                  role="menuitemradio"
-                  aria-checked={workspaceView === 'pc'}
-                  className={`top-menu-item ${workspaceView === 'pc' ? 'active' : ''}`}
-                  onClick={() => switchWorkspaceView('pc')}
-                >
-                  Computadora
-                </button>
-                <div className="top-menu-divider" role="separator" />
-                <button
-                  type="button"
-                  role="menuitem"
-                  className="top-menu-item"
-                  disabled={controlsDisabled}
-                  onClick={() => fileInputRef.current?.click()}
-                >
-                  Abrir archivo
-                </button>
-                <button
-                  type="button"
-                  role="menuitem"
-                  className="top-menu-item"
-                  onClick={() => void handleSaveRon()}
-                >
-                  Guardar RON
-                </button>
-              </div>
-            )}
+            <button
+              type="button"
+              role="menuitemradio"
+              aria-checked={workspaceView === 'pc'}
+              className={`top-menu-item ${workspaceView === 'pc' ? 'active' : ''}`}
+              onClick={() => switchWorkspaceView('pc')}
+            >
+              Computadora
+            </button>
+            <div className="top-menu-divider" role="separator" />
+            <button
+              type="button"
+              role="menuitem"
+              className="top-menu-item"
+              disabled={controlsDisabled}
+              onClick={() => fileInputRef.current?.click()}
+            >
+              Abrir archivo
+            </button>
+            <button
+              type="button"
+              role="menuitem"
+              className="top-menu-item"
+              onClick={() => void handleSaveRon()}
+            >
+              Guardar RON
+            </button>
           </div>
-        </div>
-      </header>
+        )}
+      </div>
 
-      <SimulationError error={error} onDismiss={() => setError(null)} />
+      <button
+        type="button"
+        role="switch"
+        aria-checked={theme === 'dark'}
+        aria-label={theme === 'dark' ? 'Cambiar a tema claro' : 'Cambiar a tema oscuro'}
+        title={theme === 'dark' ? 'Tema oscuro (clic para claro)' : 'Tema claro (clic para oscuro)'}
+        className={`theme-switch ${theme === 'dark' ? 'is-dark' : 'is-light'}`}
+        onClick={() => setTheme((current) => (current === 'light' ? 'dark' : 'light'))}
+      >
+        <span className="theme-switch-icon" aria-hidden="true">☀</span>
+        <span className="theme-switch-track">
+          <span className="theme-switch-thumb" />
+        </span>
+        <span className="theme-switch-icon" aria-hidden="true">☾</span>
+      </button>
+    </>
+  )
 
-      {workspaceView === 'canvas' ? (
-        <div className="canvas-full-view">
-          <CircuitCanvas
-            key="canvas-free"
-            initialPreset="empty"
-            state={null}
-            theme={theme}
-            errorModule={error?.component}
-            onGraphChange={onGraphChange}
-            loadedGraph={loadedGraph}
-            onError={setError}
-          />
-        </div>
-      ) : (
-        <section className="phase2-columns">
-          <div className="phase2-center">
+  return (
+    <main className="phase2-layout">
+      <ComponentPalette
+        mode={workspaceView === 'pc' ? 'cpu' : 'empty'}
+        topControls={paletteTopControls}
+        statusNote={fileStatus}
+        onAdd={(item) => canvasRef.current?.addFromPalette(item)}
+        onClearCanvas={() => canvasRef.current?.clearCanvas()}
+      />
+
+      <div className="app-workspace">
+        <SimulationError error={error} onDismiss={() => setError(null)} />
+
+        {workspaceView === 'canvas' ? (
+          <div className="canvas-full-view">
             <CircuitCanvas
-              key="canvas-pc"
-              initialPreset="cpu"
-              state={bridge.coreConnected ? simState : null}
+              ref={canvasRef}
+              key="canvas-free"
+              initialPreset="empty"
+              state={null}
               theme={theme}
               errorModule={error?.component}
               onGraphChange={onGraphChange}
               loadedGraph={loadedGraph}
               onError={setError}
-              topBar={
-                <SimulationControls
-                  running={running}
-                  halted={!simState.h || controlsDisabled}
-                  busy={busy}
-                  frequencyIndex={clockFreqIndex}
-                  onFrequencyIndexChange={setClockFreqIndex}
-                  onRun={() => {
-                    setError(null)
-                    setRunning(true)
-                  }}
-                  onPause={() => setRunning(false)}
-                  onReset={() => {
-                    setRunning(false)
-                    void runAction(resetSimulation)
-                  }}
-                  onStepClock={() => void runAction(stepClock)}
-                />
-              }
             />
           </div>
-          <aside>
-            <section className="right-tabs-shell" aria-label="Panel lateral de inspección">
-              <div className="right-panel-tabs" role="tablist" aria-label="Secciones del panel derecho">
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={rightTab === 'registers'}
-                  onClick={() => setRightTab('registers')}
-                >
-                  Registros
-                </button>
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={rightTab === 'memory'}
-                  onClick={() => setRightTab('memory')}
-                >
-                  Memoria
-                </button>
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={rightTab === 'ide'}
-                  onClick={() => setRightTab('ide')}
-                >
-                  IDE
-                </button>
-              </div>
-              <div className="right-panel-body" role="tabpanel">
-                {rightTab === 'registers' ? (
-                  <RegisterInspector state={simState} />
-                ) : rightTab === 'memory' ? (
-                  <MemoryStackPanel
-                    state={simState}
-                    disabled={controlsDisabled || running || busy}
-                    onLoadHex={handleLoadHex}
-                  />
-                ) : (
-                  <AssemblyEditor
-                    value={asmSource}
-                    onChange={setAsmSource}
-                    onAssemble={handleAssemblePending}
-                    onStepInstruction={() => void runAction(stepInstruction)}
-                    stepDisabled={!simState.h || controlsDisabled || running}
+        ) : (
+          <section
+            ref={columnsRef}
+            className="phase2-columns"
+            style={{ ['--right-panel-width' as string]: `${rightPanelWidth}px` }}
+          >
+            <div className="phase2-center">
+              <CircuitCanvas
+                ref={canvasRef}
+                key="canvas-pc"
+                initialPreset="cpu"
+                state={bridge.coreConnected ? simState : null}
+                theme={theme}
+                errorModule={error?.component}
+                onGraphChange={onGraphChange}
+                loadedGraph={loadedGraph}
+                onError={setError}
+                topBar={
+                  <SimulationControls
+                    running={running}
+                    halted={!simState.h || controlsDisabled}
                     busy={busy}
-                    errorMessage={asmMessage}
-                    theme={theme}
+                    frequencyIndex={clockFreqIndex}
+                    onFrequencyIndexChange={setClockFreqIndex}
+                    onRun={() => {
+                      setError(null)
+                      setRunning(true)
+                    }}
+                    onPause={() => setRunning(false)}
+                    onReset={() => {
+                      setRunning(false)
+                      void runAction(resetSimulation)
+                    }}
+                    onStepClock={() => void runAction(stepClock)}
                   />
-                )}
-              </div>
-            </section>
-          </aside>
-        </section>
-      )}
+                }
+              />
+            </div>
+            <div
+              role="separator"
+              aria-orientation="vertical"
+              aria-label="Redimensionar panel derecho"
+              title="Arrastra para ajustar el ancho del panel"
+              className={`panel-resizer ${resizingPanel ? 'is-dragging' : ''}`}
+              onMouseDown={(event) => {
+                event.preventDefault()
+                setResizingPanel(true)
+              }}
+            />
+            <aside>
+              <section className="right-tabs-shell" aria-label="Panel lateral de inspección">
+                <div className="right-panel-tabs" role="tablist" aria-label="Secciones del panel derecho">
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={rightTab === 'registers'}
+                    onClick={() => setRightTab('registers')}
+                  >
+                    Registros
+                  </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={rightTab === 'memory'}
+                    onClick={() => setRightTab('memory')}
+                  >
+                    Memoria
+                  </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={rightTab === 'ide'}
+                    onClick={() => setRightTab('ide')}
+                  >
+                    IDE
+                  </button>
+                </div>
+                <div className="right-panel-body" role="tabpanel">
+                  {rightTab === 'registers' ? (
+                    <RegisterInspector state={simState} />
+                  ) : rightTab === 'memory' ? (
+                    <MemoryStackPanel
+                      state={simState}
+                      disabled={controlsDisabled || running || busy}
+                      onLoadHex={handleLoadHex}
+                    />
+                  ) : (
+                    <AssemblyEditor
+                      value={asmSource}
+                      onChange={setAsmSource}
+                      onAssemble={handleAssemblePending}
+                      onStepInstruction={() => void runAction(stepInstruction)}
+                      stepDisabled={!simState.h || controlsDisabled || running}
+                      busy={busy}
+                      errorMessage={asmMessage}
+                      theme={theme}
+                    />
+                  )}
+                </div>
+              </section>
+            </aside>
+          </section>
+        )}
+      </div>
     </main>
   )
 }
@@ -411,3 +476,5 @@ export function App() {
 // Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-15 01:56:00 -05:00
 // Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-15 01:57:00 -05:00
 // Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-15 02:01:30 -05:00
+// Responsable: Max | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-15 14:00:00 -05:00
+// Responsable: Max | Agente: Antigravity | Modelo: Gemini 4 Neon (High) | Fecha: 2026-12-15 14:18:00 -05:00

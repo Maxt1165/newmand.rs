@@ -11,6 +11,12 @@ importers:
       '@codemirror/language':
         specifier: ^6.11.3
         version: 6.13.1
+      '@fontsource/ubuntu':
+        specifier: ^5.3.1
+        version: 5.3.1
+      '@fontsource/ubuntu-mono':
+        specifier: ^5.3.1
+        version: 5.3.1
       '@tauri-apps/api':
         specifier: ^2.8.0
         version: 2.13.0
@@ -322,6 +328,12 @@ packages:
     engines: {node: '>=18'}
     cpu: [x64]
     os: [win32]
+
+  '@fontsource/ubuntu-mono@5.3.1':
+    resolution: {integrity: sha512-iIKEl2UWcwwZFyOsACG+hSjk2h8ixskhNui/S881ZzIuVVPAlzZ9fXwLR3PtwsKwZgEt3vc4Tj+WCcbpBNz6Mw==}
+
+  '@fontsource/ubuntu@5.3.1':
+    resolution: {integrity: sha512-AZ5H+B8rfUn9to13UsIG5olX+PX4f6kEMXqcHdL37n4cQqui8eL5aFvv/DnpLjJkpmZU4vK90yuUuGkUISlANQ==}
 
   '@jridgewell/gen-mapping@0.3.13':
     resolution: {integrity: sha512-2kkt/7niJ6MgEPxF0bYdQ6etZaA+fQvDcLKckhy1yIQOzaoKjBBjSj63/aLVjYE3qhRt5dvM+uUyfCg6UKCBbA==}
@@ -1359,6 +1371,10 @@ snapshots:
 
   '@esbuild/win32-x64@0.25.12':
     optional: true
+
+  '@fontsource/ubuntu-mono@5.3.1': {}
+
+  '@fontsource/ubuntu@5.3.1': {}
 
   '@jridgewell/gen-mapping@0.3.13':
     dependencies:
