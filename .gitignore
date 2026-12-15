@@ -26,8 +26,10 @@ rustc-ice-*.txt
 #.idea/
 
 # Obsidian
-.obsidian/workspace*.json
+**/.obsidian/workspace*.json
 
 # Frontend / Node
 node_modules/
 dist/
+
+# Responsable: Max | Agente: Antigravity | Modelo: Gemini 4 Hydrogen (Medium) | Fecha: 2026-12-14 22:17:21 -05:00
