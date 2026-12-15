@@ -30,31 +30,28 @@ type Props = { state: EstadoSimulacion }
 
 export function RegisterInspector({ state }: Props) {
   return (
-    <section className="panel-card" aria-labelledby="registers-title">
-      <header className="panel-heading">
-        <div>
-          <small>ESTADO DEL PROCESADOR · T{state.sc} · {state.interrupt_mode}</small>
-          <h2 id="registers-title">Registros</h2>
-        </div>
-        <span className="panel-count">{state.ciclos_totales} ciclos</span>
-      </header>
+    <section className="panel-card" aria-label="Registros">
       <div className="register-grid">
         {registers.map(([label, key, bits]) => (
           <div className="register-tile" key={key}>
             <span>{label}</span>
-            <code>0x{hex(state[key], bits)}</code>
+            <code>{hex(state[key], bits)}h</code>
             <small>{bits} bits</small>
           </div>
         ))}
       </div>
       <div className="flags-list">
-        <h3>Banderas</h3>
+        <h3>Flip-flops de apoyo</h3>
         {flags.map(([label, key, description]) => (
           <div className="flag-line" key={key}>
-            <i className={state[key] ? 'flag-on' : ''} />
+            <i
+              role="img"
+              className={state[key] ? 'flag-on' : ''}
+              aria-label={`${label}: ${state[key] ? 'encendido' : 'apagado'}`}
+              title={`${label} (${description}): ${state[key] ? '1' : '0'}`}
+            />
             <b>{label}</b>
             <span>{description}</span>
-            <code>{state[key] ? 1 : 0}</code>
           </div>
         ))}
       </div>
@@ -63,3 +60,6 @@ export function RegisterInspector({ state }: Props) {
 }
 
 // Autoría de diseño: Ariana Martinez | Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-14 11:58:00 -05:00
+// Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-15 00:53:53 -05:00
+// Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-15 01:38:30 -05:00
+// Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-15 01:42:00 -05:00

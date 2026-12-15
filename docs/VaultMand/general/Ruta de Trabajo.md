@@ -39,7 +39,7 @@ Definición de las estructuras de intercambio entre el núcleo, el puente Tauri 
 
 Revisar : [[core/inicio]]
 - [x] Definir los tipos de frontera compartidos (contratos de datos entre capas):
-  - **`EstadoSimulacion`:** estructura de datos que representa la fotografía completa del procesador en un instante (valores de todos los registros, banderas, memoria, pila y ciclo de reloj) para enviarla desde `crates/core` hacia `tauri/` y `gui/`.
+  - **`EstadoSimulacion`:** estructura de datos que representa la fotografía completa del procesador en un instante (valores de todos los registros, flip-flops de apoyo, memoria, pila y ciclo de reloj) para enviarla desde `crates/core` hacia `tauri/` y `gui/`.
   - **Enum `ErrorNucleo` (`thiserror` + `serde::Serialize`):** catálogo tipado de errores que el núcleo puede detectar y serializar hacia la interfaz (por ejemplo, *Stack Overflow*, *Stack Underflow*, contención de bus o dirección inválida), incluyendo metadatos útiles como el valor de `SP` o el componente afectado.
   - **Esquema `.ron`:** estructura de los archivos legibles en formato *Rusty Object Notation* para guardar y cargar circuitos (componentes, coordenadas en el canvas y conexiones) junto con estados iniciales de memoria.
 - [x] Documentar el punto de partida y los criterios del primer MVP en [[core/inicio]]:

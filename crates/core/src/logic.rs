@@ -19,6 +19,14 @@ pub fn compuerta_xor(a: Signal, b: Signal) -> Signal {
     Signal(a.0 ^ b.0)
 }
 
+pub fn compuerta_nand(a: Signal, b: Signal) -> Signal {
+    Signal(!(a.0 && b.0))
+}
+
+pub fn compuerta_nor(a: Signal, b: Signal) -> Signal {
+    Signal(!(a.0 || b.0))
+}
+
 #[derive(Debug, Clone, Copy, Default, Serialize, Deserialize)]
 pub struct Clock {
     pub level: Signal,
@@ -34,3 +42,4 @@ impl Clock {
 }
 
 // Autoría de diseño: Ariana Martinez | Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-14 01:39:45 -05:00
+// Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-15 01:44:00 -05:00

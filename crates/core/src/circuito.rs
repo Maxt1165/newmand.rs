@@ -19,6 +19,8 @@ enum TipoEvaluacion {
     Or,
     Not,
     Xor,
+    Nand,
+    Nor,
 }
 
 fn clasificar_nodo(tipo: &str, etiqueta: &str) -> Option<TipoEvaluacion> {
@@ -32,7 +34,11 @@ fn clasificar_nodo(tipo: &str, etiqueta: &str) -> Option<TipoEvaluacion> {
             }
         }
         "gate" => {
-            if etq.starts_with("XOR") {
+            if etq.starts_with("NAND") {
+                Some(TipoEvaluacion::Nand)
+            } else if etq.starts_with("NOR") {
+                Some(TipoEvaluacion::Nor)
+            } else if etq.starts_with("XOR") {
                 Some(TipoEvaluacion::Xor)
             } else if etq.starts_with("AND") {
                 Some(TipoEvaluacion::And)
@@ -109,6 +115,18 @@ pub fn evaluar_circuito(
             }
             TipoEvaluacion::Or => senales_entrada.into_iter().fold(Signal(false), compuerta_or).0,
             TipoEvaluacion::Xor => senales_entrada.into_iter().fold(Signal(false), compuerta_xor).0,
+            TipoEvaluacion::Nand => {
+                if senales_entrada.is_empty() {
+                    true
+                } else {
+                    !senales_entrada
+                        .into_iter()
+                        .reduce(compuerta_and)
+                        .unwrap_or(Signal(false))
+                        .0
+                }
+            }
+            TipoEvaluacion::Nor => !senales_entrada.into_iter().fold(Signal(false), compuerta_or).0,
         };
 
         valores.insert(id.to_string(), salida);
@@ -228,6 +246,41 @@ mod tests {
             Err(ErrorNucleo::CicloCombinacional)
         );
     }
+
+    #[test]
+    fn evalua_compuertas_nand_y_nor() {
+        let esquema = EsquemaCircuito {
+            nodos: vec![
+                nodo("a", "pin", "Pin IN A"),
+                nodo("b", "pin", "Pin IN B"),
+                nodo("nand1", "gate", "NAND #1"),
+                nodo("nor1", "gate", "NOR #1"),
+                nodo("out_nand", "pin", "Pin OUT NAND"),
+                nodo("out_nor", "pin", "Pin OUT NOR"),
+            ],
+            conexiones: vec![
+                cable("c1", "a", "nand1"),
+                cable("c2", "b", "nand1"),
+                cable("c3", "nand1", "out_nand"),
+                cable("c4", "a", "nor1"),
+                cable("c5", "b", "nor1"),
+                cable("c6", "nor1", "out_nor"),
+            ],
+        };
+
+        let r00 = evaluar_circuito(&esquema, &HashMap::from([("a".into(), false), ("b".into(), false)])).unwrap();
+        assert!(r00.nodos["out_nand"]);
+        assert!(r00.nodos["out_nor"]);
+
+        let r10 = evaluar_circuito(&esquema, &HashMap::from([("a".into(), true), ("b".into(), false)])).unwrap();
+        assert!(r10.nodos["out_nand"]);
+        assert!(!r10.nodos["out_nor"]);
+
+        let r11 = evaluar_circuito(&esquema, &HashMap::from([("a".into(), true), ("b".into(), true)])).unwrap();
+        assert!(!r11.nodos["out_nand"]);
+        assert!(!r11.nodos["out_nor"]);
+    }
 }
 
 // Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-14 12:20:00 -05:00
+// Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-15 01:44:00 -05:00

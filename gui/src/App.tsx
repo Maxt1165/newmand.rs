@@ -5,15 +5,13 @@ import type { ModuleData } from './components/ModuleNode'
 import { AssemblyEditor } from './components/AssemblyEditor'
 import { MemoryStackPanel } from './components/MemoryStackPanel'
 import { RegisterInspector } from './components/RegisterInspector'
-import { SimulationControls } from './components/SimulationControls'
+import { CLOCK_FREQUENCIES, SimulationControls } from './components/SimulationControls'
 import { SimulationError } from './components/SimulationError'
-import { SimulationFileActions } from './components/SimulationFileActions'
 import { getBridgeStatus, type BridgeStatus } from './bridgeStatus'
 import { readCircuitRon, serializeCircuitRon } from './circuitRon'
 import {
   getState,
   isTauriRuntime,
-  loadExampleRon,
   loadProgram,
   resetSimulation,
   stepClock,
@@ -45,9 +43,36 @@ export function App() {
   const [loadedGraph, setLoadedGraph] = useState<CircuitGraphDto | null>(null)
   const [running, setRunning] = useState(false)
   const [busy, setBusy] = useState(false)
+  const [clockFreqIndex, setClockFreqIndex] = useState(4)
   const [workspaceView, setWorkspaceView] = useState<'canvas' | 'pc'>('canvas')
-  const [theme, setTheme] = useState<'light' | 'dark'>('light')
+  const [theme, setTheme] = useState<'light' | 'dark'>('dark')
+  const [rightTab, setRightTab] = useState<'registers' | 'memory' | 'ide'>('registers')
+  const [menuOpen, setMenuOpen] = useState(false)
+  const [fileStatus, setFileStatus] = useState('')
+  const fileInputRef = useRef<HTMLInputElement>(null)
+  const menuWrapRef = useRef<HTMLDivElement>(null)
   const runningRef = useRef(false)
+  const clockFreqHz = CLOCK_FREQUENCIES[clockFreqIndex] ?? CLOCK_FREQUENCIES[4]
+  const clockFreqHzRef = useRef(clockFreqHz)
+  clockFreqHzRef.current = clockFreqHz
+
+  useEffect(() => {
+    if (!menuOpen) return
+    const onPointerDown = (event: MouseEvent) => {
+      if (menuWrapRef.current && !menuWrapRef.current.contains(event.target as globalThis.Node)) {
+        setMenuOpen(false)
+      }
+    }
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setMenuOpen(false)
+    }
+    window.addEventListener('mousedown', onPointerDown)
+    window.addEventListener('keydown', onKeyDown)
+    return () => {
+      window.removeEventListener('mousedown', onPointerDown)
+      window.removeEventListener('keydown', onKeyDown)
+    }
+  }, [menuOpen])
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme
@@ -89,7 +114,9 @@ export function App() {
           return
         }
         if (runningRef.current) {
-          timer = window.setTimeout(() => void tick(), 240)
+          const freq = clockFreqHzRef.current
+          const delayMs = freq >= 250 ? 0 : Math.round(1000 / freq)
+          timer = window.setTimeout(() => void tick(), delayMs)
         }
       } catch (err) {
         runningRef.current = false
@@ -98,7 +125,7 @@ export function App() {
       }
     }
 
-    timer = window.setTimeout(() => void tick(), 120)
+    timer = window.setTimeout(() => void tick(), Math.min(120, clockFreqHzRef.current >= 250 ? 0 : Math.round(1000 / clockFreqHzRef.current)))
     return () => {
       runningRef.current = false
       if (timer !== undefined) window.clearTimeout(timer)
@@ -131,20 +158,10 @@ export function App() {
     }
   }
 
-  async function handleLoadExample(name: '01_suma_basica' | '02_pila_subrutina') {
+  async function handleLoadHex(startAddr: number, words: number[], pcInicial?: number) {
     setRunning(false)
     setError(null)
-    const loaded = await loadExampleRon(name)
-    setSimState(loaded.estado)
-    if (loaded.circuito) {
-      setLoadedGraph(loaded.circuito)
-    }
-  }
-
-  async function handleLoadHex(startAddr: number, words: number[]) {
-    setRunning(false)
-    setError(null)
-    const next = await loadProgram(startAddr, words, startAddr)
+    const next = await loadProgram(startAddr, words, pcInicial)
     setSimState(next)
   }
 
@@ -157,7 +174,45 @@ export function App() {
       setRunning(false)
     }
     setError(null)
+    setMenuOpen(false)
     setWorkspaceView(view)
+  }
+
+  async function handleOpenFile(file?: File) {
+    if (!file) return
+    setMenuOpen(false)
+    if (file.name.endsWith('.asm')) {
+      setAsmSource(await file.text())
+      setAsmMessage(undefined)
+      setFileStatus(`Programa cargado: ${file.name}`)
+      return
+    }
+    if (!file.name.endsWith('.ron')) {
+      setFileStatus('Selecciona un archivo .ron o .asm')
+      return
+    }
+    try {
+      await handleReadRon(await file.text())
+      setFileStatus(`Circuito leído: ${file.name}`)
+    } catch (err) {
+      setFileStatus(err instanceof Error ? err.message : 'No se pudo leer el archivo')
+    }
+  }
+
+  async function handleSaveRon() {
+    setMenuOpen(false)
+    try {
+      const text = await serializeCircuitRon(graph.nodes, graph.edges)
+      const url = URL.createObjectURL(new Blob([text], { type: 'text/plain;charset=utf-8' }))
+      const anchor = document.createElement('a')
+      anchor.href = url
+      anchor.download = 'newmand-circuito.ron'
+      anchor.click()
+      window.setTimeout(() => URL.revokeObjectURL(url), 0)
+      setFileStatus('Archivo RON exportado')
+    } catch (err) {
+      setFileStatus(err instanceof Error ? err.message : 'No se pudo exportar el archivo')
+    }
   }
 
   const controlsDisabled = !bridge.coreConnected
@@ -167,26 +222,9 @@ export function App() {
       <header>
         <div className="header-left">
           <h1>NewMand</h1>
-          <nav className="view-switcher" aria-label="Paneles principales">
-            <button
-              type="button"
-              aria-pressed={workspaceView === 'canvas'}
-              className={workspaceView === 'canvas' ? 'active' : ''}
-              onClick={() => switchWorkspaceView('canvas')}
-            >
-              Lienzo libre
-            </button>
-            <button
-              type="button"
-              aria-pressed={workspaceView === 'pc'}
-              className={workspaceView === 'pc' ? 'active' : ''}
-              onClick={() => switchWorkspaceView('pc')}
-            >
-              Computadora (PC)
-            </button>
-          </nav>
         </div>
         <div className="header-right">
+          {fileStatus && <span className="header-file-status">{fileStatus}</span>}
           <span>{bridge.message}</span>
           <button
             type="button"
@@ -195,104 +233,181 @@ export function App() {
           >
             {theme === 'light' ? 'Tema oscuro' : 'Tema claro'}
           </button>
+          <div className="top-menu-wrap" ref={menuWrapRef}>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept=".ron,.asm"
+              hidden
+              onChange={(event) => {
+                void handleOpenFile(event.target.files?.[0])
+                event.target.value = ''
+              }}
+            />
+            <button
+              type="button"
+              className="top-menu-trigger"
+              aria-expanded={menuOpen}
+              aria-haspopup="menu"
+              onClick={() => setMenuOpen((open) => !open)}
+            >
+              {menuOpen ? 'Menú ▴' : 'Menú ▾'}
+            </button>
+            {menuOpen && (
+              <div className="top-menu-dropdown" role="menu" aria-label="Opciones de entorno y archivo">
+                <button
+                  type="button"
+                  role="menuitemradio"
+                  aria-checked={workspaceView === 'canvas'}
+                  className={`top-menu-item ${workspaceView === 'canvas' ? 'active' : ''}`}
+                  onClick={() => switchWorkspaceView('canvas')}
+                >
+                  Lienzo libre
+                </button>
+                <button
+                  type="button"
+                  role="menuitemradio"
+                  aria-checked={workspaceView === 'pc'}
+                  className={`top-menu-item ${workspaceView === 'pc' ? 'active' : ''}`}
+                  onClick={() => switchWorkspaceView('pc')}
+                >
+                  Computadora
+                </button>
+                <div className="top-menu-divider" role="separator" />
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="top-menu-item"
+                  disabled={controlsDisabled}
+                  onClick={() => fileInputRef.current?.click()}
+                >
+                  Abrir archivo
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="top-menu-item"
+                  onClick={() => void handleSaveRon()}
+                >
+                  Guardar RON
+                </button>
+              </div>
+            )}
+          </div>
         </div>
       </header>
 
       <SimulationError error={error} onDismiss={() => setError(null)} />
 
       {workspaceView === 'canvas' ? (
-        <>
-          <div className="canvas-toolbar-bar">
-            <span className="canvas-toolbar-note">
-              Panel de diseño combinacional libre · Activa «Computadora (PC)» para simular la CPU Morris Mano + Stack.
-            </span>
-            <SimulationFileActions
-              disabled={controlsDisabled}
-              onReadRon={(contents) => handleReadRon(contents)}
-              onWriteRon={() => serializeCircuitRon(graph.nodes, graph.edges)}
-              onReadAssembly={(contents) => {
-                setAsmSource(contents)
-                setAsmMessage(undefined)
-              }}
-            />
-          </div>
-          <div className="canvas-full-view">
+        <div className="canvas-full-view">
+          <CircuitCanvas
+            key="canvas-free"
+            initialPreset="empty"
+            state={null}
+            theme={theme}
+            errorModule={error?.component}
+            onGraphChange={onGraphChange}
+            loadedGraph={loadedGraph}
+            onError={setError}
+          />
+        </div>
+      ) : (
+        <section className="phase2-columns">
+          <div className="phase2-center">
             <CircuitCanvas
-              key="canvas-free"
-              initialPreset="empty"
-              state={null}
+              key="canvas-pc"
+              initialPreset="cpu"
+              state={bridge.coreConnected ? simState : null}
               theme={theme}
               errorModule={error?.component}
               onGraphChange={onGraphChange}
               loadedGraph={loadedGraph}
               onError={setError}
+              topBar={
+                <SimulationControls
+                  running={running}
+                  halted={!simState.h || controlsDisabled}
+                  busy={busy}
+                  frequencyIndex={clockFreqIndex}
+                  onFrequencyIndexChange={setClockFreqIndex}
+                  onRun={() => {
+                    setError(null)
+                    setRunning(true)
+                  }}
+                  onPause={() => setRunning(false)}
+                  onReset={() => {
+                    setRunning(false)
+                    void runAction(resetSimulation)
+                  }}
+                  onStepClock={() => void runAction(stepClock)}
+                />
+              }
             />
           </div>
-        </>
-      ) : (
-        <>
-          <SimulationControls
-            running={running}
-            halted={!simState.h || controlsDisabled}
-            busy={busy}
-            onStepClock={() => void runAction(stepClock)}
-            onStepInstruction={() => void runAction(stepInstruction)}
-            onRun={() => {
-              setError(null)
-              setRunning(true)
-            }}
-            onPause={() => setRunning(false)}
-            onReset={() => {
-              setRunning(false)
-              void runAction(resetSimulation)
-            }}
-          >
-            <SimulationFileActions
-              disabled={controlsDisabled}
-              onReadRon={(contents) => handleReadRon(contents)}
-              onWriteRon={() => serializeCircuitRon(graph.nodes, graph.edges)}
-              onReadAssembly={(contents) => {
-                setAsmSource(contents)
-                setAsmMessage(undefined)
-              }}
-              onLoadExample={handleLoadExample}
-            />
-          </SimulationControls>
-
-          <section className="phase2-columns">
-            <div className="phase2-center">
-              <CircuitCanvas
-                key="canvas-pc"
-                initialPreset="cpu"
-                state={bridge.coreConnected ? simState : null}
-                theme={theme}
-                errorModule={error?.component}
-                onGraphChange={onGraphChange}
-                loadedGraph={loadedGraph}
-                onError={setError}
-              />
-              <MemoryStackPanel
-                state={simState}
-                disabled={controlsDisabled || running || busy}
-                onLoadHex={handleLoadHex}
-              />
-            </div>
-            <aside>
-              <RegisterInspector state={simState} />
-              <AssemblyEditor
-                value={asmSource}
-                onChange={setAsmSource}
-                onAssemble={handleAssemblePending}
-                busy={busy}
-                errorMessage={asmMessage}
-                theme={theme}
-              />
-            </aside>
-          </section>
-        </>
+          <aside>
+            <section className="right-tabs-shell" aria-label="Panel lateral de inspección">
+              <div className="right-panel-tabs" role="tablist" aria-label="Secciones del panel derecho">
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={rightTab === 'registers'}
+                  onClick={() => setRightTab('registers')}
+                >
+                  Registros
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={rightTab === 'memory'}
+                  onClick={() => setRightTab('memory')}
+                >
+                  Memoria
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={rightTab === 'ide'}
+                  onClick={() => setRightTab('ide')}
+                >
+                  IDE
+                </button>
+              </div>
+              <div className="right-panel-body" role="tabpanel">
+                {rightTab === 'registers' ? (
+                  <RegisterInspector state={simState} />
+                ) : rightTab === 'memory' ? (
+                  <MemoryStackPanel
+                    state={simState}
+                    disabled={controlsDisabled || running || busy}
+                    onLoadHex={handleLoadHex}
+                  />
+                ) : (
+                  <AssemblyEditor
+                    value={asmSource}
+                    onChange={setAsmSource}
+                    onAssemble={handleAssemblePending}
+                    onStepInstruction={() => void runAction(stepInstruction)}
+                    stepDisabled={!simState.h || controlsDisabled || running}
+                    busy={busy}
+                    errorMessage={asmMessage}
+                    theme={theme}
+                  />
+                )}
+              </div>
+            </section>
+          </aside>
+        </section>
       )}
     </main>
   )
 }
 
 // Autoría de diseño: Ariana Martinez | Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-14 11:58:00 -05:00
+// Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-15 00:19:48 -05:00
+// Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-15 00:53:53 -05:00
+// Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-15 01:07:34 -05:00
+// Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-15 01:25:00 -05:00
+// Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-15 01:56:00 -05:00
+// Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-15 01:57:00 -05:00
+// Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-15 02:01:30 -05:00

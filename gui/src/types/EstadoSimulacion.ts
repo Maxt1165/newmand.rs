@@ -55,7 +55,7 @@ export type ErrorVisual = {
 }
 
 function hex(value: number, digits = 3): string {
-  return `0x${value.toString(16).toUpperCase().padStart(digits, '0')}`
+  return `${value.toString(16).toUpperCase().padStart(digits, '0')}h`
 }
 
 export function normalizeCoreError(raw: unknown): ErrorVisual {
@@ -66,7 +66,7 @@ export function normalizeCoreError(raw: unknown): ErrorVisual {
       case 'ControlesRegistroEnConflicto':
         return { code: 'ControlesRegistroEnConflicto', message: 'Se activó más de un control de registro a la vez.', component: 'control' }
       case 'LimitePilaInvalido':
-        return { code: 'LimitePilaInvalido', message: 'El límite de la pila debe estar entre 0x001 y 0xFFF.', component: 'stack' }
+        return { code: 'LimitePilaInvalido', message: 'El límite de la pila debe estar entre 001h y FFFh.', component: 'stack' }
       case 'CpuDetenida':
         return { code: 'CpuDetenida', message: 'La CPU está detenida (H = 0). Reinicia para volver a ejecutar.', component: 'control' }
       case 'LecturaSinDato':
@@ -178,3 +178,4 @@ export const emptySnapshot: EstadoSimulacion = {
 }
 
 // Autoría de diseño: Ariana Martinez | Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-14 11:32:00 -05:00
+// Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-15 01:42:00 -05:00

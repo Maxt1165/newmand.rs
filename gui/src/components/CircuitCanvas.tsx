@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import {
   addEdge, Background, BackgroundVariant, Controls, MiniMap, ReactFlow,
   useEdgesState, useNodesState, type Connection, type Edge, type Node,
@@ -16,17 +16,17 @@ const startingNodes: Node<ModuleData>[] = [
   { id: 'timing', type: 'module', position: { x: 20, y: 25 }, data: { title: 'Secuencia · SC', value: 'T0', family: 'timing', subtitle: 'T0..T7', activeBit: 0 } },
   { id: 'control', type: 'module', position: { x: 20, y: 210 }, data: { title: 'UNDCTRL · Control', value: 'T0 · H=1', family: 'control', subtitle: 'D0..D7 · R' } },
 
-  { id: 'memory', type: 'module', position: { x: 270, y: 20 }, data: { title: 'RAM · 4096 × 16', value: 'AR=0x000', family: 'memory', subtitle: 'M_R · M_W' } },
-  { id: 'ar', type: 'module', position: { x: 270, y: 125 }, data: { title: 'AR_12 · Dirección', value: '0x000', family: 'register', subtitle: '12 bits · MUX' } },
-  { id: 'pc', type: 'module', position: { x: 270, y: 230 }, data: { title: 'PC_12 · Programa', value: '0x000', family: 'register', subtitle: '12 bits' } },
-  { id: 'dr', type: 'module', position: { x: 270, y: 335 }, data: { title: 'DR_16 · Datos', value: '0x0000', family: 'register', subtitle: '16 bits' } },
-  { id: 'alu', type: 'module', position: { x: 270, y: 440 }, data: { title: 'ALU_16', value: 'E=0 · AC=0x0000', family: 'logic', subtitle: 'AND · ADD · SHF' } },
-  { id: 'ac', type: 'module', position: { x: 270, y: 545 }, data: { title: 'AC_16 · Acumulador', value: '0x0000', family: 'register', subtitle: '16 bits' } },
-  { id: 'ir', type: 'module', position: { x: 525, y: 440 }, data: { title: 'IR_16 · Instrucción', value: '0x0000', family: 'register', subtitle: 'I · Opcode' } },
-  { id: 'tr', type: 'module', position: { x: 525, y: 545 }, data: { title: 'TR_16 · Temporal', value: '0x0000', family: 'register', subtitle: '16 bits' } },
-  { id: 'stack', type: 'module', position: { x: 525, y: 310 }, data: { title: 'SP_12 · Pila + MUX', value: 'SP=0x000', family: 'stack', subtitle: 'S_SP → AR' } },
+  { id: 'memory', type: 'module', position: { x: 270, y: 20 }, data: { title: 'RAM · 4096 × 16', value: 'AR=000h', family: 'memory', subtitle: 'M_R · M_W' } },
+  { id: 'ar', type: 'module', position: { x: 270, y: 125 }, data: { title: 'AR_12 · Dirección', value: '000h', family: 'register', subtitle: '12 bits · MUX' } },
+  { id: 'pc', type: 'module', position: { x: 270, y: 230 }, data: { title: 'PC_12 · Programa', value: '000h', family: 'register', subtitle: '12 bits' } },
+  { id: 'dr', type: 'module', position: { x: 270, y: 335 }, data: { title: 'DR_16 · Datos', value: '0000h', family: 'register', subtitle: '16 bits' } },
+  { id: 'alu', type: 'module', position: { x: 270, y: 440 }, data: { title: 'ALU_16', value: 'E=0 · AC=0000h', family: 'logic', subtitle: 'AND · ADD · SHF' } },
+  { id: 'ac', type: 'module', position: { x: 270, y: 545 }, data: { title: 'AC_16 · Acumulador', value: '0000h', family: 'register', subtitle: '16 bits' } },
+  { id: 'ir', type: 'module', position: { x: 525, y: 440 }, data: { title: 'IR_16 · Instrucción', value: '0000h', family: 'register', subtitle: 'I · Opcode' } },
+  { id: 'tr', type: 'module', position: { x: 525, y: 545 }, data: { title: 'TR_16 · Temporal', value: '0000h', family: 'register', subtitle: '16 bits' } },
+  { id: 'stack', type: 'module', position: { x: 525, y: 310 }, data: { title: 'SP_12 · Pila + MUX', value: 'SP=000h', family: 'stack', subtitle: 'S_SP → AR' } },
 
-  { id: 'bus', type: 'module', position: { x: 525, y: 75 }, data: { title: 'CTRL_BUS · 16b', value: 'S=000 · 0x0000', family: 'bus', subtitle: '1:AR 2:PC 3:DR 4:AC 5:IR 6:TR 7:M' } },
+  { id: 'bus', type: 'module', position: { x: 525, y: 75 }, data: { title: 'CTRL_BUS · 16b', value: 'S=000 · 0000h', family: 'bus', subtitle: '1:AR 2:PC 3:DR 4:AC 5:IR 6:TR 7:M' } },
 ]
 
 const startingEdges: Edge[] = [
@@ -45,7 +45,7 @@ const startingEdges: Edge[] = [
 ]
 
 function hex(value: number, width: number): string {
-  return `0x${value.toString(16).toUpperCase().padStart(width, '0')}`
+  return `${value.toString(16).toUpperCase().padStart(width, '0')}h`
 }
 
 function isInputPin(node: Node<ModuleData>): boolean {
@@ -115,6 +115,8 @@ function isNodeActive(id: string, state: EstadoSimulacion): boolean {
 
 function inferGateKind(etiqueta: string): ModuleData['gateKind'] {
   const upper = etiqueta.toUpperCase()
+  if (upper.startsWith('NAND')) return 'NAND'
+  if (upper.startsWith('NOR')) return 'NOR'
   if (upper.startsWith('XOR')) return 'XOR'
   if (upper.startsWith('AND')) return 'AND'
   if (upper.startsWith('NOT')) return 'NOT'
@@ -128,6 +130,7 @@ type Props = {
   theme?: 'light' | 'dark'
   errorModule?: string
   loadedGraph?: CircuitGraphDto | null
+  topBar?: ReactNode
   onGraphChange?: (nodes: Node<ModuleData>[], edges: Edge[]) => void
   onError?: (error: ErrorVisual | null) => void
 }
@@ -138,6 +141,7 @@ export function CircuitCanvas({
   theme = 'dark',
   errorModule,
   loadedGraph,
+  topBar,
   onGraphChange,
   onError,
 }: Props) {
@@ -154,6 +158,55 @@ export function CircuitCanvas({
     cables: Record<string, boolean>
   } | null>(null)
   const seqRef = useRef(1)
+  const historyRef = useRef<
+    Array<{
+      nodes: Node<ModuleData>[]
+      edges: Edge[]
+      pinInputs: Record<string, boolean>
+    }>
+  >([])
+
+  const pushHistory = useCallback(() => {
+    historyRef.current = [
+      ...historyRef.current.slice(-49),
+      {
+        nodes: nodes.map((n) => ({ ...n, position: { ...n.position }, data: { ...n.data } })),
+        edges: edges.map((e) => ({ ...e })),
+        pinInputs: { ...pinInputs },
+      },
+    ]
+  }, [nodes, edges, pinInputs])
+
+  const handleUndo = useCallback(() => {
+    const prev = historyRef.current.pop()
+    if (!prev) return
+    setNodes(prev.nodes)
+    setEdges(prev.edges)
+    setPinInputs(prev.pinInputs)
+  }, [setNodes, setEdges])
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if ((event.ctrlKey || event.metaKey) && !event.shiftKey && event.key.toLowerCase() === 'z') {
+        const target = event.target as HTMLElement | null
+        if (
+          target &&
+          (target.tagName === 'INPUT' ||
+            target.tagName === 'TEXTAREA' ||
+            target.isContentEditable ||
+            target.closest('.cm-editor'))
+        ) {
+          return
+        }
+        if (historyRef.current.length > 0) {
+          event.preventDefault()
+          handleUndo()
+        }
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [handleUndo])
 
   const selectedNode = useMemo(() => nodes.find((n) => n.selected) ?? null, [nodes])
   const selectedEdge = useMemo(() => edges.find((e) => e.selected) ?? null, [edges])
@@ -290,12 +343,14 @@ export function CircuitCanvas({
 
   const onConnect = useCallback(
     (connection: Connection) => {
+      pushHistory()
       setEdges((current) => addEdge({ ...connection, type: 'step' }, current))
     },
-    [setEdges],
+    [pushHistory, setEdges],
   )
 
   function handleAddFromPalette(item: PaletteItem) {
+    pushHistory()
     const idx = seqRef.current++
     const id = `${item.idPrefix}-${idx}`
     const newNode: Node<ModuleData> = {
@@ -317,6 +372,7 @@ export function CircuitCanvas({
   }
 
   function handleLoadCpu() {
+    pushHistory()
     setNodes(startingNodes)
     setEdges(startingEdges)
     setPinInputs({})
@@ -324,6 +380,7 @@ export function CircuitCanvas({
   }
 
   function handleClearCanvas() {
+    pushHistory()
     setNodes([])
     setEdges([])
     setPinInputs({})
@@ -337,6 +394,7 @@ export function CircuitCanvas({
 
   function renameSelectedNode(nextTitle: string) {
     if (!selectedNode) return
+    pushHistory()
     setNodes((current) =>
       current.map((n) =>
         n.id === selectedNode.id ? { ...n, data: { ...n.data, title: nextTitle } } : n,
@@ -346,6 +404,7 @@ export function CircuitCanvas({
 
   function deleteSelection() {
     if (selectedNode) {
+      pushHistory()
       const id = selectedNode.id
       setNodes((current) => current.filter((n) => n.id !== id))
       setEdges((current) => current.filter((e) => e.source !== id && e.target !== id))
@@ -357,6 +416,7 @@ export function CircuitCanvas({
       return
     }
     if (selectedEdge) {
+      pushHistory()
       setEdges((current) => current.filter((e) => e.id !== selectedEdge.id))
     }
   }
@@ -379,27 +439,55 @@ export function CircuitCanvas({
         <ComponentPalette
           mode={initialPreset}
           onAdd={handleAddFromPalette}
-          onLoadCpu={handleLoadCpu}
           onClearCanvas={handleClearCanvas}
         />
         <div className="canvas-flow-area">
-          <div className="canvas-mode-bar" role="group" aria-label="Modo del lienzo">
-            <button
-              type="button"
-              aria-pressed={isEditMode}
-              className={isEditMode ? 'active' : ''}
-              onClick={() => switchCanvasMode('edit')}
-            >
-              Modo Edición
-            </button>
-            <button
-              type="button"
-              aria-pressed={!isEditMode}
-              className={!isEditMode ? 'active' : ''}
-              onClick={() => switchCanvasMode('interact')}
-            >
-              Modo Interacción
-            </button>
+          {topBar && <div className="canvas-clock-bar">{topBar}</div>}
+          <div className="canvas-top-right-controls">
+            <div className="canvas-mode-bar" role="group" aria-label="Modo del lienzo">
+              <button
+                type="button"
+                aria-pressed={isEditMode}
+                aria-label="Modo Edición"
+                title="Modo Edición"
+                className={isEditMode ? 'active' : ''}
+                onClick={() => switchCanvasMode('edit')}
+              >
+                <svg viewBox="0 0 20 20" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <rect x="2.5" y="5" width="15" height="10" rx="1.5" />
+                  <path d="M5.5 8.5h1.5M9.25 8.5h1.5M13 8.5h1.5M5.5 11.5h1.5M13 11.5h1.5M8 11.5h4" />
+                </svg>
+              </button>
+              <button
+                type="button"
+                aria-pressed={!isEditMode}
+                aria-label="Modo Interacción"
+                title="Modo Interacción"
+                className={!isEditMode ? 'active' : ''}
+                onClick={() => switchCanvasMode('interact')}
+              >
+                <svg viewBox="0 0 20 20" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <rect x="2.5" y="3.5" width="15" height="10.5" rx="1.5" />
+                  <path d="M7 16.5h6M10 14v2.5" />
+                </svg>
+              </button>
+            </div>
+            {initialPreset === 'cpu' && (
+              <div className="canvas-sim-actions">
+                <button
+                  type="button"
+                  className="sim-icon-btn"
+                  aria-label="Restaurar CPU"
+                  title="Restaurar CPU"
+                  onClick={handleLoadCpu}
+                >
+                  <svg viewBox="0 0 20 20" width="21" height="21" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <rect x="6" y="6" width="8" height="8" rx="1" />
+                    <path d="M8.5 6V3.5M11.5 6V3.5M8.5 16.5V14M11.5 16.5V14M6 8.5H3.5M6 11.5H3.5M16.5 8.5H14M16.5 11.5H14" />
+                  </svg>
+                </button>
+              </div>
+            )}
           </div>
 
           {isEditMode && (selectedNode || selectedEdge) && (
@@ -413,11 +501,6 @@ export function CircuitCanvas({
                       onChange={(event) => renameSelectedNode(event.target.value)}
                     />
                   </label>
-                  {isInputPin(selectedNode) && (
-                    <button type="button" onClick={() => togglePin(selectedNode.id)}>
-                      Entrada: {pinInputs[selectedNode.id] ? '1' : '0'} (alternar)
-                    </button>
-                  )}
                 </>
               ) : (
                 <span>Cable seleccionado: {selectedEdge?.id}</span>
@@ -435,11 +518,17 @@ export function CircuitCanvas({
             onNodesChange={onNodesChange}
             onEdgesChange={onEdgesChange}
             onConnect={isEditMode ? onConnect : undefined}
+            onNodeDragStart={() => {
+              if (isEditMode) pushHistory()
+            }}
+            onNodesDelete={() => {
+              if (isEditMode) pushHistory()
+            }}
+            onEdgesDelete={() => {
+              if (isEditMode) pushHistory()
+            }}
             onNodeClick={(_event, node) => {
               if (!isEditMode && isInputPin(node)) togglePin(node.id)
-            }}
-            onNodeDoubleClick={(_event, node) => {
-              if (isEditMode && isInputPin(node)) togglePin(node.id)
             }}
             fitView
             fitViewOptions={{ padding: 0.14 }}
@@ -452,11 +541,12 @@ export function CircuitCanvas({
           >
             <Background
               variant={BackgroundVariant.Dots}
-              gap={16}
-              size={1.2}
-              color={isLight ? '#b6c2cf' : '#2b3541'}
+              gap={10}
+              size={1.6}
+              color={isLight ? '#8a94a6' : '#4a5568'}
             />
             <MiniMap
+              style={{ width: 160, height: 120 }}
               nodeColor={(node) =>
                 node.data.error ? '#d64545' : node.data.active ? '#16a34a' : isLight ? '#94a3b8' : '#536170'
               }
@@ -470,8 +560,8 @@ export function CircuitCanvas({
               : !isEditMode
                 ? 'Modo Interacción: haz clic en cualquier Pin IN para alternar 0/1 sin mover el circuito.'
                 : state
-                  ? `Modo Edición · CPU: PC=${hex(state.pc, 3)} · T${state.sc} · Doble clic en Pin IN alterna 0/1`
-                  : 'Modo Edición: arrastra, conecta o selecciona nodos/cables · Doble clic en Pin IN alterna 0/1.'}
+                  ? `Modo Edición · CPU: PC=${hex(state.pc, 3)} · T${state.sc} · Arrastra, conecta o selecciona`
+                  : 'Modo Edición: arrastra, conecta o selecciona nodos y cables.'}
           </p>
         </div>
       </div>
@@ -480,3 +570,16 @@ export function CircuitCanvas({
 }
 
 // Autoría de diseño: Ariana Martinez | Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-14 12:20:00 -05:00
+// Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-15 00:19:48 -05:00
+// Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-15 00:34:34 -05:00
+// Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-15 01:07:34 -05:00
+// Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-15 01:25:00 -05:00
+// Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-15 01:42:00 -05:00
+// Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-15 01:44:00 -05:00
+// Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-15 01:47:30 -05:00
+// Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-15 01:49:00 -05:00
+// Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-15 01:56:00 -05:00
+// Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-15 01:57:00 -05:00
+// Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-15 02:00:00 -05:00
+// Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-15 02:00:30 -05:00
+// Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-15 02:01:00 -05:00

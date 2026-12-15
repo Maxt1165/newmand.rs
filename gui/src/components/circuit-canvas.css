@@ -8,26 +8,40 @@
 .canvas-shell .react-flow__edge.animated .react-flow__edge-path { stroke: var(--nm-wire-active); stroke-width: 2.2; }
 .canvas-shell .react-flow__edge-text { fill: var(--nm-muted); font: 9px ui-monospace, monospace; }
 
-.component-palette { width: 148px; flex-shrink: 0; display: flex; flex-direction: column; gap: 10px; padding: 10px; border-right: 1px solid var(--nm-border); background: var(--nm-surface); overflow-y: auto; }
+.component-palette { width: 104px; flex-shrink: 0; display: flex; flex-direction: column; gap: 8px; padding: 8px 6px; border-right: 1px solid var(--nm-border); background: var(--nm-surface); overflow-y: auto; }
 .palette-head { display: flex; flex-direction: column; gap: 6px; padding-bottom: 8px; border-bottom: 1px solid var(--nm-border); }
 .palette-head strong { font-size: 11px; color: var(--nm-text); }
 .palette-mode-actions { display: grid; grid-template-columns: 1fr; gap: 4px; }
 .palette-head button { padding: 5px 7px; font-size: 9px; border-radius: 4px; border: 1px solid var(--nm-border-strong); background: var(--nm-surface-3); color: var(--nm-text); cursor: pointer; }
 .palette-head button:hover { border-color: var(--nm-accent); }
-.canvas-mode-bar { position: absolute; z-index: 4; top: 8px; right: 10px; display: flex; gap: 4px; padding: 3px; border: 1px solid var(--nm-border-strong); border-radius: 6px; background: var(--nm-surface); box-shadow: 0 4px 12px rgba(0, 0, 0, .14); }
-.canvas-mode-bar button { padding: 5px 9px; border: 0; border-radius: 4px; background: transparent; color: var(--nm-muted); font: 10px ui-monospace, monospace; cursor: pointer; }
+.canvas-clock-bar { position: absolute; z-index: 4; top: 8px; left: 50%; transform: translateX(-50%); max-width: calc(100% - 140px); border-radius: 7px; box-shadow: 0 4px 12px rgba(0, 0, 0, .14); }
+.canvas-top-right-controls { position: absolute; z-index: 4; top: 8px; right: 10px; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+.canvas-mode-bar { display: flex; gap: 4px; padding: 3px; border: 1px solid var(--nm-border-strong); border-radius: 6px; background: var(--nm-surface); box-shadow: 0 4px 12px rgba(0, 0, 0, .14); }
+.canvas-mode-bar button { width: 36px; height: 34px; padding: 0; display: inline-flex; align-items: center; justify-content: center; border: 0; border-radius: 4px; background: transparent; color: var(--nm-muted); cursor: pointer; }
 .canvas-mode-bar button.active { background: var(--nm-accent); color: var(--nm-accent-text); font-weight: 600; }
-.canvas-shell.mode-interact .module-node.family-pin { cursor: pointer; }
+.canvas-sim-actions { display: flex; flex-direction: column; align-items: flex-end; gap: 5px; width: auto; }
+.canvas-sim-actions button { width: 100%; padding: 6px 9px; border: 1px solid var(--nm-border-strong); border-radius: 5px; background: var(--nm-surface-3); color: var(--nm-text); font: 10px ui-monospace, monospace; cursor: pointer; box-shadow: 0 4px 12px rgba(0, 0, 0, .14); }
+.canvas-sim-actions button.sim-icon-btn { width: 36px; height: 34px; padding: 0; display: inline-flex; align-items: center; justify-content: center; }
+.canvas-sim-actions button:hover:not(:disabled) { border-color: var(--nm-accent); }
+.canvas-sim-actions button.sim-primary-btn { background: var(--nm-accent); border-color: var(--nm-accent); color: var(--nm-accent-text); font-weight: 600; }
+.canvas-sim-actions button:disabled { opacity: .45; cursor: not-allowed; }
+.canvas-shell.mode-interact .family-pin { cursor: pointer; }
 .canvas-edit-bar { position: absolute; z-index: 4; top: 8px; left: 10px; display: flex; align-items: center; gap: 8px; padding: 6px 10px; border: 1px solid var(--nm-border-strong); border-radius: 6px; background: var(--nm-surface); font: 10px ui-monospace, monospace; color: var(--nm-text); box-shadow: 0 4px 12px rgba(0, 0, 0, .18); }
 .canvas-edit-bar label { display: flex; align-items: center; gap: 5px; color: var(--nm-muted); }
 .canvas-edit-bar input { width: 120px; padding: 3px 6px; border: 1px solid var(--nm-border); border-radius: 4px; background: var(--nm-surface-2); color: var(--nm-text); font: 10px ui-monospace, monospace; }
 .canvas-edit-bar button { padding: 4px 8px; border-radius: 4px; border: 1px solid var(--nm-border-strong); background: var(--nm-surface-3); color: var(--nm-text); font: 10px ui-monospace, monospace; cursor: pointer; }
 .canvas-edit-bar button.danger-btn { border-color: var(--nm-error-border); background: var(--nm-error-bg); color: var(--nm-error-text); }
+.palette-groups { flex: 1; display: flex; flex-direction: column; justify-content: flex-start; gap: 10px; min-height: 0; }
 .palette-group { display: flex; flex-direction: column; gap: 5px; }
 .palette-group small { color: var(--nm-muted); font: 9px ui-monospace, monospace; text-transform: uppercase; letter-spacing: .06em; }
 .palette-items { display: grid; grid-template-columns: 1fr; gap: 4px; }
-.palette-btn { text-align: left; padding: 5px 8px; border-radius: 4px; border: 1px solid var(--nm-border); background: var(--nm-surface-2); color: var(--nm-text); font: 10px ui-monospace, monospace; cursor: pointer; }
+.palette-items.palette-items-icons { grid-template-columns: 1fr; gap: 6px; }
+.palette-btn { text-align: left; padding: 5px 7px; border-radius: 4px; border: 1px solid var(--nm-border); background: var(--nm-surface-2); color: var(--nm-text); font: 9px ui-monospace, monospace; cursor: pointer; }
+.palette-btn:not(.palette-icon-btn) { min-height: 36px; padding: 8px 7px; display: flex; align-items: center; }
+.palette-btn.palette-icon-btn { height: 34px; min-height: 34px; display: flex; align-items: center; justify-content: center; padding: 4px; }
+.palette-ansi-svg { width: 46px; height: 28px; color: var(--nm-text); display: block; }
 .palette-btn:hover { border-color: var(--nm-accent); color: var(--nm-accent); }
+.palette-btn.palette-icon-btn:hover .palette-ansi-svg { color: var(--nm-accent); }
 
 .module-node { width: 196px; min-height: 76px; display: flex; flex-direction: column; gap: 5px; padding: 8px 10px; border: 1.5px solid var(--nm-border-strong); border-radius: 6px; background: var(--nm-node-bg); box-shadow: 0 4px 12px rgba(0, 0, 0, .14); color: var(--nm-text); }
 .module-node-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
@@ -44,9 +58,30 @@
 .timing-led { text-align: center; padding: 2px 0; border-radius: 3px; border: 1px solid var(--nm-border); background: var(--nm-surface-2); color: var(--nm-muted); font: 9px ui-monospace, monospace; }
 .timing-led.on { background: var(--nm-accent); color: var(--nm-accent-text); border-color: var(--nm-accent); font-weight: 700; }
 
+.ansi-node { position: relative; display: flex; align-items: center; justify-content: center; background: transparent; border: 0; color: var(--nm-text); padding: 2px; }
+.ansi-gate-svg { width: 64px; height: 40px; display: block; }
+.ansi-pin-svg { width: 60px; height: 32px; display: block; }
+.ansi-node.active { color: var(--nm-wire-active); }
+.ansi-node.error { color: #ef4444; }
+.ansi-node.selected { filter: drop-shadow(0 0 3px var(--nm-accent)); }
+.ansi-node .react-flow__handle { width: 7px; height: 7px; border: 1.5px solid var(--nm-border-strong); background: var(--nm-surface); }
+.ansi-hover-label { position: absolute; bottom: calc(100% + 4px); left: 50%; transform: translateX(-50%); padding: 2px 6px; border-radius: 4px; border: 1px solid var(--nm-border-strong); background: var(--nm-surface); color: var(--nm-text); font: 9px ui-monospace, monospace; white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity .12s ease; box-shadow: 0 2px 8px rgba(0, 0, 0, .2); }
+.ansi-node:hover .ansi-hover-label { opacity: 1; }
+
 .gate-body { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .gate-svg { width: 42px; height: 26px; color: var(--nm-text); flex-shrink: 0; }
 
 .canvas-hint { position: absolute; z-index: 3; bottom: 6px; left: 12px; padding: 4px 8px; margin: 0; color: var(--nm-muted); background: var(--nm-surface); border: 1px solid var(--nm-border); border-radius: 4px; font: 10px ui-monospace, monospace; pointer-events: none; }
 
 /* Autoría de diseño: Ariana Martinez | Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-14 12:04:00 -05:00 */
+/* Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-15 00:34:34 -05:00 */
+/* Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-15 00:46:53 -05:00 */
+/* Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-15 01:25:00 -05:00 */
+/* Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-15 01:44:00 -05:00 */
+/* Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-15 01:46:00 -05:00 */
+/* Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-15 01:47:30 -05:00 */
+/* Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-15 01:49:00 -05:00 */
+/* Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-15 01:57:00 -05:00 */
+/* Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-15 01:59:00 -05:00 */
+/* Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-15 02:00:00 -05:00 */
+/* Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-15 02:00:30 -05:00 */

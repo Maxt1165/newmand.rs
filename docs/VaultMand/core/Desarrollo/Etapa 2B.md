@@ -14,7 +14,7 @@ Documentación de la implementación correspondiente al **Bloque 2B** de [[Ruta 
 
 En esta etapa se completa el entorno de inspección y control de la computadora básica:
 
-- **Inspección en tiempo real:** visualización continua de los 9 registros del procesador (`AC`, `DR`, `AR`, `IR`, `PC`, `TR`, `SP`, `INPR`, `OUTR`), las 7 banderas de estado (`I`, `E`, `IEN`, `FGI`, `FGO`, `R`, `H`), el pulso `T{sc}` y el modo de interrupción (`Classic` / `Stack`).
+- **Inspección en tiempo real:** visualización continua de los 9 registros del procesador (`AC`, `DR`, `AR`, `IR`, `PC`, `TR`, `SP`, `INPR`, `OUTR`), los 7 flip-flops de apoyo (`I`, `E`, `IEN`, `FGI`, `FGO`, `R`, `H`), el pulso `T{sc}` y el modo de interrupción (`Classic` / `Stack`).
 - **Visor de memoria y pila:** tabla filtrable de la memoria principal (`4096 × 16` bits) centrada en `AR`, carga hexadecimal manual por dirección y pestaña dedicada para la pila (`stack_limit`, `SP` y entradas activas).
 - **Controles de simulación, tema y alertas:** avance por pulso de reloj (`Pulso T`), por instrucción (`Instrucción`), ejecución continua (`Ejecutar` / `Pausar`), reinicio (`Reiniciar`), alternador de tema claro/oscuro (`Tema oscuro` / `Tema claro`) y diagnóstico estructurado de `ErrorNucleo` sincronizado con el resaltado en el canvas.
 - **Editor ensamblador y archivos:** editor con CodeMirror 6 para código Morris Mano + Pila, apertura/exportación `.ron`, apertura de `.asm` y carga rápida de los ejemplos embebidos en `examples/`.
@@ -30,7 +30,7 @@ gui/src/
 ├── ipc.ts                          # Añade wrapper loadExampleRon
 ├── circuitRon.ts                   # Añade serializeCircuitRon
 └── components/
-    ├── RegisterInspector.tsx       # Registros (9), banderas (7) y pulso T
+    ├── RegisterInspector.tsx       # Registros (9), flip-flops de apoyo (7) y pulso T
     ├── MemoryStackPanel.tsx        # Memoria 4K, pila SP y carga hex
     ├── SimulationControls.tsx      # Controles de reloj, Run y reinicio
     ├── SimulationError.tsx         # Banner para ErrorVisual
@@ -41,7 +41,7 @@ gui/src/
 
 ## 1. Paneles e interacción con `crates/core`
 
-- **`RegisterInspector.tsx`:** consume directamente `EstadoSimulacion` mostrando cada registro en formato hexadecimal con su ancho real (`8`, `12` o `16` bits) y las 7 banderas mediante indicadores luminosos.
+- **`RegisterInspector.tsx`:** consume directamente `EstadoSimulacion` mostrando cada registro en formato hexadecimal con su ancho real (`8`, `12` o `16` bits) y los 7 flip-flops de apoyo mediante indicadores luminosos.
 - **`MemoryStackPanel.tsx`:**
   - En la pestaña **Memoria · 4K** muestra una ventana alrededor de `AR`, permite filtrar por dirección o valor hexadecimal y ofrece una barra de **carga hexadecimal manual** (`Cargar hex`) que invoca `load_program` en Tauri actualizando la memoria y fijando `PC` en la dirección inicial.
   - En la pestaña **Pila** presenta `stack_limit` (frontera configurada), el puntero `SP` actual y la lista de palabras apiladas desde `SP` hasta `0xFFF`.

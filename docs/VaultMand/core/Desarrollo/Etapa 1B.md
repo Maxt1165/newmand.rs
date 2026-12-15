@@ -77,7 +77,7 @@ Se expone `InterruptMode` en `Cpu` y en `EstadoInicial` para que el usuario o do
 
 ### Entrada/Salida fiel al hardware (Opción A)
 
-`Cpu` opera exclusivamente sobre los registros `INPR` y `OUTR` y las banderas `FGI` y `FGO`, sin colas ni buffers adicionales: `cargar_entrada(byte)` escribe en `INPR` y activa `FGI = 1` cuando está libre, y `confirmar_salida()` lee `OUTR` restableciendo `FGO = 1`.
+`Cpu` opera exclusivamente sobre los registros `INPR` y `OUTR` y los flip-flops de apoyo `FGI` y `FGO`, sin colas ni buffers adicionales: `cargar_entrada(byte)` escribe en `INPR` y activa `FGI = 1` cuando está libre, y `confirmar_salida()` lee `OUTR` restableciendo `FGO = 1`.
 
 ### `BSS` en dos palabras y `S_SP`
 

@@ -26,12 +26,23 @@ type Props = {
   value: string
   onChange: (text: string) => void
   onAssemble?: () => void
+  onStepInstruction?: () => void
+  stepDisabled?: boolean
   busy?: boolean
   errorMessage?: string
   theme?: 'light' | 'dark'
 }
 
-export function AssemblyEditor({ value, onChange, onAssemble, busy = false, errorMessage, theme = 'dark' }: Props) {
+export function AssemblyEditor({
+  value,
+  onChange,
+  onAssemble,
+  onStepInstruction,
+  stepDisabled = false,
+  busy = false,
+  errorMessage,
+  theme = 'dark',
+}: Props) {
   const extensions = useMemo(() => [asmParser], [])
   return (
     <section className="assembly-editor">
@@ -40,9 +51,16 @@ export function AssemblyEditor({ value, onChange, onAssemble, busy = false, erro
           <small>EDITOR</small>
           <h2>Programa ensamblador</h2>
         </div>
-        <button type="button" onClick={onAssemble} disabled={busy}>
-          Ensamblar
-        </button>
+        <div className="editor-heading-actions">
+          {onStepInstruction && (
+            <button type="button" onClick={onStepInstruction} disabled={busy || stepDisabled}>
+              Instrucción
+            </button>
+          )}
+          <button type="button" onClick={onAssemble} disabled={busy}>
+            Ensamblar
+          </button>
+        </div>
       </header>
       <CodeMirror
         value={value}
@@ -66,3 +84,4 @@ export function AssemblyEditor({ value, onChange, onAssemble, busy = false, erro
 }
 
 // Autoría de diseño: Ariana Martinez | Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-14 11:58:00 -05:00
+// Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-15 01:25:00 -05:00

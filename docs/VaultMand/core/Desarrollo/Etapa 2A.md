@@ -62,7 +62,7 @@ Comandos registrados en `tauri::generate_handler!`:
 - `step_instruction`: avanza mediante `cpu.paso_instruccion()` hasta completar la instrucción en curso.
 - `reset`: reconstruye `Cpu` desde `ArchivoSimulacion` (`Cpu::desde_archivo`) conservando el `estado_inicial` vigente.
 - `load_program`: escribe palabras en memoria (`cargar_palabras`), actualiza `PC` si se indica y sincroniza `estado_inicial`.
-- `set_input` / `ack_output`: gestiona los registros `INPR` / `OUTR` y las banderas `FGI` / `FGO` (`cargar_entrada` / `confirmar_salida`).
+- `set_input` / `ack_output`: gestiona los registros `INPR` / `OUTR` y los flip-flops de apoyo `FGI` / `FGO` (`cargar_entrada` / `confirmar_salida`).
 - `load_circuit`: deserializa un archivo `.ron` con `ArchivoSimulacion::desde_ron`, valida que el grafo no tenga IDs duplicados ni aristas hacia nodos inexistentes (`validar_circuito`), instancia `Cpu::desde_archivo` y retorna `{ estado, circuito }`.
 - `save_circuit`: valida la topología del canvas, captura las palabras no nulas actuales de memoria y serializa el `ArchivoSimulacion` completo con `a_ron_formateado()`.
 

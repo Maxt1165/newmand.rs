@@ -18,7 +18,8 @@ pub use circuito::{ResultadoCircuito, evaluar_circuito};
 pub use control::{Cpu, EstadoSimulacion, InterruptMode, decodificar_opcode};
 pub use error::ErrorNucleo;
 pub use logic::{
-    Clock, Signal, compuerta_and, compuerta_not, compuerta_or, compuerta_xor,
+    Clock, Signal, compuerta_and, compuerta_nand, compuerta_nor, compuerta_not, compuerta_or,
+    compuerta_xor,
 };
 pub use memory::{Memory, MemoryControl};
 pub use persistence::{
@@ -29,3 +30,4 @@ pub use registers::{Flags, Register12, Register16, Register8, RegisterControl, R
 pub use stack::Stack;
 
 // Autoría de diseño: Ariana Martinez | Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-14 01:50:20 -05:00
+// Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-15 01:44:00 -05:00
