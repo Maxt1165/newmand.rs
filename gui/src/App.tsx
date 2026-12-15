@@ -11,13 +11,20 @@ import { SimulationError } from './components/SimulationError'
 import { getBridgeStatus, type BridgeStatus } from './bridgeStatus'
 import { readCircuitRon, serializeCircuitRon } from './circuitRon'
 import {
+  assembleProgram,
+  checkProgram,
   getState,
+  importCbmmAsm,
   isTauriRuntime,
   loadProgram,
   resetSimulation,
   stepClock,
-  stepInstruction,
+  type AdvertenciaAsm,
+  type AssembleCommandError,
   type CircuitGraphDto,
+  type EstadisticasAsm,
+  type EstandarCaso,
+  type ModoEntrada,
 } from './ipc'
 import {
   emptySnapshot,
@@ -35,8 +42,15 @@ export function App() {
   })
   const [simState, setSimState] = useState<EstadoSimulacion>(emptySnapshot)
   const [error, setError] = useState<ErrorVisual | null>(null)
-  const [asmSource, setAsmSource] = useState('ORG 000\n  LDA 010\n  ADD 011\n  STA 012\n  HLT\nEND')
+  const [asmSource, setAsmSource] = useState(
+    'ORG 000\nINI,\tLDA NUM\n\tADD NUM\n\tSTA RES\n\tHLT\nNUM,\tDEC 5\nRES,\tHEX 0',
+  )
+  const [asmMode, setAsmMode] = useState<ModoEntrada>('asm')
+  const [asmCaseStandard, setAsmCaseStandard] = useState<EstandarCaso>('mayusculas')
   const [asmMessage, setAsmMessage] = useState<string | undefined>(undefined)
+  const [asmStats, setAsmStats] = useState<EstadisticasAsm>({ irm: 0, irr: 0, ies: 0, irs: 0 })
+  const [asmWarnings, setAsmWarnings] = useState<AdvertenciaAsm[]>([])
+  const [asmSymbols, setAsmSymbols] = useState<Record<string, number>>({})
   const [graph, setGraph] = useState<{ nodes: Node<ModuleData>[]; edges: Edge[] }>({
     nodes: [],
     edges: [],
@@ -52,7 +66,9 @@ export function App() {
   const [resizingPanel, setResizingPanel] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
   const [fileStatus, setFileStatus] = useState('')
+  const [asmFileName, setAsmFileName] = useState('programa.asm')
   const fileInputRef = useRef<HTMLInputElement>(null)
+  const asmFileInputRef = useRef<HTMLInputElement>(null)
   const menuWrapRef = useRef<HTMLDivElement>(null)
   const columnsRef = useRef<HTMLElement>(null)
   const canvasRef = useRef<CircuitCanvasHandle>(null)
@@ -105,6 +121,32 @@ export function App() {
   useEffect(() => {
     document.documentElement.dataset.theme = theme
   }, [theme])
+
+  // Soft assembler: analiza el código tras 500 ms sin modificar la CPU ni normalizar el texto en edición.
+  useEffect(() => {
+    if (!bridge.coreConnected || !isTauriRuntime()) return
+    let cancelled = false
+    const timer = window.setTimeout(() => {
+      void checkProgram(asmSource, asmMode, asmCaseStandard)
+        .then((programa) => {
+          if (cancelled) return
+          setAsmMessage(undefined)
+          setAsmWarnings(programa.advertencias)
+          setAsmSymbols(programa.tabla_simbolos)
+          setAsmStats(programa.estadisticas)
+        })
+        .catch((err: unknown) => {
+          if (cancelled) return
+          setAsmMessage(formatAssembleError(err))
+          setAsmWarnings([])
+        })
+    }, 500)
+
+    return () => {
+      cancelled = true
+      window.clearTimeout(timer)
+    }
+  }, [asmSource, asmMode, asmCaseStandard, bridge.coreConnected])
 
   useEffect(() => {
     void getBridgeStatus()
@@ -193,8 +235,42 @@ export function App() {
     setSimState(next)
   }
 
-  function handleAssemblePending() {
-    setAsmMessage('La compilación directa desde texto ASM requiere integrar crates/asm (pendiente de Max). Usa Abrir/Ejemplos .ron o Cargar hex en Memoria.')
+  function formatAssembleError(err: unknown): string {
+    if (typeof err === 'object' && err !== null && 'mensaje' in err) {
+      const typed = err as Partial<AssembleCommandError>
+      if (typeof typed.mensaje === 'string' && typed.mensaje.length > 0) {
+        return typed.mensaje
+      }
+    }
+    if (err instanceof Error) return err.message
+    if (typeof err === 'string') return err
+    return 'No se pudo ensamblar el programa.'
+  }
+
+  async function handleAssemble() {
+    if (controlsDisabled) {
+      setAsmMessage('Conecta la aplicación en Tauri para ensamblar y cargar en la CPU.')
+      return
+    }
+    setRunning(false)
+    setBusy(true)
+    setError(null)
+    setAsmMessage(undefined)
+    setAsmWarnings([])
+    try {
+      const response = await assembleProgram(asmSource, asmMode, asmCaseStandard)
+      setSimState(response.estado)
+      if (response.programa.codigo_normalizado !== null) {
+        setAsmSource(response.programa.codigo_normalizado)
+      }
+      setAsmWarnings(response.programa.advertencias)
+      setAsmSymbols(response.programa.tabla_simbolos)
+      setAsmStats(response.programa.estadisticas)
+    } catch (err) {
+      setAsmMessage(formatAssembleError(err))
+    } finally {
+      setBusy(false)
+    }
   }
 
   function switchWorkspaceView(view: 'canvas' | 'pc') {
@@ -206,17 +282,11 @@ export function App() {
     setWorkspaceView(view)
   }
 
-  async function handleOpenFile(file?: File) {
+  async function handleOpenRonFile(file?: File) {
     if (!file) return
     setMenuOpen(false)
-    if (file.name.endsWith('.asm')) {
-      setAsmSource(await file.text())
-      setAsmMessage(undefined)
-      setFileStatus(`Programa cargado: ${file.name}`)
-      return
-    }
-    if (!file.name.endsWith('.ron')) {
-      setFileStatus('Selecciona un archivo .ron o .asm')
+    if (!file.name.toLowerCase().endsWith('.ron')) {
+      setFileStatus('Selecciona un archivo .ron')
       return
     }
     try {
@@ -224,6 +294,52 @@ export function App() {
       setFileStatus(`Circuito leído: ${file.name}`)
     } catch (err) {
       setFileStatus(err instanceof Error ? err.message : 'No se pudo leer el archivo')
+    }
+  }
+
+  async function handleOpenAsmFile(file?: File) {
+    if (!file) return
+    setMenuOpen(false)
+    if (!file.name.toLowerCase().endsWith('.asm')) {
+      setFileStatus('Selecciona un archivo .asm')
+      return
+    }
+    try {
+      const rawText = await file.text()
+      const isRtf = rawText.trimStart().startsWith('{\\rtf')
+      const imported = isTauriRuntime() ? await importCbmmAsm(rawText) : rawText
+      setAsmSource(imported)
+      setAsmFileName(file.name)
+      setAsmMode('asm')
+      setAsmMessage(undefined)
+      setAsmWarnings([])
+      setWorkspaceView('pc')
+      setRightTab('ide')
+      setFileStatus(
+        isRtf ? `Programa CBMM importado: ${file.name}` : `Programa cargado: ${file.name}`,
+      )
+    } catch (err) {
+      setFileStatus(err instanceof Error ? err.message : 'No se pudo abrir el archivo .asm')
+    }
+  }
+
+  function handleSaveAsm() {
+    setMenuOpen(false)
+    try {
+      const targetName = asmFileName.toLowerCase().endsWith('.asm')
+        ? asmFileName
+        : `${asmFileName}.asm`
+      const url = URL.createObjectURL(
+        new Blob([asmSource], { type: 'text/plain;charset=utf-8' }),
+      )
+      const anchor = document.createElement('a')
+      anchor.href = url
+      anchor.download = targetName
+      anchor.click()
+      window.setTimeout(() => URL.revokeObjectURL(url), 0)
+      setFileStatus(`Archivo guardado: ${targetName}`)
+    } catch (err) {
+      setFileStatus(err instanceof Error ? err.message : 'No se pudo guardar el archivo .asm')
     }
   }
 
@@ -251,10 +367,20 @@ export function App() {
         <input
           ref={fileInputRef}
           type="file"
-          accept=".ron,.asm"
+          accept=".ron"
           hidden
           onChange={(event) => {
-            void handleOpenFile(event.target.files?.[0])
+            void handleOpenRonFile(event.target.files?.[0])
+            event.target.value = ''
+          }}
+        />
+        <input
+          ref={asmFileInputRef}
+          type="file"
+          accept=".asm"
+          hidden
+          onChange={(event) => {
+            void handleOpenAsmFile(event.target.files?.[0])
             event.target.value = ''
           }}
         />
@@ -301,7 +427,7 @@ export function App() {
               disabled={controlsDisabled}
               onClick={() => fileInputRef.current?.click()}
             >
-              Abrir archivo
+              Abrir RON
             </button>
             <button
               type="button"
@@ -310,6 +436,23 @@ export function App() {
               onClick={() => void handleSaveRon()}
             >
               Guardar RON
+            </button>
+            <div className="top-menu-divider" role="separator" />
+            <button
+              type="button"
+              role="menuitem"
+              className="top-menu-item"
+              onClick={() => asmFileInputRef.current?.click()}
+            >
+              Abrir archivo .asm
+            </button>
+            <button
+              type="button"
+              role="menuitem"
+              className="top-menu-item"
+              onClick={handleSaveAsm}
+            >
+              Guardar en archivo
             </button>
           </div>
         )}
@@ -449,12 +592,25 @@ export function App() {
                   ) : (
                     <AssemblyEditor
                       value={asmSource}
-                      onChange={setAsmSource}
-                      onAssemble={handleAssemblePending}
-                      onStepInstruction={() => void runAction(stepInstruction)}
-                      stepDisabled={!simState.h || controlsDisabled || running}
+                      onChange={(text) => {
+                        setAsmSource(text)
+                        if (asmMessage) setAsmMessage(undefined)
+                      }}
+                      mode={asmMode}
+                      onModeChange={(nextMode) => {
+                        setAsmMode(nextMode)
+                        setAsmMessage(undefined)
+                        setAsmWarnings([])
+                      }}
+                      caseStandard={asmCaseStandard}
+                      onCaseStandardChange={setAsmCaseStandard}
+                      onAssemble={() => void handleAssemble()}
+                      assembleDisabled={controlsDisabled || running}
                       busy={busy}
                       errorMessage={asmMessage}
+                      warnings={asmWarnings}
+                      stats={asmStats}
+                      symbols={asmSymbols}
                       theme={theme}
                     />
                   )}
@@ -478,3 +634,4 @@ export function App() {
 // Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-15 02:01:30 -05:00
 // Responsable: Max | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-15 14:00:00 -05:00
 // Responsable: Max | Agente: Antigravity | Modelo: Gemini 4 Neon (High) | Fecha: 2026-12-15 14:18:00 -05:00
+// Responsable: Max | Agente: Antigravity | Modelo: Gemini 4 Neon (High) | Fecha: 2026-12-15 15:25:00 -05:00

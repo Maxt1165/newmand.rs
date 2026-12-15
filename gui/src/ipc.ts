@@ -16,6 +16,48 @@ export type AckOutputResponse = {
   estado: EstadoSimulacion
 }
 
+export type ModoEntrada = 'asm' | 'hex'
+
+export type EstandarCaso = 'mayusculas' | 'minusculas'
+
+export type ErrorAsm =
+  | { tipo: 'etiqueta_no_declarada'; linea: number; etiqueta: string }
+  | { tipo: 'etiqueta_duplicada'; linea: number; etiqueta: string; linea_previa: number }
+  | { tipo: 'instruccion_no_reconocida'; linea: number; token: string }
+  | { tipo: 'instruccion_requiere_valor'; linea: number; instruccion: string }
+
+export type AdvertenciaAsm =
+  | { tipo: 'colision_memoria'; linea: number; direccion: number; linea_previa: number }
+  | { tipo: 'invasion_zona_pila'; linea: number; direccion: number; stack_limit: number }
+  | { tipo: 'desbordamiento_memoria'; linea: number; direccion: number }
+  | { tipo: 'contenido_despues_de_end'; linea: number }
+
+export type EstadisticasAsm = {
+  irm: number
+  irr: number
+  ies: number
+  irs: number
+}
+
+export type ProgramaCompilado = {
+  pc_inicial: number
+  memoria: Array<[number, number]>
+  tabla_simbolos: Record<string, number>
+  mapa_lineas: Record<string, number>
+  advertencias: AdvertenciaAsm[]
+  estadisticas: EstadisticasAsm
+  codigo_normalizado: string | null
+}
+
+export type AssembleProgramResponse = {
+  estado: EstadoSimulacion
+  programa: ProgramaCompilado
+}
+
+export type AssembleCommandError =
+  | { origen: 'asm'; error: ErrorAsm; mensaje: string }
+  | { origen: 'nucleo'; error: unknown; mensaje: string }
+
 export type ResultadoCircuito = {
   nodos: Record<string, boolean>
   cables: Record<string, boolean>
@@ -49,6 +91,37 @@ export async function stepInstruction(): Promise<EstadoSimulacion> {
 export async function resetSimulation(): Promise<EstadoSimulacion> {
   ensureTauri()
   return invoke<EstadoSimulacion>('reset')
+}
+
+export async function importCbmmAsm(contents: string): Promise<string> {
+  ensureTauri()
+  return invoke<string>('import_cbmm_asm', { contents })
+}
+
+export async function checkProgram(
+  source: string,
+  modo: ModoEntrada = 'asm',
+  estandarCaso: EstandarCaso = 'mayusculas',
+): Promise<ProgramaCompilado> {
+  ensureTauri()
+  return invoke<ProgramaCompilado>('check_program', {
+    source,
+    modo,
+    estandarCaso,
+  })
+}
+
+export async function assembleProgram(
+  source: string,
+  modo: ModoEntrada = 'asm',
+  estandarCaso: EstandarCaso = 'mayusculas',
+): Promise<AssembleProgramResponse> {
+  ensureTauri()
+  return invoke<AssembleProgramResponse>('assemble_program', {
+    source,
+    modo,
+    estandarCaso,
+  })
 }
 
 export async function loadProgram(
@@ -100,3 +173,4 @@ export async function evaluarCircuito(
 }
 
 // Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-14 11:32:00 -05:00
+// Responsable: Max | Agente: Antigravity | Modelo: Gemini 4 Neon (High) | Fecha: 2026-12-15 15:10:00 -05:00

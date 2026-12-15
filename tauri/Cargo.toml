@@ -9,9 +9,11 @@ build = "build.rs"
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
+newmand-asm = { path = "../crates/asm" }
 newmand-core = { path = "../crates/core" }
 serde.workspace = true
 ron.workspace = true
 tauri = { version = "2", features = [] }
 
 # Autoría de diseño: Ariana Martinez | Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-14 11:32:00 -05:00
+# Responsable: Max | Agente: Antigravity | Modelo: Gemini 4 Neon (High) | Fecha: 2026-12-15 15:10:00 -05:00

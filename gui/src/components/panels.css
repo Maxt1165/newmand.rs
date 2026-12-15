@@ -700,9 +700,350 @@
   cursor: pointer;
 }
 
+.assembly-editor {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.assembly-editor-workspace {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: row;
+  overflow: hidden;
+}
+
+.assembly-editor-body {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.assembly-editor-body > div {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
 .assembly-editor .cm-editor {
+  flex: 1;
+  height: 100%;
+  min-height: 0;
   background: var(--nm-surface-2);
-  font: 13px var(--nm-font-mono);
+  font-family: var(--nm-font-mono);
+  font-size: var(--editor-font-size, 13px);
+  line-height: 1.45;
+}
+
+.assembly-editor .cm-line,
+.assembly-editor .cm-gutterElement {
+  line-height: 1.45;
+}
+
+.assembly-editor .cm-lineNumbers .cm-gutterElement {
+  padding: 0 6px 0 8px;
+  min-width: 2.4em;
+}
+
+.assembly-editor .cm-content {
+  tab-size: 8;
+  -moz-tab-size: 8;
+}
+
+.assembly-editor .cm-scroller {
+  overflow: auto;
+}
+
+/* Botón flotante de ensamblar abajo a la derecha del editor */
+.editor-assemble-fab {
+  position: absolute;
+  right: 14px;
+  bottom: 14px;
+  z-index: 15;
+  width: 42px;
+  height: 42px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--nm-accent);
+  border-radius: 999px;
+  background: var(--nm-accent);
+  color: var(--nm-accent-text);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.34);
+  cursor: pointer;
+  transition: transform 0.14s ease, filter 0.14s ease, opacity 0.14s ease;
+}
+
+.editor-assemble-fab:hover:not(:disabled) {
+  filter: brightness(1.08);
+  transform: translateY(-1px);
+}
+
+.editor-assemble-fab:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+.editor-assemble-fab:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* Paleta de resaltado del editor ASM / HEX */
+.assembly-editor .nm-tok-directive {
+  color: var(--nm-signal-on);
+  font-weight: 700;
+}
+
+.assembly-editor .nm-tok-tag {
+  color: var(--nm-error-border);
+  font-weight: 700;
+}
+
+.assembly-editor .nm-tok-value {
+  color: var(--nm-accent);
+}
+
+.assembly-editor .nm-tok-irm {
+  color: #facc15;
+  font-weight: 700;
+}
+
+.assembly-editor .nm-tok-irr {
+  color: #fb923c;
+  font-weight: 700;
+}
+
+.assembly-editor .nm-tok-ies {
+  color: #a3e635;
+  font-weight: 700;
+}
+
+.assembly-editor .nm-tok-irs {
+  color: #94a3b8;
+  font-weight: 700;
+}
+
+:root[data-theme="light"] .assembly-editor .nm-tok-irm {
+  color: #ca8a04;
+}
+
+:root[data-theme="light"] .assembly-editor .nm-tok-irr {
+  color: #ea580c;
+}
+
+:root[data-theme="light"] .assembly-editor .nm-tok-ies {
+  color: #4d7c0f;
+}
+
+:root[data-theme="light"] .assembly-editor .nm-tok-irs {
+  color: #64748b;
+}
+
+.assembly-editor .nm-tok-comment {
+  color: var(--nm-muted);
+  font-style: italic;
+}
+
+.editor-heading .editor-primary-btn {
+  color: var(--nm-accent-text);
+  background: var(--nm-accent);
+  border-color: var(--nm-accent);
+  font-weight: 700;
+}
+
+.editor-config-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--nm-border);
+  background: var(--nm-surface-2);
+  font-size: 13px;
+}
+
+.editor-config-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--nm-muted);
+}
+
+.editor-segmented {
+  display: inline-flex;
+  border: 1px solid var(--nm-border-strong);
+  border-radius: 6px;
+  overflow: hidden;
+  background: var(--nm-surface);
+}
+
+.editor-segmented button {
+  padding: 4px 8px;
+  border: 0;
+  background: transparent;
+  color: var(--nm-muted);
+  font: 700 12px var(--nm-font-mono);
+  cursor: pointer;
+}
+
+.editor-segmented button + button {
+  border-left: 1px solid var(--nm-border);
+}
+
+.editor-segmented button.is-active {
+  background: var(--nm-accent);
+  color: var(--nm-accent-text);
+}
+
+.editor-zoom-label {
+  cursor: pointer;
+}
+
+.editor-zoom-label:hover {
+  color: var(--nm-text);
+}
+
+.editor-symbols-toggle {
+  margin-left: auto;
+  padding: 4px 8px;
+  border: 1px solid var(--nm-border-strong);
+  border-radius: 5px;
+  background: var(--nm-surface-3);
+  color: var(--nm-text);
+  font: 600 12px var(--nm-font-mono);
+  cursor: pointer;
+}
+
+.editor-symbols-toggle:hover,
+.editor-symbols-toggle.is-open {
+  border-color: var(--nm-accent);
+  color: var(--nm-accent);
+}
+
+.editor-symbols-sidebar {
+  width: 78px;
+  flex-shrink: 0;
+  border-left: 1px solid var(--nm-border);
+  background: var(--nm-surface);
+  overflow-y: auto;
+}
+
+.editor-symbols-table {
+  width: 100%;
+  border-collapse: collapse;
+  font: 14px var(--nm-font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.editor-symbols-table th {
+  position: sticky;
+  top: 0;
+  padding: 5px 5px;
+  background: var(--nm-surface-2);
+  border-bottom: 1px solid var(--nm-border);
+  color: var(--nm-muted);
+  text-align: left;
+  font: 700 12px var(--nm-font-mono);
+  letter-spacing: 0.04em;
+}
+
+.editor-symbols-table th:last-child,
+.editor-symbols-table td:last-child {
+  text-align: right;
+}
+
+.editor-symbols-table td {
+  padding: 4px 5px;
+  border-bottom: 1px solid var(--nm-border);
+}
+
+.editor-symbol-tag {
+  color: var(--nm-error-border);
+  font-weight: 700;
+}
+
+.editor-symbol-dir {
+  color: var(--nm-accent);
+  font-weight: 700;
+}
+
+.editor-symbols-empty {
+  color: var(--nm-muted);
+  text-align: center !important;
+  padding: 12px 8px !important;
+}
+
+.editor-statusbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px 14px;
+  border-top: 1px solid var(--nm-border);
+  background: var(--nm-surface-2);
+  color: var(--nm-muted);
+  font: 600 12px var(--nm-font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.editor-stats-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 2ch;
+  color: var(--nm-text);
+}
+
+.editor-cursor-pos {
+  flex-shrink: 0;
+  color: var(--nm-muted);
+}
+
+.editor-footer-panel {
+  border-top: 1px solid var(--nm-border);
+  background: var(--nm-surface);
+  max-height: 150px;
+  overflow-y: auto;
+}
+
+.editor-status-ok {
+  margin: 0;
+  padding: 7px 14px;
+  color: var(--nm-signal-on);
+  font: 600 12px var(--nm-font-mono);
+}
+
+.editor-diagnostics {
+  margin: 0;
+  padding: 8px 14px;
+  font: 12px/1.45 var(--nm-font-mono);
+}
+
+.editor-diagnostics p {
+  margin: 0;
+}
+
+.editor-diagnostics.is-error {
+  border-top: 1px solid var(--nm-error-border);
+  background: var(--nm-error-bg);
+  color: var(--nm-error-text);
+}
+
+.editor-diagnostics.is-warn {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  border-top: 1px solid var(--nm-border);
+  color: var(--nm-warn);
 }
 
 .assembly-editor .cm-gutters {
@@ -1039,3 +1380,5 @@
 /* Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-15 02:05:00 -05:00 */
 /* Responsable: Max | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-15 14:00:00 -05:00 */
 /* Responsable: Max | Agente: Antigravity | Modelo: Gemini 4 Neon (High) | Fecha: 2026-12-15 14:18:00 -05:00 */
+/* Responsable: Max | Agente: Antigravity | Modelo: Gemini 4 Neon (High) | Fecha: 2026-12-15 15:10:00 -05:00 */
+/* Responsable: Max | Agente: Antigravity | Modelo: Gemini 4 Neon (High) | Fecha: 2026-12-15 15:25:00 -05:00 */
