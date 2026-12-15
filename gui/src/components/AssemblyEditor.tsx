@@ -62,21 +62,19 @@ export function AssemblyEditor({
           </button>
         </div>
       </header>
-      <CodeMirror
-        value={value}
-        height="300px"
-        extensions={extensions}
-        onChange={onChange}
-        theme={theme}
-        basicSetup={{ lineNumbers: true, foldGutter: true, highlightActiveLine: true }}
-      />
-      {errorMessage ? (
+      <div className="assembly-editor-body">
+        <CodeMirror
+          value={value}
+          height="100%"
+          extensions={extensions}
+          onChange={onChange}
+          theme={theme}
+          basicSetup={{ lineNumbers: true, foldGutter: true, highlightActiveLine: true }}
+        />
+      </div>
+      {errorMessage && (
         <p className="editor-message editor-error" role="alert">
           {errorMessage}
-        </p>
-      ) : (
-        <p className="editor-message">
-          Resalta sintaxis Morris Mano + Pila. La compilación automática espera la API de `crates/asm`.
         </p>
       )}
     </section>
@@ -85,3 +83,4 @@ export function AssemblyEditor({
 
 // Autoría de diseño: Ariana Martinez | Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-14 11:58:00 -05:00
 // Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-15 01:25:00 -05:00
+// Responsable: Max | Agente: Antigravity | Modelo: Gemini 4 Neon (High) | Fecha: 2026-12-15 15:10:00 -05:00

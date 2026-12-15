@@ -3,12 +3,27 @@
 use std::collections::{HashMap, HashSet};
 use std::sync::Mutex;
 
+use newmand_asm::{ConfigEnsamblador, ErrorAsm, EstandarCaso, ModoEntrada, ProgramaCompilado};
 use newmand_core::{
     ArchivoSimulacion, Cpu, ErrorNucleo, EsquemaCircuito, EstadoInicial, EstadoSimulacion,
     RegisterControl, ResultadoCircuito,
 };
 use serde::Serialize;
 use tauri::State;
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct AssembleProgramResponse {
+    estado: EstadoSimulacion,
+    programa: ProgramaCompilado,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(tag = "origen", rename_all = "snake_case")]
+enum AssembleCommandError {
+    Asm { error: ErrorAsm, mensaje: String },
+    Nucleo { error: ErrorNucleo, mensaje: String },
+}
 
 #[derive(Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -126,6 +141,67 @@ fn reset(state: State<'_, SimAppState>) -> Result<EstadoSimulacion, ErrorNucleo>
     };
     session.cpu = Cpu::desde_archivo(&archivo)?;
     Ok(session.cpu.estado_actual())
+}
+
+fn compilar_y_cargar_en_sesion(
+    session: &mut SimulatorSession,
+    source: &str,
+    modo: ModoEntrada,
+    estandar_caso: EstandarCaso,
+) -> Result<AssembleProgramResponse, AssembleCommandError> {
+    let stack_limit = session.cpu.stack.limite_pila();
+    let config = ConfigEnsamblador {
+        modo,
+        stack_limit,
+        estandar_caso,
+    };
+
+    let programa = newmand_asm::compilar(source, &config).map_err(|error| {
+        let mensaje = error.to_string();
+        AssembleCommandError::Asm { error, mensaje }
+    })?;
+
+    let estado_inicial = EstadoInicial {
+        pc_inicial: programa.pc_inicial,
+        sp_inicial: 0,
+        stack_limit,
+        interrupt_mode: session.cpu.interrupt_mode,
+        memoria: programa.memoria.clone(),
+    };
+    let archivo = ArchivoSimulacion {
+        circuito: session.circuito.clone(),
+        estado_inicial: estado_inicial.clone(),
+    };
+
+    let cpu = Cpu::desde_archivo(&archivo).map_err(|error| {
+        let mensaje = error.to_string();
+        AssembleCommandError::Nucleo { error, mensaje }
+    })?;
+    let estado = cpu.estado_actual();
+
+    session.cpu = cpu;
+    session.estado_inicial = estado_inicial;
+
+    Ok(AssembleProgramResponse { estado, programa })
+}
+
+#[tauri::command]
+fn assemble_program(
+    state: State<'_, SimAppState>,
+    source: String,
+    modo: Option<ModoEntrada>,
+    estandar_caso: Option<EstandarCaso>,
+) -> Result<AssembleProgramResponse, AssembleCommandError> {
+    let mut session = bloquear_sesion(&state).map_err(|error| {
+        let mensaje = error.to_string();
+        AssembleCommandError::Nucleo { error, mensaje }
+    })?;
+    compilar_y_cargar_en_sesion(
+        &mut session,
+        &source,
+        modo.unwrap_or_default(),
+        estandar_caso.unwrap_or_default(),
+    )
 }
 
 #[tauri::command]
@@ -256,6 +332,7 @@ fn main() {
             step_clock,
             step_instruction,
             reset,
+            assemble_program,
             load_program,
             set_input,
             ack_output,
@@ -350,6 +427,25 @@ mod tests {
             assert!(cpu.flags.h.0);
         }
     }
+    #[test]
+    fn assemble_program_compiles_and_loads_cpu_state() {
+        let mut session = SimulatorSession::default();
+        let src = "\torg 10\nini,\tlda val\n\thlt\nval,\tdec 7\n";
+        let resp = compilar_y_cargar_en_sesion(
+            &mut session,
+            src,
+            ModoEntrada::Asm,
+            EstandarCaso::Mayusculas,
+        )
+        .unwrap();
+
+        assert_eq!(resp.programa.pc_inicial, 0x010);
+        assert_eq!(resp.estado.pc, 0x010);
+        assert_eq!(resp.estado.memoria[0x010], 0x2012);
+        assert_eq!(resp.estado.memoria[0x011], 0x7001);
+        assert_eq!(resp.estado.memoria[0x012], 7);
+    }
 }
 
 // AutorÃ­a de diseÃ±o: Ariana Martinez | Responsable: Lesly MuÃ±oz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-14 11:32:00 -05:00
+// Responsable: Max | Agente: Antigravity | Modelo: Gemini 4 Neon (High) | Fecha: 2026-12-15 15:10:00 -05:00

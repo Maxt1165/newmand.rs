@@ -700,9 +700,39 @@
   cursor: pointer;
 }
 
+.assembly-editor {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.assembly-editor-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.assembly-editor-body > div {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
 .assembly-editor .cm-editor {
+  flex: 1;
+  height: 100%;
+  min-height: 0;
   background: var(--nm-surface-2);
   font: 13px var(--nm-font-mono);
+}
+
+.assembly-editor .cm-scroller {
+  overflow: auto;
 }
 
 .assembly-editor .cm-gutters {
@@ -1039,3 +1069,4 @@
 /* Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-15 02:05:00 -05:00 */
 /* Responsable: Max | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-15 14:00:00 -05:00 */
 /* Responsable: Max | Agente: Antigravity | Modelo: Gemini 4 Neon (High) | Fecha: 2026-12-15 14:18:00 -05:00 */
+/* Responsable: Max | Agente: Antigravity | Modelo: Gemini 4 Neon (High) | Fecha: 2026-12-15 15:10:00 -05:00 */
