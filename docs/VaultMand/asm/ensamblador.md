@@ -46,8 +46,8 @@ El ensamblador recorre el código en **dos pasadas** (Pasada 1: resolución de d
 1. **Dirección inicial por defecto:** si el archivo no inicia con `ORG`, `LC` comienza en `0x000`.
 2. **Directiva `ORG dir`:** reemplaza `LC = dir` (no suma al valor previo). Un mismo programa puede contener múltiples `ORG` en cualquier orden.
 3. **Punto de entrada (`pc_inicial`) y `INI`:**
-   - Si el programa declara `INI` (como directiva o etiqueta de inicio `ini,` según la convención de CBMM), `pc_inicial` adopta esa dirección. En el caso de usarse como etiqueta (`ini,`), conserva también su validez como destino de saltos (por ejemplo `bun ini`).
-   - En ausencia de `INI`, `pc_inicial` se fija a partir de la primera línea con `ORG` o código; si no existe `ORG`, inicia en `0x000`.
+   - `pc_inicial` es siempre `0x000` por defecto; `ORG` únicamente desplaza `LC` y **no** modifica `pc_inicial`.
+   - La única forma de establecer un `pc_inicial` distinto de `0x000` es mediante `INI` (como directiva o etiqueta de inicio `ini,` según la convención de CBMM). Esto permite declarar uno o más `ORG` previos y fijar el punto de entrada en la dirección donde aparezca `INI`. En el caso de usarse como etiqueta (`ini,`), conserva también su validez como destino de saltos (por ejemplo `bun ini`).
 4. **Avance de `LC` por línea:**
    - Instrucciones de 1 palabra (IRM, IRR, IES, `PSH`, `POP`, `RET`), `DEC` y `HEX` → `LC += 1`.
    - Instrucción `BSS Dir` (`F001`, 2 palabras según [[core/Repertorio de Instrucciones (ISA)]]) → escribe `0xF001` en `LC`, escribe la dirección `Dir` de 12 bits en `(LC + 1) & 0xFFF` y avanza `LC += 2`.
@@ -153,3 +153,4 @@ crates/asm/src/
 
 <!-- Responsable: Max | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-14 22:28:00 -05:00 -->
 <!-- Responsable: Max | Agente: Antigravity | Modelo: Gemini 4 Hydrogen (High) | Fecha: 2026-12-14 22:37:00 -05:00 -->
+<!-- Responsable: Max | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-14 23:41:00 -05:00 -->
