@@ -15,11 +15,14 @@ Relacionado: [[Indice]] | [[frontend/stack]] | [[asm/ensamblador]] | [[core/Repe
 
 ---
 
-## 1. Edición y Estándar Configurable de Capitalización
+## 1. Configuración del Editor: Modo (`ASM` / `HEX`) y Capitalización
 
-- **Edición libre:** el usuario puede redactar código ensamblador utilizando mayúsculas, minúsculas o una mezcla de ambas (`lda`, `LDA`, `org`, `ORG`, `i`, `I`).
-- **Estándar configurable del IDE:** la configuración del IDE permite definir el estándar de formato preferido para el código ensamblador (por ejemplo, **MAYÚSCULAS** o **minúsculas**).
-- **Normalización automática al ensamblar:** al ejecutar la acción **Ensamblar**, todas las instrucciones y directivas del documento se convierten automáticamente al estándar configurado, manteniendo consistencia visual sin restringir la escritura previa.
+- **Modo de compilación configurable (`ASM` | `HEX`):** la configuración del IDE define explícitamente el tipo de entrada que acepta el editor y que compila `crates/asm`, sin mezclar ambos formatos:
+  - **Modo `ASM`:** solo compila código ensamblador simbólico (mnemónicos, etiquetas, directivas y comentarios `/`). Las palabras hexadecimales sueltas sin directiva `HEX` se rechazan como error de compilación.
+  - **Modo `HEX`:** solo compila código hexadecimal directo y comentarios `/`. Cualquier mnemónico, etiqueta o sintaxis simbólica ASM se rechaza como error de compilación.
+- **Edición libre de capitalización (modo `ASM`):** el usuario puede redactar código ensamblador utilizando mayúsculas, minúsculas o una mezcla de ambas (`lda`, `LDA`, `org`, `ORG`, `i`, `I`).
+- **Estándar configurable del IDE:** la configuración del IDE permite definir el estándar de formato preferido (por ejemplo, **MAYÚSCULAS** o **minúsculas**).
+- **Normalización automática al ensamblar:** al ejecutar la acción **Ensamblar**, todas las instrucciones y directivas del documento (o dígitos hexadecimales en modo `HEX`, según el estándar configurado) se convierten automáticamente al estándar definido, manteniendo consistencia visual sin restringir la escritura previa.
 
 ---
 
@@ -45,3 +48,4 @@ En coherencia con la filosofía definida en [[asm/ensamblador]]:
 - **Advertencias (`AdvertenciaAsm`):** no bloquean la carga ni la ejecución; se muestran como avisos no bloqueantes sobre la línea afectada y en el panel de diagnóstico (colisión entre `ORG`, escritura sobre la zona configurable de pila `stack_limit..=0xFFF`, desbordamiento `0xFFF -> 0x000` o contenido ignorado tras `END`).
 
 <!-- Responsable: Max | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-14 22:28:00 -05:00 -->
+<!-- Responsable: Max | Agente: Antigravity | Modelo: Gemini 4 Hydrogen (High) | Fecha: 2026-12-14 22:37:00 -05:00 -->

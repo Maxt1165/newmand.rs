@@ -39,7 +39,7 @@ Catálogo tipado de fallos detectados por `crates/core` y propagados hacia `taur
 Formato legible de persistencia para archivos en `examples/`, dividido en dos bloques:
 
 - **`circuito` *(opcional en Fase 1)*:** topología visual para `@xyflow/react`, compuesta por `nodos` (`id`, `tipo`, `etiqueta`, `x`, `y`) y `conexiones` (`id`, `origen`, `destino`). Al ser opcional, permite cargar y validar pruebas de `crates/core` en consola antes de construir `gui/`.
-- **`estado_inicial`:** `pc_inicial`, `sp_inicial` (`0x000`), `stack_limit` (`0xF00` por defecto) y `memoria` dispersa con únicamente los pares `(direccion, valor)` distintos de cero.
+- **`estado_inicial`:** `pc_inicial`, `sp_inicial` (`0x000`), `stack_limit` (`0xF00` por defecto) y `memoria` como lista de pares `(direccion, valor)` escritos por el programa (incluyendo valores `0`, sin filtrar excepciones, sobrescribiendo directamente sobre el arreglo base).
 
 ## 2. Punto de partida y comandos de validación
 
@@ -57,3 +57,4 @@ El primer hito funcional se considera completado cuando `crates/core` permite ca
 3. **Detección tipada de errores:** retorno de `StackOverflow` al intentar apilar en `stack_limit`, `StackUnderflow` al intentar desapilar con `SP == 000`, e `InstruccionNoReconocida` ante códigos inválidos.
 
 <!-- Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Hydrogen (Medium) | Fecha: 2026-12-12 15:23:51 -05:00 -->
+<!-- Responsable: Max | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-14 22:31:00 -05:00 -->

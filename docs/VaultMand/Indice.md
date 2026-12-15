@@ -25,11 +25,12 @@ Documentación técnica de referencia para el proyecto **NewMand.rs**.
 - [[core/Justificacion de enfoque para pila]] — Fundamentos, comparación entre *Memory Stack* y *Register Stack*, criterio de Morris Mano y aporte del proyecto.
 
 ### Ensamblador (`crates/asm`)
-- [[asm/ensamblador]] — Especificación y diseño del analizador y traductor ensamblador (por completar).
+- [[asm/ensamblador]] — Especificación y diseño del analizador, reglas de memoria y traductor ensamblador.
 
 ### Frontend e IDE (`gui/` y `tauri/`)
 - [[frontend/stack]] — Stack tecnológico seleccionado para la interfaz web y escritorio.
-- [[ide/ide]] — Diseño del editor ASM y paneles de depuración (por completar).
+- [[ide/ide]] — Diseño del editor ASM, importación CBMM y estándar de formato al ensamblar.
 
 <!-- Responsable: Max | Agente: Antigravity | Modelo: Gemini 4 Hydrogen (Medium) | Fecha: 2026-11-18 22:53:07 -05:00 -->
 <!-- Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Hydrogen (Medium) | Fecha: 2026-12-11 18:10:59 -05:00 -->
+<!-- Responsable: Max | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-14 22:31:00 -05:00 -->

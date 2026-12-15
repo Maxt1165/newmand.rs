@@ -35,7 +35,7 @@ pub struct ProgramaCompilado {
 
 - **Tratamiento uniforme de todas las palabras (incluido el valor `0`):** todas las instrucciones y directivas (`DEC 0`, `HEX 0`, etc.) se registran y sobrescriben en memoria del mismo modo, sin filtrar ni omitir los pares con valor `0`. Esto evita casos especiales durante la compilación y la carga.
 - **Carga en `crates/core`:** el núcleo recorre los pares `(direccion, valor)` y escribe `ram[direccion as usize] = valor` directamente sobre el arreglo de `4096` palabras.
-- **Persistencia `.ron`:** la serialización a disco ocurre únicamente cuando el usuario guarda un proyecto o ejemplo en `examples/`, utilizando `serde` + `ron`. *(Nota de coordinación: alinear en la validación conjunta de Fase 0 el criterio de no filtrar ceros frente a la mención de memoria dispersa en [[core/inicio]].)*
+- **Persistencia `.ron`:** la serialización a disco ocurre únicamente cuando el usuario guarda un proyecto o ejemplo en `examples/`, utilizando `serde` + `ron`, almacenando todos los pares `(direccion, valor)` escritos sin filtrar ceros (alineado con [[core/inicio]]).
 
 ---
 
@@ -127,12 +127,12 @@ v01,    dec 9
 
 ---
 
-## 5. Entrada Hexadecimal Directa
+## 5. Entrada Hexadecimal Directa (Modo `HEX` estricto)
 
-Además del ensamblador simbólico, `crates/asm` expone un parser hexadecimal directo que genera la misma estructura `ProgramaCompilado` y aplica las mismas reglas de `LC`, colisiones, zona de pila y *wrap-around*:
+Además del modo simbólico (`ASM`), `crates/asm` soporta un modo de entrada hexadecimal directa (`ModoEntrada::Hex`) que genera la misma estructura `ProgramaCompilado` y aplica las mismas reglas de `LC`, colisiones, zona de pila y *wrap-around*:
 
-- Soporta palabras hexadecimales de 16 bits consecutivas avanzando `LC` desde `0x000` o desde un `ORG <hex>`.
-- Soporta asignación explícita por dirección (`DIR: VAL`, p. ej. `100: 2104`), actualizando `LC = DIR + 1`.
+- **Separación estricta de modo:** la compilación obedece exclusivamente al modo configurado en `ConfigEnsamblador` (`ASM` o `HEX`). En modo `HEX`, únicamente se aceptan valores hexadecimales (y comentarios `/`), rechazando con error de compilación cualquier mnemónico, etiqueta o directiva simbólica ASM. En modo `ASM`, únicamente se acepta lenguaje ensamblador simbólico.
+- Soporta palabras hexadecimales de 16 bits consecutivas avanzando `LC` desde `0x000` (o asignación explícita por dirección `DIR: VAL`, p. ej. `100: 2104`, actualizando `LC = DIR + 1`).
 - Ignora comentarios con `/` y líneas vacías.
 
 ---
@@ -141,14 +141,15 @@ Además del ensamblador simbólico, `crates/asm` expone un parser hexadecimal di
 
 ```text
 crates/asm/src/
-├── lib.rs         # API pública (ensamblar, parsear_hex, importar_rtf_cbmm)
-├── types.rs       # ProgramaCompilado, ConfigEnsamblador (stack_limit, estandar_caso)
+├── lib.rs         # API pública (compilar, ensamblar, parsear_hex, importar_rtf_cbmm)
+├── types.rs       # ProgramaCompilado, ConfigEnsamblador (modo, stack_limit, estandar_caso)
 ├── error.rs       # ErrorAsm y AdvertenciaAsm (thiserror + serde::Serialize)
 ├── isa.rs         # Tabla de opcodes y codificador de 16 bits (incluyendo BSS de 2 palabras)
 ├── lexer.rs       # Tokenización por línea (etiquetas, comentarios /, insensible a mayúsculas)
 ├── assembler.rs   # Ensamblador en dos pasadas (tabla de símbolos, LC y generación binaria)
-├── hex.rs         # Parser de entrada hexadecimal directa
+├── hex.rs         # Parser estricto de entrada hexadecimal directa
 └── cbmm_import.rs # Conversor de archivos .asm en formato RTF de CBMM a texto plano
 ```
 
 <!-- Responsable: Max | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-14 22:28:00 -05:00 -->
+<!-- Responsable: Max | Agente: Antigravity | Modelo: Gemini 4 Hydrogen (High) | Fecha: 2026-12-14 22:37:00 -05:00 -->
