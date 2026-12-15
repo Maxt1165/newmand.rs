@@ -93,9 +93,10 @@ Se ejecutan en `T3 D7 I Bi` con reinicio `SC ← 0`:
 
 ## 4. Lenguaje Ensamblador Base (`crates/asm`)
 
-- **Directivas:** `ORG` (origen en memoria), `HEX` (constante hexadecimal), `DEC` (constante decimal con signo), `END` (fin de programa).
-- **Etiquetas:** hasta 3 caracteres (`L(L|D)*`), seguidas de coma (ej. `op1,`).
-- **Comentarios:** iniciados con `/`.
+- **Directivas:** `ORG` (origen en memoria; por defecto `000` si se omite), `INI` (punto de inicio `pc_inicial`), `HEX` (constante hexadecimal), `DEC` (constante decimal con signo), `END` (fin de programa, opcional).
+- **Etiquetas:** hasta 3 caracteres (`L(L|D)*`), seguidas de coma (ej. `op1,`, `ini,`).
+- **Comentarios:** iniciados con `/` (en línea completa o al final de una instrucción).
+- **Mayúsculas/minúsculas:** el ensamblador acepta ambos indistintamente; el IDE normaliza el código al estándar configurado al ensamblar. Véase [[asm/ensamblador]] y [[ide/ide]].
 
 ## 5. Instrucciones de Pila (*Stack*) — *Propuesta )*
 
@@ -117,3 +118,4 @@ El primer hito funcional consiste en introducir secuencias binarias de forma man
 
 <!-- Responsable: Max | Agente: Antigravity | Modelo: Gemini 4 Hydrogen (Medium) | Fecha: 2026-11-18 22:37:00 -05:00 -->
 <!-- Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-14 01:50:20 -05:00 -->
+<!-- Responsable: Max | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-14 22:31:00 -05:00 -->
