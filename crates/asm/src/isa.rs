@@ -55,6 +55,31 @@ impl InstruccionIsa {
     }
 }
 
+/// Categoría funcional de cada instrucción del ISA para estadísticas del IDE.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CategoriaIsa {
+    /// Instrucciones de Referencia a Memoria (`AND`..`ISZ`).
+    Irm,
+    /// Instrucciones de Referencia a Registro (`CLA`..`HLT`).
+    Irr,
+    /// Instrucciones de Entrada y Salida (`INP`..`IOF`).
+    Ies,
+    /// Instrucciones de Referencia a Pila / Stack (`PSH`, `POP`, `RET`, `BSS`).
+    Irs,
+}
+
+/// Devuelve la categoría funcional (`IRM`, `IRR`, `IES`, `IRS`) de un mnemónico.
+pub fn categoria_mnemonico(token: &str) -> Option<CategoriaIsa> {
+    match token.to_ascii_uppercase().as_str() {
+        "AND" | "ADD" | "LDA" | "STA" | "BUN" | "BSA" | "ISZ" => Some(CategoriaIsa::Irm),
+        "CLA" | "CLE" | "CMA" | "CME" | "CIR" | "CIL" | "INC" | "SPA" | "SNA" | "SZA" | "SZE"
+        | "HLT" => Some(CategoriaIsa::Irr),
+        "INP" | "OUT" | "SKI" | "SKO" | "ION" | "IOF" => Some(CategoriaIsa::Ies),
+        "PSH" | "POP" | "RET" | "BSS" => Some(CategoriaIsa::Irs),
+        _ => None,
+    }
+}
+
 /// Directivas reconocidas por el ensamblador simbólico.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Directiva {
