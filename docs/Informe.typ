@@ -40,8 +40,8 @@
 #show heading.where(level: 1): it => block(
   width: 100%,
   sticky: true,
-  above: 1.2em,
-  below: 0.7em,
+  above: 1.5em,
+  below: 1.5em,
 )[
   #set align(center)
   #set par(first-line-indent: 0pt, justify: false)
@@ -53,7 +53,7 @@
   width: 100%,
   sticky: true,
   above: 1.5em,
-  below: 0.8em,
+  below: 1.5em,
 )[
   #set align(left)
   #set par(first-line-indent: 0pt, justify: false)
@@ -64,8 +64,8 @@
 #show heading.where(level: 3): it => block(
   width: 100%,
   sticky: true,
-  above: 1.2em,
-  below: 0.95em,
+  above: 1.5em,
+  below: 1.5em,
 )[
   #set align(left)
   #set par(first-line-indent: 0pt, justify: false)
@@ -186,7 +186,7 @@
 
   #v(3cm)
   #text(size: 13pt, weight: "bold")[
-    NewMand.rs: Entorno educativo de simulación de circuitos digitales y computadora de Morris Mano
+    NewMand.rs: Plataforma de simulación interactiva para el aprendizaje de circuitos digitales y la arquitectura de Morris Mano
   ]
 
   #v(2cm)
@@ -228,22 +228,37 @@
 
 = Introducción
 
-El estudio de la arquitectura de computadores requiere vincular el diseño de circuitos digitales a nivel de compuertas lógicas con el funcionamiento interno de la unidad central de procesamiento y la ejecución de programas en lenguaje ensamblador. En este contexto, el presente trabajo desarrolla NewMand.rs, un entorno educativo de simulación implementado en Rust y Tauri con persistencia en formato `serde`/`ron`, orientado a la Computadora Básica de Morris Mano y ampliado mediante una extensión de pila por hardware con registro puntero de pila (`SP`). La propuesta abarca desde la evaluación combinacional de circuitos elementales hasta la validación mediante pruebas unitarias y escenarios de simulación del impacto de dicha extensión en el manejo de subrutinas complejas.
+El estudio de Arquitectura de Computadoras implica aprender a diseñar circuitos combinacionales y secuenciales, comprender el funcionamiento interno de una computadora básica y programar en lenguaje ensamblador. Para contribuir a dicho aprendizaje, se desarrolla NewMand.rs, una plataforma de simulación interactiva que incorpora en la computadora básica una extensión de pila por hardware respaldada en memoria principal mediante un registro puntero de pila (SP). 
 
-El problema abordado comprende dos vertientes principales. En primer lugar, en el ámbito formativo se carece de una herramienta unificada que integre en un mismo entorno la construcción de componentes y circuitos digitales con la programación, ensamblado y depuración en lenguaje ensamblador. Habitualmente, el diseño lógico de compuertas, buses y registros se realiza en simuladores separados de los entornos empleados para escribir y ejecutar código ensamblador, lo que fragmenta la comprensión del vínculo directo entre el hardware diseñado y las microoperaciones que ejecuta cada instrucción.
+Esta herramienta es útil debido a que por un lado, en el ámbito formativo, se carece de una herramienta que integre en un mismo entorno la programación en lenguaje ensamblador con la representación visual de las partes de hardware de la computadora involucradas en cada micooperación de una instrucción. Sin pretender desplazar herramientras de propósito general como Logisim, se busca contribuir a la comprensión de los temas del curso y su consolidación.   
 
-En segundo lugar, la arquitectura original de la Computadora Básica de Morris Mano carece de un puntero de pila (`SP`) y de un espacio de almacenamiento dinámico dedicado al control de ejecución. Esta ausencia impone restricciones severas ante subrutinas anidadas y recursivas, dado que la instrucción `BSA` almacena la dirección de retorno en una única celda fija de memoria y cualquier invocación posterior sobrescribe el retorno previo. De manera análoga, el mecanismo original de interrupciones guarda el contador de programa (`PC`) en la dirección fija `000h` y deshabilita nuevas interrupciones, impidiendo el anidamiento ordenado de rutinas de servicio sin pérdida de estado.
+Por otro lado, debido a que la arquitectura original de la Computadora Básica de Morris Mano no contempla un puntero de pila (`SP`) y de un espacio de memoria dedicada al almacenamiento dinámico de datos de control. El clasico almacenamiento de retorno en una sola dirección fija restringe la implementación de subrutinas anidadas y recursivas así como el tratamiento de más de una interrupción. 
 
-Ante estas limitaciones, la incorporación de un módulo de pila por hardware en memoria principal junto con el entorno NewMand.rs se justifica por su aporte académico y pedagógico, al permitir observar de forma integrada cómo las decisiones microarquitectónicas habilitan estructuras de control modernas. El alcance del proyecto cubre desde el diseño e interconexión de compuertas lógicas con evaluación combinacional en vivo hasta la simulación completa de la CPU extendida con pila (`PSH`, `POP`, `RET` y `BSS`), respaldada por un ensamblador propio, un editor IDE integrado y paneles de inspección en tiempo real de registros, Flip-flops de apoyo y memoria principal.
+En consecuencia, la plataforma NewMand.rs pretende contribuir al aprendizaje de Arquitectura de Computadores. En ese sentido, el alcance del proyecto cotempla el diseño e interconexión de compuertas lógicas con evaluación combinacional así como la simulación completa de la CPU extendida con pila, con un ensamblador propio, un editor integrado y paneles de inspección en tiempo real de los valores en los registros, flip-flops de apoyo y memoria principal.
+
+NewMand.rs se implementa en 3 capas. En la base, el motor que simula el hardware y el traductor ensamblador se desarrollan en Rust para garantizar seguridad en los tipos de datos. A nivel intermedio, Tauri v2 actúa como puente de escritorio, comunicando de forma segura las órdenes del usuario con el estado interno de la computadora. Finalmente, la capa visual está construida con React, TypeScript y Vite para ofrecer una experiencia fluida, integrando React Flow para dibujar e interconectar circuitos y CodeMirror 6 para editar código ensamblador con diagnósticos en tiempo real. 
+    
+El presente informe inicia con los objetivos que delimitan el alcance del proyecto y el marco teórico, donde se precisan los fundamentos de la Computadora Básica de Morris Mano y las pilas en memoria. A partir de esta base, se detalla la extensión microarquitectónica del registro SP, seguida de la arquitectura e implementación por capas del sistema en Rust, Tauri y React. Finalmente, se exponen las pruebas unitarias, los escenarios de validación y el análisis del impacto en subrutinas complejas. 
+
 #pagebreak()
+
 = Objetivos
 
 == Objetivo general
-// Indicaciones: Diseñar, simular e implementar un módulo de pila por hardware (`SP`) para la arquitectura de Morris Mano, integrado en el entorno educativo `NewMand.rs`.
+
+Diseñar, simular e implementar un módulo de pila por hardware con registro puntero de pila (`SP`) para la Computadora Básica de Morris Mano, integrado en la plataforma educativa NewMand.rs junto con un simulador de circuitos digitales y un entorno de desarrollo ensamblador.
 
 == Objetivos específicos
-// Indicaciones: Extender el datapath y el ISA con instrucciones de pila; implementar el núcleo de simulación y ensamblador en Rust; construir la interfaz gráfica interactiva en Tauri/React; validar el impacto en subrutinas complejas.
 
+- Definir la organización de la pila en memoria y extender el sistema de registros, la Unidad de Control y el repertorio de instrucciones de Morris Mano para soportar operaciones de pila y detección de límites.
+
+- Implementar en Rust el núcleo de simulación con evaluación combinacional y secuencial de circuitos, persistencia de diseños y ejecución ciclo a ciclo de la CPU extendida.
+
+- Desarrollar un ensamblador y un intérprete hexadecimal con soporte para directivas de memoria, tabla de símbolos, diagnósticos de compilación y compatibilidad con archivos procedentes de CBMM.
+
+- Construir una aplicación de escritorio con interfaz gráfica interactiva que integre el diseño de circuitos digitales, la visualización jerárquica de la computadora, la inspección en tiempo real de registros y memoria, y un editor de código ensamblador.
+
+- Validar el funcionamiento de la plataforma mediante pruebas unitarias y escenarios de simulación con subrutinas anidadas y recursivas, evaluando su impacto frente al esquema clásico basado en `BSA`.
 
 
 #pagebreak()
@@ -275,11 +290,9 @@ Toda instrucción atraviesa un ciclo de búsqueda y decodificación. Primero se 
 
 La interrupción permite atender temporalmente un evento que requiere respuesta del procesador. Cuando existe una solicitud y las interrupciones están habilitadas, la unidad de control guarda el punto de ejecución necesario, transfiere el control a una rutina de servicio y, posteriormente, permite continuar el programa interrumpido. En la arquitectura clásica, el retorno utiliza una posición fija de memoria; esta característica se relaciona con la necesidad de estudiar mecanismos que permitan conservar varios retornos.
 
-== Pila por hardware
+== Pila por hardware y puntero
 
-=== Política LIFO y puntero de pila
-
-La pila es una estructura de almacenamiento que sigue la política LIFO (Last In, First Out): el último elemento insertado es el primero que se retira. El registro puntero de pila, denominado `SP`, señala la posición superior. Una pila puede conservar datos temporales y direcciones de retorno. Por ejemplo, al llamar a una subrutina, el procesador puede guardar la dirección a la que debe volver y recuperarla cuando la rutina termina.
+La pila es una estructura de almacenamiento que sigue el principio LIFO _Last In, First Out_, es decir, el último elemento insertado es el primero que se retira. Por su parte, el registro puntero de pila, denominado `SP`, es aquel que señala la posición superior. Una pila puede conservar datos temporales y direcciones de retorno. Por ejemplo, al llamar a una subrutina, el procesador puede guardar la dirección a la que debe volver y recuperarla cuando la rutina termina.
 
 Como los elementos se extraen en orden inverso al que fueron insertados, las operaciones de inserción y extracción deben mantenerse equilibradas. Si un procedimiento guarda datos temporales en la pila, debe retirarlos antes de recuperar la dirección de retorno. De lo contrario, el procesador podría tomar un dato como si fuera una dirección. Esta regla es importante para que las llamadas a procedimientos y las interrupciones restauren correctamente el estado de ejecución.
 
@@ -514,7 +527,7 @@ La verificación automatizada de compilación del proyecto se ejecutó mediante 
 
 #figure(
   table(
-    columns: (0.8fr, 0.55fr, 1.95fr),
+    columns: (0.5fr, 0.5fr, 1.95fr),
     [Paquete], [Aprobadas], [Alcance verificado],
     [`crates/core`], [44 / 44], [Compuertas lógicas, evaluador combinacional y secuencial (sumadores, multiplexores, decodificadores, latches, flip-flops, registros, contadores y cajas negras), memoria de 4096 palabras, bus común con contención, ALU, módulo `Stack`/`SP`, Unidad de Control y persistencia `.ron`.],
     [`crates/asm`], [25 / 25], [Escritor de memoria compartido, errores y advertencias tipadas, codificación del ISA y de `BSS` en dos palabras, tokenizador, ensamblador en dos pasadas (`ORG`, `INI`, `DEC`, `HEX`, `END`), intérprete `HEX` estricto y conversor RTF de CBMM.],
@@ -616,11 +629,260 @@ Tauri. (s. f.). _Inter-process communication_. #link("https://v2.tauri.app/conce
 #pagebreak()
 = Anexos
 
-== Anexo A. Repertorio de instrucciones y secuencias RTL
-// Indicaciones: Tabla completa del ISA original y extendido (en notación `...h`) junto con las microoperaciones RTL.
+== Anexo A: Estructura del proyecto
+ 
+``` 
+newmand.rs/
+├── crates/
+│   ├── core/                   -> Núcleo de simulación y CPU
+│   │   └── src/
+│   │       ├── lib.rs          -> Entrada y exportación
+│   │       ├── alu.rs          -> ALU y flip-flop E
+│   │       ├── bus.rs          -> Bus común de 16 bits
+│   │       ├── circuito.rs     -> Evaluador de circuitos
+│   │       ├── control.rs      -> Unidad de control y SC
+│   │       ├── error.rs        -> Errores del núcleo
+│   │       ├── logic.rs        -> Compuertas lógicas
+│   │       ├── memory.rs       -> Memoria 4096 × 16 bits
+│   │       ├── persistence.rs  -> Persistencia .ron
+│   │       ├── registers.rs    -> Registros de la CPU
+│   │       ├── stack.rs        -> Pila y registro SP
+│   │       └── tests.rs        -> Pruebas unitarias (44)
+│   └── asm/                    -> Ensamblador e intérprete HEX
+│       └── src/
+│           ├── lib.rs          -> Punto de entrada
+│           ├── assembler.rs    -> Ensamblador 2 pasadas
+│           ├── cbmm_import.rs  -> Importador RTF CBMM
+│           ├── error.rs        -> Errores y advertencias
+│           ├── hex.rs          -> Intérprete HEX estricto
+│           ├── isa.rs          -> ISA y directivas
+│           ├── lexer.rs        -> Analizador léxico
+│           └── types.rs        -> Contratos y memoria
+├── tauri/                      -> Puente de escritorio Tauri v2
+│   └── src/
+│       └── main.rs             -> Comandos IPC y Mutex
 
-== Anexo B. Esquema .ron y programas de ejemplo
-// Indicaciones: Extractos representativos de archivos `.ron` (dentro del repositorio) y código ensamblador de los escenarios evaluados.
+```
+
+```
+├── gui/                        -> Interfaz React 19 + TS
+│   └── src/
+│       ├── App.tsx             -> Contenedor y modos
+│       ├── ipc.ts              -> Comandos hacia Tauri
+│       ├── circuitRon.ts       -> Conversión grafo <-> .ron
+│       ├── components/          
+│       │   ├── CircuitCanvas.tsx      -> Lienzo React Flow
+│       │   ├── CircSchematicView.tsx  -> Visor .circ
+│       │   ├── AssemblyEditor.tsx     -> Editor CodeMirror 6
+│       │   ├── MemoryStackPanel.tsx   -> Memoria y pila
+│       │   ├── RegisterInspector.tsx  -> Registros y FF
+│       │   └── ...
+│       ├── data/                   -> Esquemas .circ y subcircuitos
+│       │   └── ...
+│       ├── lib/                    -> Evaluador .circ y cables
+│       │   └── ...
+│       └── types/
+│           └── EstadoSimulacion.ts -> Estado de simulación
+├── examples/                        
+│   └── ...
+├── docs/                    -> Documentación e informe
+│   ├── VaultMand/           -> Bóveda técnica en MD
+│   └── Informe.typ          -> Informe en Typst
+└── ...
+
+```
+
+El código fuente completo del proyecto se encuentra publicado en un repositorio de GitHub, disponible en:  
+
+#link("https://github.com/Maxt1165/newmand.rs.git")[https://github.com/Maxt1165/newmand.rs.git]. 
+
+#pagebreak()
+
+== Anexo B: Repertorio de instrucciones y secuencias RTL
+
+En primera instancia, se presenta el formato de instrucción (16 bits). 
+
+#figure(
+  table(
+    columns: (0.5fr, 0.5fr, 2fr),
+    [Bits], [Campo], [Descripción],
+    [`15`], [`I`], [Modo de direccionamiento en IRM (`0` directo, `1` indirecto); distingue IRR (`0`) de IES (`1`) cuando `CodOp = 111`.],
+    [`14..12`], [`CodOp`], [Código de operación (`000`–`110` para IRM; `111` para IRR e IES).],
+    [`11..0`], [`Dir` / `Op`], [Dirección de memoria (12 bits en IRM) o máscara de operación (`B11..B0` en IRR e IES).],
+  ),
+  caption: [Estructura de palabra de 16 bits de la arquitectura],
+)<tab-anexo-formato>
+
+
+#linebreak()
+#v(-1em)
+Respecto al ciclo de instrucción e interrupción, en la @tab-anexo-ciclos se detallan las microoperaciones RTL correspondientes a la búsqueda y decodificación (`R = 0`) y al ciclo de interrupción clásico (`R = 1`), activado bajo la condición $T_0' T_1' T_2' ("IEN") ("FGI" + "FGO") : R arrow.l 1$.
+
+#linebreak()
+#v(-1em)
+
+#figure(
+  table(
+    columns: (1fr, 2fr, 1.0fr),
+    [Tiempo y Condición], [Microoperaciones RTL], [Señales principales],
+    [`T0 R'`], [`AR` $arrow.l$ `PC`], [
+      `S = 010` \
+      `AR_L`
+    ],
+    [`T1 R'`], [
+      `IR` $arrow.l$ `M[AR]` \
+      `PC` $arrow.l$ `PC + 1`
+    ], [
+      `S = 111` \
+      `M_R`, 
+      `IR_L`, 
+      `PC_I`
+    ],
+    [`T2 R'`], [
+      `D0..D7` $arrow.l$ `DEC(IR[14:12])` \
+      `AR` $arrow.l$ `IR[11:0]` \
+      `I` $arrow.l$ `IR[15]`
+    ], [
+      `S = 101` \
+      `AR_L`
+    ],
+    [`T3 D7' I`], [
+      `AR` $arrow.l$ `M[AR]` \
+      _(dirección indirecta)_
+    ], [
+      `S = 111` \
+      `M_R`, 
+      `AR_L`
+    ],
+    [`R T0`], [
+      `AR` $arrow.l$ `000h` \
+      `TR` $arrow.l$ `PC`
+    ], [
+      `AR_C`, 
+      `TR_L`
+    ],
+    [`R T1`], [
+      `M[AR]` $arrow.l$ `TR` \
+      `PC` $arrow.l$ `000h`
+    ], [
+      `M_W`, 
+      `PC_C`
+    ],
+    [`R T2`], [
+      `PC` $arrow.l$ `PC + 1` \
+      `IEN` $arrow.l$ `0` \
+      `R` $arrow.l$ `0` \
+      `SC` $arrow.l$ `0`
+    ], [
+      `PC_I`, 
+      `SC_C`
+    ],
+  ),
+  caption: [Secuencias RTL del ciclo de búsqueda, decodificación e interrupción],
+)<tab-anexo-ciclos>
+ 
+En cuanto a las  diferentes instrucciones sea de referencia a memoria, referencia a registro, de entrada y salida y de pila, finalizan con reinicio simultáneo *`SC` $arrow.l$ `0`*. Estas se detallan en las tablas a continuación:
+
+#figure(
+  table(
+    columns: (0.8fr, 1fr, 0.7fr, 2fr),
+    [Nemónico], [Hex (`I=0` / `I=1`)], [Tiempo], [Microoperaciones RTL],
+    table.cell(rowspan: 2)[`AND`], table.cell(rowspan: 2)[`0xxxh` / `8xxxh`], [`T4 D0`], [`DR` $arrow.l$ `M[AR]`],
+    [`T5 D0`], [`AC` $arrow.l$ `AC` $and$ `DR` ],
+    table.cell(rowspan: 2)[`ADD`], table.cell(rowspan: 2)[`1xxxh` / `9xxxh`], [`T4 D1`], [`DR` $arrow.l$ `M[AR]`],
+    [`T5 D1`], [`AC` $arrow.l$ `AC + DR` \ `E` $arrow.l$ $C_"out"$ ],
+    table.cell(rowspan: 2)[`LDA`], table.cell(rowspan: 2)[`2xxxh` / `Axxxh`], [`T4 D2`], [`DR` $arrow.l$ `M[AR]`],
+    [`T5 D2`], [`AC` $arrow.l$ `DR`],
+    [`STA`], [`3xxxh` / `Bxxxh`], [`T4 D3`], [`M[AR]` $arrow.l$ `AC`],
+    [`BUN`], [`4xxxh` / `Cxxxh`], [`T4 D4`], [`PC` $arrow.l$ `AR`],
+    table.cell(rowspan: 2)[`BSA`], table.cell(rowspan: 2)[`5xxxh` / `Dxxxh`], [`T4 D5`], [`M[AR]` $arrow.l$ `PC` \ `AR` $arrow.l$ `AR + 1`],
+    [`T5 D5`], [`PC` $arrow.l$ `AR`],
+    table.cell(rowspan: 3)[`ISZ`], table.cell(rowspan: 3)[`6xxxh` / `Exxxh`], [`T4 D6`], [`DR` $arrow.l$ `M[AR]`],
+    [`T5 D6`], [`DR` $arrow.l$ `DR + 1`],
+    [`T6 D6`], [`M[AR]` $arrow.l$ `DR` \ si `DR = 0` entonces `PC` $arrow.l$ `PC + 1`],
+  ),
+  caption: [Repertorio de instrucciones de referencia a memoria (IRM) `D0` a `D6`],
+)<tab-anexo-irm>
+
+Vale precisar que las instrucciones base de referencia a registro se ejecutan en el pulso `T3 D7 I' Bi`
+
+#figure(
+  table(
+    columns: (0.7fr, 0.7fr, 0.6fr, 2.2fr),
+    [Nemónico], [Hex], [Bit], [Microoperación RTL],
+    [`CLA`], [`7800h`], [`B11`], [`AC` $arrow.l$ `0`],
+    [`CLE`], [`7400h`], [`B10`], [`E` $arrow.l$ `0`],
+    [`CMA`], [`7200h`], [`B9`], [`AC` $arrow.l$ `AC'`],
+    [`CME`], [`7100h`], [`B8`], [`E` $arrow.l$ `E'`],
+    [`CIR`], [`7080h`], [`B7`], [`AC` $arrow.l$ `shr(AC)`, `AC[15]` $arrow.l$ `E`, `E` $arrow.l$ `AC[0]`],
+    [`CIL`], [`7040h`], [`B6`], [`AC` $arrow.l$ `shl(AC)`, `AC[0]` $arrow.l$ `E`, `E` $arrow.l$ `AC[15]`],
+    [`INC`], [`7020h`], [`B5`], [`AC` $arrow.l$ `AC + 1`],
+    [`SPA`], [`7010h`], [`B4`], [Si `AC[15] = 0` (`AC > 0`): `PC` $arrow.l$ `PC + 1`],
+    [`SNA`], [`7008h`], [`B3`], [Si `AC[15] = 1` (`AC < 0`): `PC` $arrow.l$ `PC + 1`],
+    [`SZA`], [`7004h`], [`B2`], [Si `AC = 0`: `PC` $arrow.l$ `PC + 1`],
+    [`SZE`], [`7002h`], [`B1`], [Si `E = 0`: `PC` $arrow.l$ `PC + 1`],
+    [`HLT`], [`7001h`], [`B0`], [`H` $arrow.l$ `0` _(detiene la computadora)_],
+  ),
+  caption: [Repertorio de instrucciones de referencia a registro (IRR)],
+)<tab-anexo-irr>
+
+Instrucciones de entrada y salida (IES) (`D7 = 1`, `I = 1`)
+
+Las instrucciones base IES (`B11` a `B6`) se ejecutan en el pulso `T3 D7 I Bi`.
+
+#figure(
+  table(
+    columns: (0.7fr, 0.7fr, 0.7fr, 2.3fr),
+    [Nemónico], [Hex], [Bit], [Microoperación RTL (bajo `D7 I`)],
+    [`INP`], [`F800h`], [`B11`], [`AC[7:0]` $arrow.l$ `INPR`, `FGI` $arrow.l$ `0`],
+    [`OUT`], [`F400h`], [`B10`], [`OUTR` $arrow.l$ `AC[7:0]`, `FGO` $arrow.l$ `0`],
+    [`SKI`], [`F200h`], [`B9`], [Si `FGI = 1` entonces `PC` $arrow.l$ `PC + 1`],
+    [`SKO`], [`F100h`], [`B8`], [Si `FGO = 1` entonces `PC` $arrow.l$ `PC + 1`],
+    [`ION`], [`F080h`], [`B7`], [`IEN` $arrow.l$ `1`],
+    [`IOF`], [`F040h`], [`B6`], [`IEN` $arrow.l$ `0`],
+  ),
+  caption: [Repertorio de instrucciones de entrada y salida (IES)],
+)<tab-anexo-ies>
+
+Respecto a las instrucciones de extensión de pila (`D7 = 1`, `I = 1`), ocupan los bits libres `B3` a `B0` del mismo grupo (`Fxxxh`) y emplean secuencias multipulso controladas por `SC`.
+
+#figure(
+  table(
+    columns: (0.7fr, 0.7fr, 0.7fr, 2.3fr),
+    [Nemónico], [Hex], [Bit], [Secuencia RTL de ejecución (bajo `D7 I`)],
+    [`PSH`], [`F008h`], [`B3`], [
+      `T3`: \
+      #h(1.2em) Si `SP = stack_limit` $arrow.r$ _Stack Overflow_ \
+      #h(1.2em) Sino `SP` $arrow.l$ `SP - 1` \
+      `T4`: `AR` $arrow.l$ `SP` (`S_SP = 1`) \
+      `T5`: `M[AR]` $arrow.l$ `AC`
+    ],
+    [`POP`], [`F004h`], [`B2`], [
+      `T3`: \
+      #h(1.2em) Si `SP = 000h` $arrow.r$ _Stack Underflow_ \
+      #h(1.1em) Sino `AR` $arrow.l$ `SP` (`S_SP = 1`) \
+      `T4`: `DR` $arrow.l$ `M[AR]` \
+      `T5`: `AC` $arrow.l$ `DR`, `SP` $arrow.l$ `SP + 1`
+    ],
+    [`RET`], [`F002h`], [`B1`], [
+      `T3`: \
+      #h(1.2em) Si `SP = 000h` $arrow.r$ _Stack Underflow_ \
+      #h(1.2em) Sino `AR` $arrow.l$ `SP` (`S_SP = 1`) \
+      `T4`: `PC` $arrow.l$ `M[AR]`, `SP` $arrow.l$ `SP + 1`
+    ],
+    [`BSS`], [`F001h`], [`B0` _(2 pal.)_], [
+      `T3`: \
+      #h(1.2em) Si `SP = stack_limit` $arrow.r$ _Stack Overflow_ \
+      #h(1.2em) Sino `AR` $arrow.l$ `PC` \
+      `T4`: `TR` $arrow.l$ `M[AR]`, `PC` $arrow.l$ `PC + 1`, `SP` $arrow.l$ `SP - 1` \
+      `T5`: `AR` $arrow.l$ `SP` (`S_SP = 1`) \
+      `T6`: `M[AR]` $arrow.l$ `PC` \
+      `T7`: `PC` $arrow.l$ `TR`
+    ],
+  ),
+  caption: [Repertorio de instrucciones de extensión de pila por hardware],
+)<tab-anexo-pila>
+== Anexo C: Programas de ejemplo
 
 #figura-codigo(caption: [Programa de cálculo del máximo común divisor por restas sucesivas (importado desde un archivo externo de CBMM)])[
 ```asm
