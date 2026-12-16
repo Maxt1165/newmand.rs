@@ -17,7 +17,7 @@
     if counter(page).get().first() > 2 [
       #set text(8pt, fill: gray)
       #h(1fr)
-      NewMand.rs: simulador de circuitos y computadora Morris Mano
+      NewMand.rs
       #h(1fr)
     ]
   },
@@ -30,40 +30,47 @@
 )
 
 #set text(font: "IBM Plex Sans", size: 11pt, fill: black, lang: "es")
-#show par: set par(
+#set par(
   justify: true,
   leading: 0.9em,
-  first-line-indent: 1.27cm,
+  first-line-indent: (amount: 1.27cm, all: true),
 )
 
-// Estilo de títulos
-#show heading.where(level: 1): it => [
-  #v(0.5em)
-  #align(center)[
-    #set text(size: 11pt, weight: "bold")
-    #it.body
-  ]
-  #v(0.5em)
+// Estilo de títulos (APA 7.ª edición)
+#show heading.where(level: 1): it => block(
+  width: 100%,
+  sticky: true,
+  above: 1.2em,
+  below: 0.7em,
+)[
+  #set align(center)
+  #set par(first-line-indent: 0pt, justify: false)
+  #set text(size: 11pt, weight: "bold")
+  #it.body
 ]
 
-#show heading.where(level: 2): it => [
-  #v(0.5em)
-  #block(width: 100%, breakable: false)[
-    #set par(first-line-indent: -10pt)
-    #set text(size: 11pt, weight: "bold")
-    #it.body
-  ]
-  #v(1em)
+#show heading.where(level: 2): it => block(
+  width: 100%,
+  sticky: true,
+  above: 1.1em,
+  below: 0.5em,
+)[
+  #set align(left)
+  #set par(first-line-indent: 0pt, justify: false)
+  #set text(size: 11pt, weight: "bold")
+  #it.body
 ]
 
-#show heading.where(level: 3): it => [
-  #v(0.5em)
-  #block(width: 100%, sticky: true)[
-    #set par(first-line-indent: 0pt)
-    #set text(size: 11pt, weight: "bold")
-    #it.body
-  ]
-  #v(0.4em)
+#show heading.where(level: 3): it => block(
+  width: 100%,
+  sticky: true,
+  above: 0.9em,
+  below: 0.4em,
+)[
+  #set align(left)
+  #set par(first-line-indent: 0pt, justify: false)
+  #set text(size: 11pt, weight: "bold", style: "italic")
+  #it.body
 ]
 
 // Estilo de bloques de código
@@ -85,11 +92,12 @@
 // Estilo de tablas
 #set table(stroke: 0.5pt + rgb("#ddd"), align: left)
 #show table.cell.where(y: 0): set text(weight: "bold")
-#show table.cell: set par(justify: true)
+#show table.cell: set par(justify: true, first-line-indent: 0pt)
 
 // Formato de títulos de figuras y tablas
 #show figure.caption: it => {
   set text(size: 10pt, fill: black)
+  set par(first-line-indent: 0pt)
   [
     #set align(left)
     #if it.kind == table [
@@ -230,10 +238,10 @@ Ante estas limitaciones, la incorporación de un módulo de pila por hardware en
 #pagebreak()
 = Objetivos
 
-=== Objetivo general
+== Objetivo general
 // Indicaciones: Diseñar, simular e implementar un módulo de pila por hardware (`SP`) para la arquitectura de Morris Mano, integrado en el entorno educativo `NewMand.rs`.
 
-=== Objetivos específicos
+== Objetivos específicos
 // Indicaciones: Extender el datapath y el ISA con instrucciones de pila; implementar el núcleo de simulación y ensamblador en Rust; construir la interfaz gráfica interactiva en Tauri/React; validar el impacto en subrutinas complejas.
 
 
@@ -353,3 +361,4 @@ Recomendaciones y trabajo futuro
 // Indicaciones: Extractos representativos de archivos `.ron` y código ensamblador de los escenarios evaluados.
 
 // Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Hydrogen (Medium) | Fecha: 2026-12-15 17:13:00 -05:00
+// Responsable: Max | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-15 19:03:00 -05:00
