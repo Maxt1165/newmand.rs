@@ -249,45 +249,49 @@ Ante estas limitaciones, la incorporación de un módulo de pila por hardware en
 #pagebreak()
 = Marco teórico
 
+== Circuitos digitales combinacionales y secuenciales
+
+Los circuitos digitales procesan señales binarias, representadas como `0` y `1`. Las compuertas lógicas realizan operaciones booleanas —por ejemplo, AND, OR y NOT— y pueden combinarse para construir circuitos de mayor complejidad. En un circuito combinacional, la salida depende de los valores que reciben sus entradas en ese momento. En cambio, un circuito secuencial incorpora elementos que conservan información, como latches y flip-flops; por ello, su salida también depende del estado previo y, en los circuitos sincronizados, del reloj. Esta diferencia permite distinguir la lógica que calcula un resultado de los elementos que recuerdan un valor entre operaciones (Mano & Ciletti, 2013).
+
 == Computadora Básica de Morris Mano
 
 === Memoria, registros y flip-flops de apoyo
 
 La Computadora Básica de Morris Mano es un modelo didáctico que permite estudiar la organización interna de un computador. Su memoria principal contiene 4096 palabras de 16 bits y utiliza direcciones desde `000h` hasta `FFFh`. En esta arquitectura, instrucciones y datos comparten la memoria, mientras los registros guardan temporalmente direcciones, instrucciones y resultados durante la ejecución (Mano, 1993).
 
-Cada registro cumple una función específica. `AR` (Address Register) conserva la dirección de memoria que se consulta; `PC` (Program Counter) señala la siguiente instrucción; `DR` (Data Register) mantiene una palabra leída; `AC` (Accumulator) guarda operandos y resultados; `IR` (Instruction Register) contiene la instrucción en curso; y `TR` (Temporary Register) ofrece almacenamiento temporal. Como las direcciones tienen 12 bits, se pueden representar 4096 posiciones. Los registros de datos e instrucciones trabajan con palabras de 16 bits, mientras que `INPR` y `OUTR`, destinados a entrada y salida, manejan 8 bits.
+Cada registro cumple una función específica. `AR` (Address Register) conserva la dirección de memoria que se consulta; `PC` (Program Counter) señala la siguiente instrucción; `DR` (Data Register) mantiene una palabra leída; `AC` (Accumulator) guarda operandos y resultados; `IR` (Instruction Register) contiene la instrucción en curso; y `TR` (Temporary Register) ofrece almacenamiento temporal. Como las direcciones tienen 12 bits, se pueden representar 4096 posiciones. Los registros de datos e instrucciones trabajan con palabras de 16 bits, mientras que `INPR` y `OUTR`, destinados a entrada y salida, manejan 8 bits (Mano, 1993).
 
-Los registros reciben señales de control que determinan si deben cargarse, limpiarse o incrementarse. Además, los flip-flops de apoyo conservan estados de un bit que la unidad de control consulta durante la ejecución. En el modelo de Morris Mano, `I` representa el direccionamiento indirecto; `E` guarda el acarreo de la ALU; `IEN` habilita las interrupciones; `FGI` y `FGO` indican el estado de los dispositivos de entrada y salida; `R` señala una solicitud de interrupción; y `H` representa la detención del procesador. Así se distinguen los datos que procesa la máquina de las condiciones que guían su funcionamiento.
+Los registros reciben señales de control que determinan si deben cargarse, limpiarse o incrementarse. Además, los flip-flops de apoyo conservan estados de un bit que la unidad de control consulta durante la ejecución. En el modelo de Morris Mano, `I` representa el direccionamiento indirecto; `E` guarda el acarreo de la ALU; `IEN` habilita las interrupciones; `FGI` y `FGO` indican el estado de los dispositivos de entrada y salida; `R` señala una solicitud de interrupción; y `H` representa la detención del procesador. Así se distinguen los datos que procesa la máquina de las condiciones que guían su funcionamiento (Mano, 1993; Mano & Ciletti, 2013).
 
 === Bus común, ALU y Unidad de Control
 
-Una vez identificados los registros, el bus común puede entenderse como una ruta compartida para trasladar palabras entre ellos y la memoria. Un selector determina qué fuente utiliza el bus en cada momento; esto reduce la necesidad de conectar directamente cada registro con todos los demás. Para que el valor transportado sea inequívoco, solo una fuente debe transmitir a la vez. Si dos fuentes intentan ocupar el bus simultáneamente, se produce una contención.
+Una vez identificados los registros, el bus común puede entenderse como una ruta compartida para trasladar palabras entre ellos y la memoria. Un selector determina qué fuente utiliza el bus en cada momento; esto reduce la necesidad de conectar directamente cada registro con todos los demás. Para que el valor transportado sea inequívoco, solo una fuente debe transmitir a la vez. Si dos fuentes intentan ocupar el bus simultáneamente, se produce una contención (Mano, 1993; Stallings, 2016).
 
-Los datos que llegan al acumulador pueden procesarse mediante la unidad aritmético-lógica (ALU). En el modelo, esta unidad realiza operaciones como suma, AND, complemento y desplazamientos. El flip-flop `E` puede participar como bit de acarreo: conserva el bit que excede el ancho de una suma y puede intercambiar el bit que sale del acumulador durante un desplazamiento. La ALU, por tanto, transforma datos y actualiza las condiciones asociadas al resultado.
+Los datos que llegan al acumulador pueden procesarse mediante la unidad aritmético-lógica (ALU). En el modelo, esta unidad realiza operaciones como suma, AND, complemento y desplazamientos. El flip-flop `E` puede participar como bit de acarreo: conserva el bit que excede el ancho de una suma y puede intercambiar el bit que sale del acumulador durante un desplazamiento. La ALU, por tanto, transforma datos y actualiza las condiciones asociadas al resultado (Mano, 1993; Mano & Ciletti, 2013).
 
-La unidad de control organiza las operaciones en microoperaciones, es decir, acciones sencillas como transferir un valor entre registros, leer memoria o activar la ALU. El contador de secuencia `SC` distingue los tiempos de control (`T0`, `T1` y los siguientes), mientras un decodificador interpreta el código de operación guardado en `IR`. A partir de esa información, la unidad de control activa las señales necesarias para completar cada instrucción como una secuencia ordenada de pasos.
+La unidad de control organiza las operaciones en microoperaciones, es decir, acciones sencillas como transferir un valor entre registros, leer memoria o activar la ALU. El contador de secuencia `SC` distingue los tiempos de control (`T0`, `T1` y los siguientes), mientras un decodificador interpreta el código de operación guardado en `IR`. A partir de esa información, la unidad de control activa las señales necesarias para completar cada instrucción como una secuencia ordenada de pasos (Mano, 1993; Stallings, 2016).
 
 === Repertorio de instrucciones y ciclos
 
-El repertorio de instrucciones define las operaciones que puede solicitar un programa y la forma en que se representan en bits. En la Computadora Básica, las instrucciones de referencia a memoria (IRM) incluyen un código de operación, un indicador de direccionamiento y un campo de dirección. Las instrucciones de referencia a registro (IRR) y de entrada/salida (IES) utilizan campos que identifican operaciones internas o comunicación con dispositivos. La unidad de control interpreta esa codificación para decidir qué acciones ejecutar.
+El repertorio de instrucciones define las operaciones que puede solicitar un programa y la forma en que se representan en bits. En la Computadora Básica, las instrucciones de referencia a memoria (IRM) incluyen un código de operación, un indicador de direccionamiento y un campo de dirección. Las instrucciones de referencia a registro (IRR) y de entrada/salida (IES) utilizan campos que identifican operaciones internas o comunicación con dispositivos. La unidad de control interpreta esa codificación para decidir qué acciones ejecutar (Mano, 1993).
 
-Toda instrucción atraviesa un ciclo de búsqueda y decodificación. Primero se consulta la dirección señalada por `PC` y se lleva la instrucción a `IR`; luego se incrementa `PC` y se interpreta el contenido de `IR`. Si se usa direccionamiento indirecto, se consulta memoria para obtener la dirección efectiva antes de ejecutar la operación. Finalmente, la unidad de control realiza las microoperaciones correspondientes. Esta secuencia permite que el procesador repita un procedimiento común para instrucciones distintas.
+Toda instrucción atraviesa un ciclo de búsqueda y decodificación. Primero se consulta la dirección señalada por `PC` y se lleva la instrucción a `IR`; luego se incrementa `PC` y se interpreta el contenido de `IR`. Si se usa direccionamiento indirecto, se consulta memoria para obtener la dirección efectiva antes de ejecutar la operación. Finalmente, la unidad de control realiza las microoperaciones correspondientes. Esta secuencia permite que el procesador repita un procedimiento común para instrucciones distintas (Mano, 1993).
 
-La interrupción permite atender temporalmente un evento que requiere respuesta del procesador. Cuando existe una solicitud y las interrupciones están habilitadas, la unidad de control guarda el punto de ejecución necesario, transfiere el control a una rutina de servicio y, posteriormente, permite continuar el programa interrumpido. En la arquitectura clásica, el retorno utiliza una posición fija de memoria; esta característica se relaciona con la necesidad de estudiar mecanismos que permitan conservar varios retornos.
+La interrupción permite atender temporalmente un evento que requiere respuesta del procesador. Cuando existe una solicitud y las interrupciones están habilitadas, la unidad de control guarda el punto de ejecución necesario, transfiere el control a una rutina de servicio y, posteriormente, permite continuar el programa interrumpido. En la arquitectura clásica, el retorno utiliza una posición fija de memoria; esta característica se relaciona con la necesidad de estudiar mecanismos que permitan conservar varios retornos (Mano, 1993).
 
 == Pila por hardware
 
 === Política LIFO y puntero de pila
 
-La pila es una estructura de almacenamiento que sigue la política LIFO (Last In, First Out): el último elemento insertado es el primero que se retira. El registro puntero de pila, denominado `SP`, señala la posición superior. Una pila puede conservar datos temporales y direcciones de retorno. Por ejemplo, al llamar a una subrutina, el procesador puede guardar la dirección a la que debe volver y recuperarla cuando la rutina termina.
+La pila es una estructura de almacenamiento que sigue la política LIFO (Last In, First Out): el último elemento insertado es el primero que se retira. El registro puntero de pila, denominado `SP`, señala la posición superior. Una pila puede conservar datos temporales y direcciones de retorno. Por ejemplo, al llamar a una subrutina, el procesador puede guardar la dirección a la que debe volver y recuperarla cuando la rutina termina (Mano, 1993; Stallings, 2016).
 
-Como los elementos se extraen en orden inverso al que fueron insertados, las operaciones de inserción y extracción deben mantenerse equilibradas. Si un procedimiento guarda datos temporales en la pila, debe retirarlos antes de recuperar la dirección de retorno. De lo contrario, el procesador podría tomar un dato como si fuera una dirección. Esta regla es importante para que las llamadas a procedimientos y las interrupciones restauren correctamente el estado de ejecución.
+Como los elementos se extraen en orden inverso al que fueron insertados, las operaciones de inserción y extracción deben mantenerse equilibradas. Si un procedimiento guarda datos temporales en la pila, debe retirarlos antes de recuperar la dirección de retorno. De lo contrario, el procesador podría tomar un dato como si fuera una dirección. Esta regla es importante para que las llamadas a procedimientos y las interrupciones restauren correctamente el estado de ejecución (Mano, 1993; Stallings, 2016).
 
 === Memory Stack frente a Register Stack
 
-Una pila de registros almacena sus elementos en un conjunto de registros dedicado. Puede ofrecer accesos rápidos, pero su capacidad está limitada por la cantidad de registros disponibles. En cambio, una pila en memoria reserva una región de la memoria principal y usa `SP` para ubicar el elemento superior. Su capacidad puede ser mayor, aunque cada inserción o extracción requiere acceder a memoria. Estas alternativas representan distintos compromisos entre velocidad, capacidad y complejidad del hardware.
+Una pila de registros almacena sus elementos en un conjunto de registros dedicado. Puede ofrecer accesos rápidos, pero su capacidad está limitada por la cantidad de registros disponibles. En cambio, una pila en memoria reserva una región de la memoria principal y usa `SP` para ubicar el elemento superior. Su capacidad puede ser mayor, aunque cada inserción o extracción requiere acceder a memoria. Estas alternativas representan distintos compromisos entre velocidad, capacidad y complejidad del hardware (Mano, 1993; Stallings, 2016).
 
-En una pila ubicada en memoria, el espacio reservado debe delimitarse para evitar que sus datos sobrescriban instrucciones o variables del programa. También es necesario definir cómo cambia `SP` al insertar y retirar elementos, y qué ocurre cuando se alcanza el límite de capacidad. Estos aspectos son parte del diseño de una pila por hardware y se concretan para una arquitectura determinada en el apartado siguiente.
+En una pila ubicada en memoria, el espacio reservado debe delimitarse para evitar que sus datos sobrescriban instrucciones o variables del programa. También es necesario definir cómo cambia `SP` al insertar y retirar elementos, y qué ocurre cuando se alcanza el límite de capacidad. Estos aspectos son parte del diseño de una pila por hardware y se concretan para una arquitectura determinada en el apartado siguiente (Mano, 1993; Stallings, 2016).
 
 #pagebreak()
 = Extensión microarquitectónica de pila
@@ -594,6 +598,10 @@ Mano, M. M. (1993). _Computer system architecture_ (3.ª ed.). Prentice Hall.
 ]
 
 #hang[
+Mano, M. M., & Ciletti, M. D. (2013). _Digital design: With an introduction to the Verilog HDL_ (5.ª ed.). Pearson Prentice Hall.
+]
+
+#hang[
 React Flow. (s. f.). _Adding interactivity_. #link("https://reactflow.dev/learn/concepts/adding-interactivity")[https://reactflow.dev/learn/concepts/adding-interactivity]
 ]
 
@@ -607,6 +615,10 @@ Rust Project. (s. f.). _The Rust programming language_. #link("https://doc.rust-
 
 #hang[
 Serde Project. (s. f.). _Data formats_. #link("https://serde.rs/data-format.html")[https://serde.rs/data-format.html]
+]
+
+#hang[
+Stallings, W. (2016). _Computer organization and architecture: Designing for performance_ (10.ª ed.). Pearson.
 ]
 
 #hang[
