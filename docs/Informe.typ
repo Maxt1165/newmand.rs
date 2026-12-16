@@ -446,22 +446,78 @@ Para que la retroalimentación en el IDE sea inmediata durante la edición, el p
 = Pruebas y validación
 
 == Pruebas unitarias
-// Indicaciones: Resultados de `cargo test` en `crates/core` (componentes, ALU, Unidad de Control, instrucciones de pila, Overflow/Underflow, persistencia `.ron`) y `crates/asm`.
 
-== Escenarios de simulación
-// Indicaciones: Ejecución y capturas de programas de prueba (`examples/`: suma básica, subrutinas anidadas/recursivas y casos límite de pila) mostrando la evolución de registros, memoria y alertas.
+La verificación automatizada de compilación del proyecto se ejecutó mediante `cargo test --workspace` sobre los tres paquetes Rust que conforman el núcleo y el puente de aplicación, obteniendo un total de 73 pruebas aprobadas y ningún fallo. La distribución por paquete y el alcance cubierto se resumen en la @tab-pruebas-unitarias.
+
+#figure(
+  table(
+    columns: (0.8fr, 0.55fr, 1.95fr),
+    [Paquete], [Aprobadas], [Alcance verificado],
+    [`crates/core`], [44 / 44], [Compuertas lógicas, evaluador combinacional y secuencial (sumadores, multiplexores, decodificadores, latches, flip-flops, registros, contadores y cajas negras), memoria de 4096 palabras, bus común con contención, ALU, módulo `Stack`/`SP`, Unidad de Control y persistencia `.ron`.],
+    [`crates/asm`], [25 / 25], [Escritor de memoria compartido, errores y advertencias tipadas, codificación del ISA y de `BSS` en dos palabras, tokenizador, ensamblador en dos pasadas (`ORG`, `INI`, `DEC`, `HEX`, `END`), intérprete `HEX` estricto y conversor RTF de CBMM.],
+    [`tauri/`], [4 / 4], [Validación de topologías de circuitos, serialización y deserialización `.ron`, carga de ejemplos embebidos y flujo completo de ensamblado y carga en la CPU mediante `assemble_program`.],
+  ),
+  caption: [Resultados de las pruebas unitarias ejecutadas en el espacio de trabajo Rust],
+)<tab-pruebas-unitarias>
+
+En `crates/core`, las pruebas confirmaron tanto la evaluación de circuitos digitales elementales como el ciclo completo de instrucción del procesador. En particular, se validaron el direccionamiento indirecto, la instrucción `ISZ`, el manejo de entrada y salida, los modos de interrupción, la ejecución de subrutinas con `PSH`, `POP`, `RET` y `BSS`, y la detención controlada ante `StackOverflow` en `F00h`, `StackUnderflow` con `SP` en `000h` y códigos de operación inválidos. Por su parte, las pruebas de `crates/asm` y `tauri/` verificaron la traducción de programas reales con etiquetas, el aislamiento entre los modos `ASM` y `HEX`, la limpieza de archivos RTF provenientes de CBMM y la coherencia entre la memoria generada por el ensamblador y el estado cargado en el simulador.
+
+== Escenarios de validación en simulación
+
+De manera complementaria a las pruebas unitarias sobre los paquetes del repositorio, se ejecutaron tres programas completos dentro de NewMand.rs para comprobar de extremo a extremo la importación, el ensamblado, la carga en memoria principal y la ejecución paso a paso sobre la CPU simulada.
+
+El primer escenario evaluó la compatibilidad con el repertorio clásico de Morris Mano y con los ejercicios heredados del simulador CBMM mediante un archivo externo en formato RTF, cuyo código fuente se presenta en la @fig-anexo-mcd. Este programa calcula el máximo común divisor de `a = 000Fh` (`15`) y `b = 0009h` (`9`) por restas sucesivas utilizando exclusivamente instrucciones base (`LDA`, `CMA`, `INC`, `ADD`, `SNA`, `SZA`, `STA`, `BUN` y `HLT`), sin intervenir en la pila. Tras importarse desde el IDE y ejecutarse hasta la instrucción de parada, la celda de salida `mcd` almacenó el valor `0003h` (`3`), coincidiendo con el resultado matemático esperado.
+
+El segundo escenario validó la recursividad y el anidamiento combinado sobre la pila mediante un programa de cálculo del factorial recursivo ubicado desde `100h` con entrada `n = 4`, incluido en la @fig-anexo-factorial. La rutina `fac` verifica el caso base con `SZA`; cuando `n` es distinto de cero, resguarda el valor de `AC` mediante `PSH`, decrementa el acumulador y realiza la llamada recursiva con `BSS fac`. Al retornar cada nivel, el resultado parcial se guarda en `y`, se recupera el factor previo con `POP` en `x` y se invoca una segunda subrutina anidada `BSS mul` que multiplica ambos valores por sumas sucesivas y regresa mediante `RET`. Durante la ejecución, la pila descendió hasta una profundidad máxima de nueve palabras (de `FFFh` hasta `FF7h`) y volvió de forma simétrica a `SP = 000h` al concluir, dejando en `res` el valor `0018h` (`24` en decimal).
+
+El tercer escenario verificó el anidamiento de subrutinas en dos niveles, la preservación del acumulador `AC` entre llamadas y el arranque explícito mediante la directiva `INI`, según el código anexado en la @fig-anexo-anidado. La ejecución comienza en `REC` por indicación de `INI REC`, carga `IG1` (`10`) en `AC` e invoca `BSS TEL`. Dentro de `TEL` se apila el acumulador original con `PSH`, se carga `HOL` (`5`) y se invoca un segundo nivel con `BSS PTA`. La subrutina interna `PTA` vuelve a resguardar `AC` mediante `PSH`, almacena `PAQ` (`99`) en `RPT` (`0063h`), restaura el acumulador previo (`5`) con `POP` y retorna con `RET`. De regreso en `TEL`, se suma `ADI` (`3`) guardando `RTL = 0008h` (`8`), se recupera el valor inicial `10` con `POP` y se retorna a `REC`, donde se suma `IG2` (`20`) obteniendo el resultado final `PLT = 001Eh` (`30` en decimal) con la pila nuevamente vacía en `000h`.
+
+Los resultados obtenidos en los tres escenarios se sintetizan en la @tab-escenarios-validacion, confirmando que las direcciones de retorno y los valores temporales en `AC` se mantienen íntegros en ejecuciones iterativas, recursivas y anidadas.
+
+#figure(
+  table(
+    columns: (0.85fr, 1.2fr, 0.85fr, 0.85fr),
+    [Escenario], [Aspecto evaluado], [Entradas], [Resultado verificado],
+    [MCD por restas sucesivas (archivo externo CBMM)], [Importación RTF, repertorio base y saltos condicionales], [`a = 000Fh`, `b = 0009h`], [`mcd = 0003h` (`3`)],
+    [Factorial recursivo], [Recursividad con `BSS`/`RET`, `PSH`/`POP` y llamada anidada `mul`], [`n = 4`], [`res = 0018h` (`24`), `SP = 000h`],
+    [Anidamiento `REC` a `TEL` y `PTA`], [Inicio con `INI`, dos niveles de subrutina y preservación de `AC`], [`IG1 = 10`, `IG2 = 20`, `HOL = 5`, `ADI = 3`, `PAQ = 99`], [`PLT = 001Eh` (`30`), `RTL = 0008h`, `RPT = 0063h`, `SP = 000h`],
+  ),
+  caption: [Resumen de escenarios funcionales ejecutados en NewMand.rs],
+)<tab-escenarios-validacion>
 
 == Impacto en subrutinas complejas
-// Indicaciones: Evaluación comparativa entre `BSA` y `BSS`/`RET` + `PSH`/`POP` en términos de anidamiento, recursividad, preservación de `AC`, pulsos de reloj `T` y uso de memoria.
+
+La evidencia de los escenarios ejecutados permite contrastar el comportamiento de la instrucción clásica `BSA` frente al esquema basado en pila con `BSS`, `RET`, `PSH` y `POP`. En la Computadora Básica original, `BSA` almacena la dirección de retorno en la primera celda de la subrutina invocada (`M[AR]`), lo que funciona en llamadas simples pero impide cualquier llamada recursiva: si `fac` utilizara `BSA`, la segunda invocación sobrescribiría la dirección de retorno del programa principal, perdiendo el camino de regreso. Con `BSS` y `RET`, cada llamada deposita su dirección de retorno en una posición distinta gestionada por `SP`, habilitando tanto la recursividad del factorial como cadenas de anidamiento arbitrarias como `REC`, `TEL` y `PTA` sin modificar el código de la subrutina.
+
+De manera similar, al disponer de un único registro acumulador (`AC`), el repertorio base obliga a declarar manualmente variables auxiliares distintas en memoria para resguardar resultados intermedios antes de cada salto a subrutina. Con `PSH` y `POP`, cada rutina preserva el contexto de quien la invoca siguiendo la disciplina LIFO; en el escenario `REC`, `TEL` y `PTA`, ambas subrutinas modificaron `AC` libremente y restauraron exactamente los valores `5` y `10` antes de retornar, reduciendo el acoplamiento entre rutinas.
+
+Desde el punto de vista del costo en tiempo y espacio, la extensión introduce una sobrecarga acotada. La instrucción `BSS Dir` ocupa dos palabras consecutivas (`F001h` y la dirección de 12 bits) y consume ocho pulsos de reloj (`T0` a `T7`), frente a una palabra y seis pulsos (`T0` a `T5`) de `BSA`. Asimismo, `PSH` y `POP` requieren seis pulsos (`T0` a `T5`), `RET` requiere cinco pulsos (`T0` a `T4`) y el almacenamiento dinámico emplea la región configurable `F00h` a `FFFh` (256 palabras por defecto). Como se resume en la @tab-comparativa-bsa-bss, este incremento moderado en ciclos y memoria se justifica al habilitar recursividad, reentrancia y resguardo sistemático de contexto con protección integrada ante desbordamiento y vaciado indebido de la pila.
+
+#figure(
+  table(
+    columns: (1.05fr, 1.15fr, 1.3fr),
+    [Criterio], [Esquema base (`BSA`)], [Esquema con pila (`BSS`/`RET`, `PSH`/`POP`)],
+    [Anidamiento de subrutinas], [Requiere variables fijas distintas por cada rutina], [Nativo mediante direcciones apiladas en `M[SP]`],
+    [Recursividad], [No soportada (sobrescribe el retorno en la primera celda)], [Soportada de forma directa hasta el límite `stack_limit`],
+    [Preservación de `AC`], [Manual mediante variables globales dedicadas], [Automática en orden LIFO con `PSH` y `POP`],
+    [Tamaño de llamada], [1 palabra de 16 bits], [2 palabras de 16 bits (`F001h` y `Dir`)],
+    [Pulsos de reloj por llamada], [6 pulsos (`T0` a `T5`)], [8 pulsos (`T0` a `T7`) en `BSS`; 5 pulsos en `RET`],
+    [Control de límites], [Sin detección de sobrescritura], [Detección tipada de `StackOverflow` y `StackUnderflow`],
+  ),
+  caption: [Comparativa técnica entre el esquema base con BSA y la extensión de pila],
+)<tab-comparativa-bsa-bss>
 
 #pagebreak()
-= Conclusiones  
+= Conclusiones
 
-Conclusiones
-// Indicaciones: Síntesis del cumplimiento de cada objetivo y del aporte de la extensión de pila validada en `NewMand.rs`.
 
-Recomendaciones y trabajo futuro
-// Indicaciones: Diferenciación visual por categorías de nodos, interrupciones anidadas sobre la pila y posibles ampliaciones del repertorio.
+Se diseñó, simuló e implementó satisfactoriamente un módulo de pila por hardware basado en memoria principal con registro puntero de pila (`SP`) de 12 bits para la Computadora Básica de Morris Mano, integrado en el entorno experimental NewMand.rs. La conexión directa de `SP` hacia `AR` mediante el multiplexor controlado por `S_SP` permitió incorporar la pila sin alterar el selector del bus común de 16 bits ni romper la compatibilidad con el repertorio original.
+
+La ampliación del conjunto de instrucciones mediante los bits libres del grupo de entrada y salida (`PSH` en `F008h`, `POP` en `F004h`, `RET` en `F002h` y `BSS` de dos palabras en `F001h`) habilitó la ejecución de subrutinas anidadas y recursivas junto con la preservación ordenada del acumulador `AC`. El costo adicional en memoria y ciclos de reloj resultó moderado frente a la instrucción clásica `BSA`, mientras que la incorporación de umbrales configurables garantizó la detección tipada de `StackOverflow` y `StackUnderflow`.
+
+El desacoplamiento por capas en Rust puro (`crates/core` y `crates/asm`), comunicado mediante Tauri v2 con una interfaz reactiva en React y TypeScript (`gui/`), consolidó en una sola aplicación el diseño combinacional y secuencial de circuitos, la visualización jerárquica de la CPU, la inspección en tiempo real de registros y memoria, y un IDE ensamblador e intérprete hexadecimal con verificación continua y soporte para archivos externos provenientes del simulador CBMM.
+
+La validación mediante 73 pruebas unitarias aprobadas en los paquetes del repositorio y la ejecución de escenarios completos de cálculo iterativo, recursividad y anidamiento en múltiples niveles confirmó la coherencia entre la especificación microarquitectónica, el traductor ensamblador y la simulación interactiva.
 
 #pagebreak()
 = Referencias bibliográficas
@@ -474,9 +530,128 @@ Recomendaciones y trabajo futuro
 // Indicaciones: Tabla completa del ISA original y extendido (en notación `...h`) junto con las microoperaciones RTL.
 
 == Anexo B. Esquema .ron y programas de ejemplo
-// Indicaciones: Extractos representativos de archivos `.ron` y código ensamblador de los escenarios evaluados.
+// Indicaciones: Extractos representativos de archivos `.ron` (dentro del repositorio) y código ensamblador de los escenarios evaluados.
+
+#figura-codigo(caption: [Programa de cálculo del máximo común divisor por restas sucesivas (importado desde un archivo externo de CBMM)])[
+```asm
+/MCD por restas sucesivas, funciona incluso cuando los dos numeros son iguales, de ahi el tener dos iniciadores, el ini y el inn
+ini,	BUN whl
+inn,	LDA a
+	CMA
+	INC
+	ADD b
+	SNA
+	BUN amn
+	BUN amy
+whl,	LDA a
+	CMA
+	INC
+	ADD b
+	SZA
+	BUN inn
+	BUN fin
+amy,	LDA b
+	CMA
+	INC
+	ADD a
+	STA a
+	BUN whl
+amn,	STA b
+	BUN whl
+fin,	LDA a
+	STA mcd
+	HLT
+a,	HEX F
+b,	HEX 9
+mcd,	HEX 0
+```
+]<fig-anexo-mcd>
+
+#figura-codigo(caption: [Programa de cálculo del factorial recursivo mediante BSS, RET, PSH y POP])[
+```asm
+	ORG 100
+ini,	LDA n
+	BSS fac		/ Llama a fac(n) con n en AC
+	STA res		/ Guarda n! en res (para n=4 -> 24 = 0018h)
+	HLT
+
+/ Subrutina recursiva fac: recibe n en AC, devuelve n! en AC
+fac,	SZA		/ Si n == 0, salta al caso base
+	BUN rec
+	LDA uno		/ Caso base: 0! = 1
+	RET
+rec,	PSH		/ Apila n en la pila (SP) mientras se calcula fac(n-1)
+	ADD m1		/ AC = n - 1
+	BSS fac		/ Llamada recursiva: AC = fac(n - 1)
+	STA y		/ y = fac(n - 1)
+	POP		/ Desapila n desde la pila
+	STA x		/ x = n
+	BSS mul		/ Subrutina anidada: AC = x * y
+	RET
+
+/ Subrutina mul: calcula x * y por sumas sucesivas, devuelve en AC
+mul,	LDA x
+	CMA
+	INC
+	STA cnt		/ cnt = -x
+	CLA
+lp,	ADD y
+	ISZ cnt
+	BUN lp
+	RET
+
+n,	DEC 4		/ Entrada: 4! = 24 (0018h)
+res,	DEC 0
+uno,	DEC 1
+m1,	DEC -1
+x,	DEC 0
+y,	DEC 0
+cnt,	DEC 0
+```
+]<fig-anexo-factorial>
+
+#figura-codigo(caption: [Programa de validación con subrutinas anidadas en dos niveles, inicio mediante INI y preservación de AC])[
+```asm
+	INI REC
+
+REC,	CLA
+	ADD IG1
+	BSS TEL
+	ADD IG2
+	STA PLT
+	HLT
+
+TEL,	PSH
+	CLA
+	ADD HOL
+	BSS PTA
+	ADD ADI
+	STA RTL
+	POP
+	RET
+
+PTA,	PSH
+	CLA
+	ADD PAQ
+	STA RPT
+	POP
+	RET
+
+IG1,	DEC 10
+IG2,	DEC 20
+PLT,	DEC 0
+HOL,	DEC 5
+ADI,	DEC 3
+RTL,	DEC 0
+PAQ,	DEC 99
+RPT,	DEC 0
+	END
+```
+]<fig-anexo-anidado>
 
 // Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Hydrogen (Medium) | Fecha: 2026-12-15 17:13:00 -05:00
 // Responsable: Max | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-15 19:03:00 -05:00
 // Responsable: Max | Agente: Antigravity | Modelo: Gemini 4 Neon (Low) | Fecha: 2026-12-15 19:54:36 -05:00
 // Responsable: Max | Agente: Antigravity | Modelo: Gemini 4 Neon (High) | Fecha: 2026-12-15 19:40:00 -05:00
+// Responsable: Max | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-16 03:01:00 -05:00
+// Responsable: Max | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-16 03:09:00 -05:00
