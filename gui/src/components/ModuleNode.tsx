@@ -363,7 +363,7 @@ function ModuleNode({ id, data, selected }: NodeProps<Node<ModuleData>>) {
         <Handle id="j" type="target" position={Position.Left} style={{ top: '22%' }} />
         <Handle id="clk" type="target" position={Position.Left} style={{ top: '50%' }} />
         <Handle id="k" type="target" position={Position.Left} style={{ top: '78%' }} />
-        <svg className="jk-ff-clk-wedge" viewBox="0 0 8 12" aria-label="Reloj">
+        <svg className="jk-ff-clk-wedge" viewBox="0 0 8 12" aria-label="CLK">
           <polyline points="0,1 7,6 0,11" fill="none" stroke="currentColor" strokeWidth="1.6" />
         </svg>
         <div className="jk-ff-col jk-ff-left">
@@ -550,3 +550,4 @@ export default memo(ModuleNode)
 // Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-15 20:30:57 -05:00
 // Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-15 22:42:00 -05:00
 // Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-16 01:26:00 -05:00
+// Responsable: Lesly Muñoz | Agente: Opencode | Modelo: opencode/big-pickle | Fecha: 2026-12-16 03:56:04 -05:00

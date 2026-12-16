@@ -145,7 +145,9 @@ export const CircuitCanvas = forwardRef<CircuitCanvasHandle, Props>(function Cir
 ) {
   const [nodes, setNodes, onNodesChange] = useNodesState<Node<ModuleData>>([])
   const [edges, setEdges, onEdgesChange] = useEdgesState<Edge>([])
-  const [canvasMode, setCanvasMode] = useState<'edit' | 'interact'>('edit')
+  const [canvasMode, setCanvasMode] = useState<'edit' | 'interact'>(
+    initialPreset === 'cpu' ? 'interact' : 'edit',
+  )
   const [currentSubcircuitId, setCurrentSubcircuitId] = useState<CpuSubcircuitId | null>(null)
   const [userCircInputs, setUserCircInputs] = useState<UserCircInputs>({
     toggles: {},
@@ -231,6 +233,19 @@ export const CircuitCanvas = forwardRef<CircuitCanvasHandle, Props>(function Cir
     if (initialPreset === 'cpu') return ''
     const combinational = nodes.filter((n) => combinationalFamilies.has(n.data.family))
     if (combinational.length === 0) return ''
+    const combinationalIds = new Set(combinational.map((node) => node.id))
+    const hasConnectedInput = nodes.some(
+      (node) =>
+        isInputPin(node) &&
+        edges.some((edge) => edge.source === node.id && combinationalIds.has(edge.target)),
+    )
+    const hasConnectedOutput = nodes.some(
+      (node) =>
+        node.data.family === 'pin' &&
+        !isInputPin(node) &&
+        edges.some((edge) => edge.target === node.id && combinationalIds.has(edge.source)),
+    )
+    if (!hasConnectedInput || !hasConnectedOutput) return ''
     const nSig = combinational
       .map((n) => `${n.id}:${n.data.family}:${n.data.title}:${n.data.gateKind ?? ''}`)
       .join('|')
@@ -249,6 +264,7 @@ export const CircuitCanvas = forwardRef<CircuitCanvasHandle, Props>(function Cir
     if (!graphSignature) {
       setEvalResult(null)
       sequentialStateRef.current = {}
+      onError?.(null)
       return
     }
     if (!isTauriRuntime()) return
@@ -317,6 +333,14 @@ export const CircuitCanvas = forwardRef<CircuitCanvasHandle, Props>(function Cir
       onSubcircuitChange?.(currentSubcircuitId)
     }
   }, [initialPreset, currentSubcircuitId, onSubcircuitChange])
+
+  useEffect(() => {
+    if (initialPreset === 'cpu') {
+      setCanvasMode('interact')
+      setNodes((current) => current.map((n) => (n.selected ? { ...n, selected: false } : n)))
+      setEdges((current) => current.map((e) => (e.selected ? { ...e, selected: false } : e)))
+    }
+  }, [initialPreset, setNodes, setEdges])
 
   useEffect(() => {
     onGraphChange?.(nodes, edges, definitions)
@@ -622,6 +646,7 @@ export const CircuitCanvas = forwardRef<CircuitCanvasHandle, Props>(function Cir
   )
 
   function switchCanvasMode(mode: 'edit' | 'interact') {
+    if (initialPreset === 'cpu') return
     setCanvasMode(mode)
     if (mode === 'interact') {
       setNodes((current) => current.map((n) => (n.selected ? { ...n, selected: false } : n)))
@@ -643,8 +668,9 @@ export const CircuitCanvas = forwardRef<CircuitCanvasHandle, Props>(function Cir
                 type="button"
                 aria-pressed={isEditMode}
                 aria-label="Modo Edición"
-                title="Modo Edición"
+                title={initialPreset === 'cpu' ? 'Modo Edición no disponible en la computadora' : 'Modo Edición'}
                 className={isEditMode ? 'active' : ''}
+                disabled={initialPreset === 'cpu'}
                 onClick={() => switchCanvasMode('edit')}
               >
                 <svg viewBox="0 0 20 20" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -802,3 +828,5 @@ export const CircuitCanvas = forwardRef<CircuitCanvasHandle, Props>(function Cir
 // Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-16 01:30:00 -05:00
 // Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-16 01:39:00 -05:00
 // Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-16 01:44:00 -05:00
+// Responsable: Lesly Muñoz | Agente: Opencode | Modelo: opencode/big-pickle | Fecha: 2026-12-16 03:30:12 -05:00
+// Responsable: Lesly Muñoz | Agente: Opencode | Modelo: opencode/big-pickle | Fecha: 2026-12-16 04:00:29 -05:00

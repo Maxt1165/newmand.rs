@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { Edge, Node } from '@xyflow/react'
 import { CircuitCanvas, type CircuitCanvasHandle } from './components/CircuitCanvas'
 import { ComponentPalette } from './components/ComponentPalette'
@@ -68,10 +68,11 @@ export function App() {
   const [running, setRunning] = useState(false)
   const [busy, setBusy] = useState(false)
   const [clockFreqIndex, setClockFreqIndex] = useState(4)
-  const [workspaceView, setWorkspaceView] = useState<'canvas' | 'pc'>('canvas')
+  const [workspaceView, setWorkspaceView] = useState<'canvas' | 'pc'>('pc')
   const [activeCpuModule, setActiveCpuModule] = useState<CpuSubcircuitId | null>(null)
   const [theme, setTheme] = useState<'light' | 'dark'>('dark')
   const [rightTab, setRightTab] = useState<'registers' | 'memory' | 'ide'>('registers')
+  const [keyboardText, setKeyboardText] = useState('')
   const [rightPanelWidth, setRightPanelWidth] = useState(460)
   const [resizingPanel, setResizingPanel] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
@@ -462,6 +463,14 @@ export function App() {
   }
 
   const controlsDisabled = !bridge.coreConnected
+  const printerValue = useMemo(() => {
+    const code = simState.outr & 0xff
+    if (code === 0) return ''
+    const char = String.fromCharCode(code)
+    return /^[\x20-\x7e]$/.test(char)
+      ? char
+      : `${code.toString(16).toUpperCase().padStart(2, '0')}h`
+  }, [simState.outr])
 
   const paletteTopControls = (
     <>
@@ -586,6 +595,9 @@ export function App() {
         statusNote={fileStatus}
         userCircuits={graph.definitions}
         activeModuleId={activeCpuModule ?? 'pc-root'}
+        keyboardValue={keyboardText}
+        printerValue={printerValue}
+        onKeyboardChange={setKeyboardText}
         onSelectModule={(moduleId) => {
           if (moduleId === 'memory') {
             setRightTab('memory')
@@ -763,3 +775,4 @@ export function App() {
 // Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-15 23:57:00 -05:00
 // Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-16 01:25:00 -05:00
 // Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-16 01:45:00 -05:00
+// Responsable: Lesly Muñoz | Agente: Opencode | Modelo: opencode/big-pickle | Fecha: 2026-12-16 03:30:12 -05:00

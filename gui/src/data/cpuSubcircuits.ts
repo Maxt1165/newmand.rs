@@ -19,27 +19,29 @@ const STATIC_LABELS: Record<
   string
 > = {
   control: 'UNDCTRL',
-  bus: 'Bus16Bits',
-  'bus8-0l': 'Bus8Bits',
-  'bus8-0h': 'Bus8Bits',
-  'bus8-1l': 'Bus8Bits',
-  'bus8-1h': 'Bus8Bits',
-  alu: 'ALU16Bits',
+  bus: 'Bus16bits',
+  'bus8-0l': 'Bus8bits',
+  'bus8-0h': 'Bus8bits',
+  'bus8-1l': 'Bus8bits',
+  'bus8-1h': 'Bus8bits',
+  alu: 'ALU16bits',
   alu4: 'ALU4bits',
-  alu1: 'ALU1Bit',
+  alu1: 'ALU1bit',
   memory: 'RAM 4096 × 16',
-  ar: 'AR · RegLCI12Bits',
-  pc: 'PC · RegLCI12Bits',
-  dr: 'DR · RegLCI16Bits',
-  ac: 'AC · RegLCI16Bits',
-  ir: 'IR · RegLCI16Bits',
-  tr: 'TR · RegLCI16Bits',
-  stack: 'SP · Reg12Bits + Pila',
+  ar: 'AR · RegLCI12bits',
+  pc: 'PC · RegLCI12bits',
+  dr: 'DR · RegLCI16bits',
+  ac: 'AC · RegLCI16bits',
+  ir: 'IR · RegLCI16bits',
+  tr: 'TR · RegLCI16bits',
+  stack: 'SP · Reg12bits + Pila',
 }
 
 export function getSubcircuitLabel(id: CpuSubcircuitId): string {
-  if (id.startsWith('modreg-')) return 'Registro 4 bits'
+  if (id.startsWith('modreg-')) return 'Reg 4bits'
   return STATIC_LABELS[id as Exclude<CpuSubcircuitId, `modreg-${RegKey}-${0 | 1 | 2 | 3}`>]
 }
 
 // Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-16 01:30:00 -05:00
+// Responsable: Lesly Muñoz | Agente: Opencode | Modelo: opencode/big-pickle | Fecha: 2026-12-16 03:42:12 -05:00
+// Responsable: Lesly Muñoz | Agente: Opencode | Modelo: opencode/big-pickle | Fecha: 2026-12-16 03:56:04 -05:00

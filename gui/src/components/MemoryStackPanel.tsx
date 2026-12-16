@@ -215,9 +215,38 @@ export function MemoryStackPanel({ state, disabled = false, onLoadHex }: Props) 
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [modalMode, editingAddr, undoStack.length, handleUndoCell])
 
+  const normalizedQuery = useMemo(
+    () => query.trim().toUpperCase().replace(/^0X/, '').replace(/H$/, ''),
+    [query],
+  )
+
+  const highlightedAddr = useMemo(() => {
+    if (!/^[0-9A-F]{3}$/.test(normalizedQuery)) return null
+    return Number.parseInt(normalizedQuery, 16)
+  }, [normalizedQuery])
+
+  const rowQuery = /^[0-9A-F]{1,2}$/.test(normalizedQuery) ? normalizedQuery : null
+
+  useEffect(() => {
+    if (highlightedAddr === null) return
+    document
+      .querySelector(`[data-mem-addr="${hex(highlightedAddr, 3)}"]`)
+      ?.scrollIntoView({ block: 'center', inline: 'center' })
+  }, [highlightedAddr])
+
   const visibleRows = useMemo(() => {
-    const q = query.trim().toUpperCase()
+    const q = normalizedQuery
     if (!q) return ROWS_256
+    if (q.length === 1 && rowQuery) {
+      return ROWS_256.filter((row) => hex(row, 2).startsWith(q))
+    }
+    if (q.length === 2 && rowQuery) {
+      return ROWS_256.filter((row) => hex(row, 2) === q)
+    }
+    if (q.length === 3 && highlightedAddr !== null) {
+      const row = Math.floor(highlightedAddr / 16)
+      return ROWS_256.filter((candidate) => candidate === row)
+    }
     return ROWS_256.filter((row) => {
       if (hex(row, 2).includes(q)) return true
       for (let col = 0; col < 16; col++) {
@@ -229,7 +258,7 @@ export function MemoryStackPanel({ state, disabled = false, onLoadHex }: Props) 
       }
       return false
     })
-  }, [state.memoria, query])
+  }, [state.memoria, normalizedQuery, rowQuery, highlightedAddr])
 
   const manualPreview = useMemo(() => {
     if (!manualInput.trim()) return null
@@ -308,7 +337,7 @@ export function MemoryStackPanel({ state, disabled = false, onLoadHex }: Props) 
         </thead>
         <tbody>
           {visibleRows.map((row) => (
-            <tr key={row}>
+            <tr key={row} className={rowQuery && hex(row, 2).startsWith(rowQuery) ? 'query-row' : ''}>
               <th>{hex(row, 2)}</th>
               {COLS.map((_, col) => {
                 const addr = row * 16 + col
@@ -318,6 +347,7 @@ export function MemoryStackPanel({ state, disabled = false, onLoadHex }: Props) 
                 const isPc = addr === state.pc
                 const isSp = state.sp !== 0 && addr === state.sp
                 const isLimit = addr === state.stack_limit
+                const isQueryHit = highlightedAddr === addr
 
                 const borderColors: string[] = []
                 if (isAr) borderColors.push('var(--nm-mem-ar)')
@@ -334,13 +364,15 @@ export function MemoryStackPanel({ state, disabled = false, onLoadHex }: Props) 
                   isSp ? 'SP' : '',
                   isLimit ? 'Límite pila' : '',
                   isStack ? 'Zona pila' : '',
+                  isQueryHit ? 'Coincidencia de búsqueda' : '',
                   !disabled && onLoadHex ? 'Doble clic para editar' : '',
                 ].filter(Boolean)
 
                 return (
                   <td
                     key={col}
-                    className={`mem-grid-cell ${isStack ? 'stack-zone' : ''} ${markerBg ? 'has-marker' : ''}`}
+                    data-mem-addr={hex(addr, 3)}
+                    className={`mem-grid-cell ${isStack ? 'stack-zone' : ''} ${markerBg ? 'has-marker' : ''} ${isQueryHit ? 'query-hit' : ''}`}
                     style={markerBg ? { background: markerBg } : undefined}
                     title={tags.join(' · ')}
                     onDoubleClick={() => startInlineEdit(addr)}
@@ -399,8 +431,9 @@ export function MemoryStackPanel({ state, disabled = false, onLoadHex }: Props) 
           <input
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="Filtrar hex"
-            aria-label="Filtrar dirección o valor"
+            placeholder="Filtrar hex (1-3 dígitos)"
+            aria-label="Filtrar dirección hexadecimal"
+            title="1-2 dígitos: filtra filas. 3 dígitos: va a la dirección exacta."
           />
           <button
             type="button"
@@ -587,3 +620,4 @@ export function MemoryStackPanel({ state, disabled = false, onLoadHex }: Props) 
 // Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-15 01:42:00 -05:00
 // Responsable: Max | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-15 14:00:00 -05:00
 // Responsable: Max | Agente: Antigravity | Modelo: Gemini 4 Neon (High) | Fecha: 2026-12-15 14:18:00 -05:00
+// Responsable: Lesly Muñoz | Agente: Opencode | Modelo: opencode/big-pickle | Fecha: 2026-12-16 03:30:12 -05:00

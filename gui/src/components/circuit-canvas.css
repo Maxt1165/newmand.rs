@@ -63,7 +63,7 @@
 
 /* Panel izquierdo de componentes desprendido del lienzo */
 .component-palette {
-  width: 188px;
+  width: 151.87392px;
   height: 100%;
   flex-shrink: 0;
   display: flex;
@@ -73,6 +73,10 @@
   background: var(--nm-surface);
   overflow: visible;
   z-index: 20;
+}
+
+.component-palette.palette-cpu {
+  width: 151.87392px;
 }
 
 .palette-top-bar {
@@ -110,8 +114,11 @@
 
 .palette-mode-actions {
   display: grid;
-  grid-template-columns: 1fr;
+  grid-template-columns: repeat(2, 32px);
   gap: 4px;
+  width: max-content;
+  margin: 0 auto;
+  justify-self: center;
 }
 
 .palette-head button {
@@ -128,6 +135,20 @@
 .palette-head button:hover {
   border-color: var(--nm-accent);
   color: var(--nm-accent);
+}
+
+.palette-mode-actions button {
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.palette-mode-actions svg {
+  display: block;
+  margin: auto;
 }
 
 .palette-status-note {
@@ -191,6 +212,11 @@
   background: var(--nm-accent);
   color: var(--nm-accent-text);
   font-weight: 700;
+}
+
+.canvas-mode-bar button:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
 }
 
 .canvas-sim-actions {
@@ -341,6 +367,14 @@
   gap: 6px;
 }
 
+.palette-group-title {
+  padding: 2px 2px 8px;
+  border-bottom: 1px solid var(--nm-border);
+  color: var(--nm-text);
+  font: 700 15px var(--nm-font-sans);
+  letter-spacing: 0.02em;
+}
+
 .palette-group-toggle {
   width: 100%;
   display: flex;
@@ -374,6 +408,12 @@
   display: flex;
   flex-direction: column;
   gap: 6px;
+}
+
+.palette-hierarchy .palette-hierarchy {
+  margin-left: 4px;
+  padding-left: 4px;
+  border-left: 1px solid var(--nm-border);
 }
 
 .palette-subgroup {
@@ -432,20 +472,25 @@
   cursor: pointer;
 }
 
-.palette-btn:not(.palette-icon-btn) {
+.palette-btn:not(.palette-btn-icon) {
   min-height: 38px;
   padding: 8px 10px;
   display: flex;
   align-items: center;
 }
 
-.palette-btn.palette-icon-btn {
+.palette-btn.palette-btn-icon {
   height: 38px;
   min-height: 38px;
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 4px;
+}
+
+.palette-btn-clock {
+  justify-content: center;
+  text-align: center;
 }
 
 .palette-ansi-svg {
@@ -466,8 +511,46 @@
   font-weight: 700;
 }
 
-.palette-btn.palette-icon-btn:hover .palette-ansi-svg {
+.palette-btn.palette-btn-icon:hover .palette-ansi-svg {
   color: var(--nm-accent);
+}
+
+.palette-io-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.palette-io-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.palette-io-label {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--nm-text);
+}
+
+.palette-io-input,
+.palette-io-output {
+  width: 100%;
+  min-height: 30px;
+  box-sizing: border-box;
+  padding: 5px 7px;
+  border: 1px solid var(--nm-border);
+  border-radius: 6px;
+  background: var(--nm-surface-2);
+  color: var(--nm-text);
+  font: 500 12px var(--nm-font-mono);
+}
+
+.palette-io-output {
+  display: flex;
+  align-items: center;
+  white-space: pre-wrap;
+  word-break: break-word;
 }
 
 /* Nodos del lienzo (título >= contenido) */
@@ -1207,3 +1290,9 @@
 /* Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-15 23:40:00 -05:00 */
 /* Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-16 01:25:00 -05:00 */
 /* Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-16 01:45:00 -05:00 */
+/* Responsable: Lesly Muñoz | Agente: Opencode | Modelo: opencode/big-pickle | Fecha: 2026-12-16 03:30:12 -05:00 */
+/* Responsable: Lesly Muñoz | Agente: Opencode | Modelo: opencode/big-pickle | Fecha: 2026-12-16 03:42:12 -05:00 */
+/* Responsable: Lesly Muñoz | Agente: Opencode | Modelo: opencode/big-pickle | Fecha: 2026-12-16 03:50:49 -05:00 */
+/* Responsable: Lesly Muñoz | Agente: Opencode | Modelo: opencode/big-pickle | Fecha: 2026-12-16 03:56:04 -05:00 */
+/* Responsable: Lesly Muñoz | Agente: Opencode | Modelo: opencode/big-pickle | Fecha: 2026-12-16 04:00:29 -05:00 */
+/* Responsable: Lesly Muñoz | Agente: Opencode | Modelo: opencode/big-pickle | Fecha: 2026-12-16 04:07:04 -05:00 */
