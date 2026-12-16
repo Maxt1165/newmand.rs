@@ -52,8 +52,8 @@
 #show heading.where(level: 2): it => block(
   width: 100%,
   sticky: true,
-  above: 1.1em,
-  below: 0.5em,
+  above: 1.5em,
+  below: 0.8em,
 )[
   #set align(left)
   #set par(first-line-indent: 0pt, justify: false)
@@ -64,8 +64,8 @@
 #show heading.where(level: 3): it => block(
   width: 100%,
   sticky: true,
-  above: 0.9em,
-  below: 0.4em,
+  above: 1.2em,
+  below: 0.95em,
 )[
   #set align(left)
   #set par(first-line-indent: 0pt, justify: false)
@@ -309,11 +309,127 @@ Ante estas limitaciones, la incorporación de un módulo de pila por hardware en
 
 == Ensamblador e intérprete hexadecimal
 
+El módulo `crates/asm` se implementa como una biblioteca en Rust puro, sin dependencias de Tauri ni de la interfaz gráfica, encargada de transformar código fuente simbólico o hexadecimal en palabras binarias de 16 bits listas para cargarse en `crates/core`. Su organización interna separa responsabilidades en módulos acotados: `types.rs` define los contratos de entrada, salida y escritura en memoria; `error.rs` agrupa los diagnósticos tipados; `isa.rs` concentra la tabla de códigos de operación y directivas; `lexer.rs` realiza la separación léxica por línea; `assembler.rs` ejecuta el ensamblado en dos pasadas; `hex.rs` interpreta entradas hexadecimales directas; y `cbmm_import.rs` limpia archivos provenientes del entorno clásico CBMM. Todos estos componentes se exponen mediante un punto de entrada unificado llamado `compilar` en `lib.rs`.
+
+Para mantener consistencia entre ambos modos de entrada y con las capas superiores del sistema, primero se definen las estructuras `ConfigEnsamblador` y `ProgramaCompilado`, mostradas de forma simplificada en la @fig-contratos-asm. La configuración indica el modo estricto seleccionado (`Asm` o `Hex`), la frontera inferior configurable de la pila (`stack_limit`, con valor por defecto `F00h`) y el estándar de capitalización que el IDE solicita al ensamblar (`Mayusculas` o `Minusculas`). Por su parte, la salida concentra la dirección inicial del contador de programa (`pc_inicial`), los pares `(direccion, palabra)` que deben escribirse en memoria, la tabla de símbolos, el mapa entre direcciones y líneas fuente, las estadísticas de instrucciones por categoría (`IRM`, `IRR`, `IES` e `IRS`), las advertencias detectadas y el código ya normalizado.
+
+#figura-codigo(caption: [Contratos de configuración y salida definidos en crates/asm/src/types.rs])[
+```rust
+pub struct ConfigEnsamblador {
+    pub modo: ModoEntrada,        // Asm o Hex
+    pub stack_limit: u16,         // Por defecto 0x0F00
+    pub estandar_caso: EstandarCaso,
+}
+
+pub struct ProgramaCompilado {
+    pub pc_inicial: u16,
+    pub memoria: Vec<(u16, u16)>,
+    pub tabla_simbolos: BTreeMap<String, u16>,
+    pub mapa_lineas: BTreeMap<u16, usize>,
+    pub advertencias: Vec<AdvertenciaAsm>,
+    pub estadisticas: EstadisticasAsm,
+    pub codigo_normalizado: Option<String>,
+}
+```
+]<fig-contratos-asm>
+
+Cabe precisar que, durante la compilación y la carga hacia `crates/core`, todas las palabras generadas se registran y sobrescriben de manera uniforme en memoria, incluidas aquellas cuyo valor es cero, como `DEC 0` o `HEX 0`. Esta decisión evita introducir excepciones especiales al procesar directivas de reserva de variables y garantiza que cualquier celda declarada quede ocupada para el control de colisiones y para la carga directa sobre el arreglo de 4096 palabras de la CPU.
+
 === Análisis en dos pasadas y traducción
-// Indicaciones: Implementación en `crates/asm` del contador de localización (`LC`), tabla de símbolos, directivas (`ORG`, `INI`, `DEC`, `HEX`, `END`), modos `ASM` y `HEX`, importación de archivos CBMM (RTF) y traducción de `PSH`/`POP`/`RET`/`BSS`.
+
+La asignación de direcciones en memoria se centraliza en la estructura `EscritorMemoria`, compartida tanto por el ensamblador simbólico como por el intérprete hexadecimal. Este componente mantiene un contador de localización (`LC`) de 12 bits inicializado en `000h` y el valor de `pc_inicial`, también en `000h`. Cada vez que se emite una palabra de 16 bits, `EscritorMemoria` registra el par `(LC, valor)`, asocia la dirección con su número de línea fuente y avanza `LC` de forma modular dentro del rango `000h` a `FFFh`. Reutilizar esta lógica común evita duplicar las reglas de avance, colisión y límites entre `assembler.rs` y `hex.rs`.
+
+La función `compilar` impone una separación estricta según el valor de `config.modo`, de modo que ambos lenguajes nunca se mezclan en una misma compilación. Cuando el entorno se configura en modo `HEX`, el módulo `hex.rs` acepta únicamente palabras hexadecimales puras de hasta cuatro dígitos (avanzando `LC` secuencialmente desde `000h`), asignaciones explícitas con el formato `DIR: VAL` que desplazan `LC` a la dirección indicada, líneas vacías y comentarios iniciados con `/`. Cualquier mnemónico, etiqueta o directiva simbólica introducida en este modo se rechaza de inmediato. De manera recíproca, en modo `ASM` el analizador acepta únicamente instrucciones del repertorio, directivas válidas, etiquetas y comentarios, rechazando palabras hexadecimales sueltas sin la directiva `HEX`.
+
+Cuando se compila en modo `ASM`, el texto fuente atraviesa primero la fase léxica en `lexer.rs`. Cada línea se divide en su segmento de código y su comentario opcional a partir del primer carácter `/`, conservando el comentario intacto para la posterior normalización visual. Sobre la parte de código se reconoce una etiqueta opcional terminada en coma (por ejemplo, `ini,` o `v00,`), seguida de la operación o directiva, un operando opcional y el modificador de direccionamiento indirecto `I` (insensible a mayúsculas y minúsculas).
+
+Una vez tokenizadas las líneas, `assembler.rs` ejecuta dos pasadas sucesivas para resolver referencias hacia adelante, como saltos hacia etiquetas declaradas más abajo en el archivo. En la primera pasada se recorre el código manteniendo `LC` en `000h`, se valida la sintaxis de cada línea y se construye la tabla de símbolos. Para facilitar la escritura sin restricciones de formato, la búsqueda de etiquetas se realiza de forma insensible a mayúsculas y minúsculas mediante un mapa interno en mayúsculas, mientras que la tabla de símbolos devuelta al IDE conserva la capitalización exacta con la que se declaró cada etiqueta. En esta misma pasada se evalúa el efecto de las directivas resumidas en la @tab-directivas-asm.
+
+#figure(
+  table(
+    columns: (0.7fr, 1.1fr, 0.7fr, 1.6fr),
+    [Directiva], [Operando], [Avance de LC], [Comportamiento],
+    [`ORG`], [Dirección hex de 12 bits], [Reemplaza `LC`], [Fija `LC` en la dirección indicada sin modificar `pc_inicial`. Puede aparecer varias veces.],
+    [`INI` / `ini,`], [Opcional (dirección o etiqueta)], [0], [Establece `pc_inicial`. Si se omite en todo el programa, `pc_inicial` permanece en `000h`.],
+    [`DEC`], [Entero decimal con signo], [+1], [Codifica el valor en complemento a 2 de 16 bits (`-32768` a `32767`).],
+    [`HEX`], [Valor hex de 16 bits], [+1], [Almacena la constante hexadecimal directamente en `LC`, incluido el valor `0`.],
+    [`END`], [Ninguno], [0], [Directiva opcional que marca el cierre del ensamblado; el contenido posterior se ignora con advertencia.],
+  ),
+  caption: [Directivas soportadas por el ensamblador simbólico en crates/asm],
+)<tab-directivas-asm>
+
+En este punto cabe aclarar una regla de diseño relevante sobre el punto de entrada del programa. A diferencia de convenciones donde el primer `ORG` desplaza la dirección de arranque, en NewMand.rs el valor de `pc_inicial` parte siempre en `000h` y solo se modifica mediante `INI`, ya sea declarado como directiva o como la etiqueta `ini,` utilizada habitualmente en los programas de referencia de CBMM. De este modo, un programa puede emplear varios bloques `ORG` para distribuir vectores de interrupción, código y datos, y fijar explícitamente el inicio de ejecución en el punto deseado, conservando además la validez de `ini` como destino de saltos.
+
+Durante el cálculo de direcciones de la primera pasada, todas las instrucciones de referencia a memoria (`IRM`), referencia a registro (`IRR`), entrada y salida (`IES`) y las operaciones de pila de una palabra (`PSH`, `POP` y `RET`) incrementan `LC` en una unidad. En cambio, la instrucción `BSS Dir` incrementa `LC` en dos unidades, dado que su codificación ocupa dos palabras consecutivas en memoria principal.
+
+En la segunda pasada se traduce cada instrucción a binario apoyándose en `isa.rs` y se escriben las palabras a través de `EscritorMemoria`. Como se observa en la @fig-codificacion-isa, las instrucciones `IRM` se empaquetan combinando el bit de direccionamiento indirecto en la posición 15, el código de operación de tres bits en las posiciones 14 a 12 y la dirección de 12 bits en los bits inferiores. Las instrucciones `IRR`, `IES` y las operaciones `PSH` (`F008h`), `POP` (`F004h`) y `RET` (`F002h`) emiten directamente su palabra fija de 16 bits, mientras que `BSS Dir` emite primero la palabra `F001h` en `LC` y acto seguido la dirección de 12 bits en la celda contigua. Simultáneamente, en esta pasada se acumulan las estadísticas por categoría (`IRM`, `IRR`, `IES` e `IRS`) y se construye `codigo_normalizado`, convirtiendo instrucciones, directivas y dígitos hexadecimales al estándar de mayúsculas o minúsculas elegido en el IDE sin alterar etiquetas ni comentarios.
+
+#figura-codigo(caption: [Codificación de instrucciones IRM y extensión de pila en crates/asm/src/isa.rs])[
+```rust
+pub const OPCODE_BSS: u16 = 0xF001;
+
+impl OperacionIrm {
+    pub const fn codificar(self, direccion: u16, indirecto: bool) -> u16 {
+        let bit_i = if indirecto { 0x8000 } else { 0x0000 };
+        bit_i | ((self as u16) << 12) | (direccion & MASCARA_DIRECCION)
+    }
+}
+
+pub const fn codificar_bss(direccion: u16) -> [u16; 2] {
+    [OPCODE_BSS, direccion & MASCARA_DIRECCION]
+}
+```
+]<fig-codificacion-isa>
+
+Para ilustrar la traducción completa, considérese un fragmento iniciado con `ORG 100` donde la línea `ini, LDA val` se ubica en `100h`, seguida de `PSH` en `101h`, `BSS sub` en `102h` y `103h`, `POP` en `104h`, `HLT` en `105h`, la subrutina `sub, INC` y `RET` en `106h` y `107h`, y el dato `val, DEC 42` en `108h`. Al finalizar la primera pasada, la tabla de símbolos registra `ini` en `100h`, `sub` en `106h` y `val` en `108h`, fijando `pc_inicial` en `100h` por la presencia de `ini,`. En la segunda pasada se generan respectivamente `2108h` (`LDA val`), `F008h` (`PSH`), el par consecutivo `F001h` y `0106h` (`BSS sub`), `F004h` (`POP`), `7001h` (`HLT`), `7020h` (`INC`), `F002h` (`RET`) y `002Ah` (`DEC 42`).
+
+Por último, para garantizar compatibilidad con el repositorio de ejercicios de la asignatura elaborados en el simulador CBMM (`CNMM.exe`, versión 1.0, 2021), desarrollado en Visual Basic .NET por el docente del curso para la enseñanza de la Computadora Básica de Morris Mano, se incorporó el módulo `cbmm_import.rs`. Dichos archivos `.asm` se guardan desde un control de texto enriquecido en formato RTF, encabezados por `{\rtf1...}`, tablas de fuentes, metadatos del generador, comandos de formato como `\pard` o `\fs17`, marcas `\tab` y `\par` para tabulaciones y saltos de línea, y escapes hexadecimales en codificación Windows-1252 como `\'f3` para vocales acentuadas. La función `importar_rtf_cbmm` inspecciona si el texto inicia con la cabecera RTF; en caso negativo conserva el archivo tal como fue leído normalizando únicamente los saltos de línea, mientras que en caso afirmativo omite los grupos de cabecera y directivas visuales, sustituye `\tab` por tabulación real y `\par` por salto de línea, y decodifica cada secuencia `\'xx` a UTF-8. De este modo, el botón de apertura de archivos `.asm` en el IDE procesa indistintamente programas provenientes de CBMM y archivos en texto plano exportados desde NewMand.rs.
 
 === Diagnósticos de compilación
-// Indicaciones: Separación entre errores bloqueantes (`ErrorAsm`) y advertencias no bloqueantes (`AdvertenciaAsm`: colisión de memoria, invasión de zona de pila, desbordamiento circular de `LC`).
+
+El manejo de diagnósticos en `crates/asm` se rige por una separación estricta entre los fallos que impiden traducir una línea a código máquina y las situaciones relacionadas con la distribución en memoria. Bajo esta filosofía, el usuario conserva control total sobre las direcciones donde decide ubicar instrucciones y datos, de modo que la compilación se detiene únicamente cuando resulta imposible generar una palabra binaria válida; cualquier condición de riesgo sobre el mapa de memoria o sobre la estructura del archivo se permite y se informa como advertencia no bloqueante.
+
+Ambas categorías se modelan en `error.rs` mediante los enumerados `ErrorAsm` y `AdvertenciaAsm`, expuestos de forma simplificada en la @fig-diagnosticos-asm. Todos sus casos implementan `serde::Serialize` con una etiqueta discriminante `tipo` en formato `snake_case` y adjuntan el número de línea fuente en base uno, mientras que `ErrorAsm` deriva además `thiserror::Error` para proporcionar mensajes descriptivos en español sin perder su estructura tipada al atravesar el puente IPC de Tauri.
+
+#figura-codigo(caption: [Catálogo tipado de errores bloqueantes y advertencias en crates/asm/src/error.rs])[
+```rust
+pub enum ErrorAsm {
+    EtiquetaNoDeclarada { linea: usize, etiqueta: String },
+    EtiquetaDuplicada { linea: usize, etiqueta: String, linea_previa: usize },
+    InstruccionNoReconocida { linea: usize, token: String },
+    InstruccionRequiereValor { linea: usize, instruccion: String },
+}
+
+pub enum AdvertenciaAsm {
+    ColisionMemoria { linea: usize, direccion: u16, linea_previa: usize },
+    InvasionZonaPila { linea: usize, direccion: u16, stack_limit: u16 },
+    DesbordamientoMemoria { linea: usize, direccion: u16 },
+    ContenidoDespuesDeEnd { linea: usize },
+}
+```
+]<fig-diagnosticos-asm>
+
+En el grupo de errores bloqueantes, `EtiquetaNoDeclarada` se produce durante la segunda pasada cuando un operando simbólico en una instrucción `IRM`, en `BSS` o en `INI` hace referencia a un identificador ausente en la tabla de símbolos. `EtiquetaDuplicada` se detecta en la primera pasada al declarar por segunda vez una misma etiqueta (sin distinguir mayúsculas de minúsculas), adjuntando también la línea de la declaración original (`linea_previa`). `InstruccionNoReconocida` cubre cualquier mnemónico, directiva o token ajeno al modo activo, lo que incluye el ingreso de instrucciones simbólicas cuando el entorno opera en modo `HEX` o de operandos sobrantes en instrucciones sin argumento como `HLT` o `RET`. Finalmente, `InstruccionRequiereValor` se devuelve cuando una instrucción `IRM`, `BSS`, una directiva `ORG`, `DEC` o `HEX`, o una asignación hexadecimal `DIR:` carece de un operando numérico o simbólico válido.
+
+En el grupo de advertencias no bloqueantes, tres condiciones se evalúan de manera centralizada dentro de `EscritorMemoria` cada vez que se registra una palabra, por lo que operan de forma idéntica tanto en modo `ASM` como en modo `HEX`. `ColisionMemoria` se emite cuando el valor actual de `LC` coincide con una dirección ya escrita por un bloque `ORG` o una línea anterior; la nueva palabra sobrescribe la celda respetando la última escritura y se adjunta la línea desplazada (`linea_previa`). `InvasionZonaPila` se registra cuando la dirección de escritura es mayor o igual al límite configurable `stack_limit` de la CPU (por defecto `F00h`), advirtiendo que el programa ocupa la región reservada para la pila. `DesbordamientoMemoria` corresponde al envolvimiento circular de `LC` al superar `FFFh` y continuar en `000h`; vale señalar que `EscritorMemoria` marca un estado pendiente al escribir en `FFFh` y dispara la advertencia únicamente si existe una escritura posterior sobre `000h`, evitando falsos avisos cuando un programa finaliza exactamente en la última celda de la memoria. Por último, `ContenidoDespuesDeEnd` se genera en `assembler.rs` cuando aparecen instrucciones o directivas luego de `END`, las cuales se ignoran sin interrumpir el ensamblado. El resumen de ambos conjuntos figura en la @tab-diagnosticos-asm.
+
+#figure(
+  table(
+    columns: (1.3fr, 0.75fr, 1.15fr, 1.0fr),
+    [Variante], [Categoría], [Metadatos], [Efecto en la carga],
+    [`EtiquetaNoDeclarada`], [Error], [`linea`, `etiqueta`], [Bloquea la carga],
+    [`EtiquetaDuplicada`], [Error], [`linea`, `etiqueta`, `linea_previa`], [Bloquea la carga],
+    [`InstruccionNoReconocida`], [Error], [`linea`, `token`], [Bloquea la carga],
+    [`InstruccionRequiereValor`], [Error], [`linea`, `instruccion`], [Bloquea la carga],
+    [`ColisionMemoria`], [Advertencia], [`linea`, `direccion`, `linea_previa`], [Sobrescribe y advierte],
+    [`InvasionZonaPila`], [Advertencia], [`linea`, `direccion`, `stack_limit`], [Escribe y advierte],
+    [`DesbordamientoMemoria`], [Advertencia], [`linea`, `direccion`], [Continúa en `000h` y advierte],
+    [`ContenidoDespuesDeEnd`], [Advertencia], [`linea`], [Ignora el resto y advierte],
+  ),
+  caption: [Clasificación de errores bloqueantes y advertencias en crates/asm],
+)<tab-diagnosticos-asm>
+
+Para que la retroalimentación en el IDE sea inmediata durante la edición, el puente de Tauri expone estos diagnósticos mediante dos comandos diferenciados sobre la misma función `compilar`. Cuando el usuario pulsa el botón de ensamblado, el comando `assemble_program` compila, normaliza el texto al estándar elegido y carga la memoria resultante en la CPU si no existen variantes de `ErrorAsm`. De manera paralela, tras una pausa de `500 ms` sin pulsaciones en el editor, la interfaz invoca `check_program` utilizando el `stack_limit` vigente del procesador sin modificar su estado interno ni alterar el texto que se está escribiendo; con ello se actualizan en tiempo real el aviso de error, la lista de advertencias, la tabla lateral de símbolos y el conteo de instrucciones antes de ejecutar la carga definitiva.
 
 == Puente IPC e interfaz gráfica
 
@@ -362,3 +478,5 @@ Recomendaciones y trabajo futuro
 
 // Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Hydrogen (Medium) | Fecha: 2026-12-15 17:13:00 -05:00
 // Responsable: Max | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-15 19:03:00 -05:00
+// Responsable: Max | Agente: Antigravity | Modelo: Gemini 4 Neon (Low) | Fecha: 2026-12-15 19:54:36 -05:00
+// Responsable: Max | Agente: Antigravity | Modelo: Gemini 4 Neon (High) | Fecha: 2026-12-15 19:40:00 -05:00
