@@ -128,3 +128,142 @@ Registro de los ajustes visuales solicitados sobre la interfaz gráfica (`gui/`)
 - **Estado:** Aplicado — pendiente de validación visual por la usuaria (`gui/src/components/ComponentPalette.tsx`, `gui/src/components/ModuleNode.tsx`, `gui/src/components/CircuitCanvas.tsx`, `gui/src/components/circuit-canvas.css`, `gui/src/App.tsx`, `gui/src/data/cpuSubcircuits.ts`). Compilación y tipado verificados mediante `pnpm --dir gui build` (`tsc -b && vite build`, salida exitosa).
 
 <!-- Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-15 20:17:16 -05:00 -->
+
+# Revisión 3
+
+### L. Vista inicial de la aplicación (`App.tsx`)
+- **Tema inicial:** se conserva el tema oscuro como estado inicial de la interfaz.
+- **Vista inicial:** se sustituye el lienzo en blanco por la vista **Computadora** como estado inicial de `workspaceView`.
+- **Estado:** Aplicado (`gui/src/App.tsx`). Compilación y tipado verificados mediante `pnpm --dir gui build` (`tsc -b && vite build`, salida exitosa).
+
+### M. Filtro hexadecimal de memoria (`MemoryStackPanel`, `panels.css`)
+- **Filtrado por dígitos:** un dígito filtra las filas que inician con ese valor; dos dígitos señalan la fila exacta; tres dígitos localizan la dirección de 12 bits correspondiente, resaltan la celda y desplazan la vista hacia ella.
+- **Compatibilidad:** los prefijos `0x` y el sufijo `h` se normalizan antes de filtrar; para entradas de cuatro o más caracteres se mantiene la búsqueda por dirección o valor.
+- **Estado:** Aplicado (`gui/src/components/MemoryStackPanel.tsx`, `gui/src/components/panels.css`). Compilación y tipado verificados mediante `pnpm --dir gui build` (`tsc -b && vite build`, salida exitosa).
+
+### N. Modo de interacción permanente en la computadora (`CircuitCanvas`)
+- **Bloqueo de edición:** la vista **Computadora** inicia y permanece en **Modo Interacción**; el icono de **Modo Edición** permanece deshabilitado, el icono de **Modo Interacción** se muestra activo y cualquier intento de cambio de modo queda bloqueado.
+- **Estado:** Aplicado (`gui/src/components/CircuitCanvas.tsx`). Compilación y tipado verificados mediante `pnpm --dir gui build` (`tsc -b && vite build`, salida exitosa).
+
+### O. Panel izquierdo de E/S de la computadora (`ComponentPalette`, `App`, `circuit-canvas.css`)
+- **Contenido:** se retira el título **Componentes** y las secciones **Compuertas** y **E/S** de la vista **Computadora**. En su lugar se presenta, en orden, la etiqueta **Teclado**, un campo de texto, la etiqueta **Impresora-** y una etiqueta de texto con el contenido de `OUTR`.
+- **Ancho:** el panel izquierdo de la vista **Computadora** se reduce de `188px` a `calc(188px * 0.8)`, equivalente a una reducción del 20 %.
+- **Alcance:** el campo de teclado conserva el texto introducido durante la sesión; la impresora refleja el valor `OUTR` del estado de simulación y no modifica el código assembler.
+- **Estado:** Aplicado (`gui/src/components/ComponentPalette.tsx`, `gui/src/App.tsx`, `gui/src/components/circuit-canvas.css`). Compilación y tipado verificados mediante `pnpm --dir gui build` (`tsc -b && vite build`, salida exitosa). Pendiente de validación visual por la usuaria.
+
+<!-- Responsable: Lesly Muñoz | Agente: Opencode | Modelo: opencode/big-pickle | Fecha: 2026-12-16 03:30:12 -05:00 -->
+
+# Revisión 4
+
+### P. Etiqueta de impresora (`ComponentPalette`)
+- **Corrección:** la etiqueta izquierda de la vista **Computadora** ahora dice **Impresora** y no **Impresora-**.
+- **Estado:** Aplicado (`gui/src/components/ComponentPalette.tsx`). Sin compilación: la usuaria indicó esperar al siguiente grupo de instrucciones.
+
+### Q. Encabezado de la computadora (`ComponentPalette`, `circuit-canvas.css`)
+- **Jerarquía:** **Computadora** ahora aparece como título fijo; se elimina su botón plegable.
+- **Elementos contraíbles:** se conservan los subgrupos con botón y punto indicador; las entradas simples permanecen como botones de selección.
+- **Estado:** Aplicado (`gui/src/components/ComponentPalette.tsx`, `gui/src/components/circuit-canvas.css`). Sin compilación: la usuaria indicó esperar al siguiente grupo de instrucciones.
+
+### R. Nombre del registro (`ComponentPalette`, `cpuSubcircuits`)
+- **Etiqueta:** se sustituye **Registro 4 bits** por **Reg 4bits** en el panel izquierdo y en el nombre del subcircuito.
+- **Estado:** Aplicado (`gui/src/components/ComponentPalette.tsx`, `gui/src/data/cpuSubcircuits.ts`). Sin compilación: la usuaria indicó esperar al siguiente grupo de instrucciones.
+
+### S. Ancho del panel izquierdo (`circuit-canvas.css`)
+- **Reducción:** el ancho de la paleta en vista **Computadora** pasa de `150.4px` a `135.36px`, equivalente a un 10 % adicional respecto al ajuste anterior.
+- **Estado:** Aplicado (`gui/src/components/circuit-canvas.css`). Sin compilación: la usuaria indicó esperar al siguiente grupo de instrucciones.
+
+<!-- Responsable: Lesly Muñoz | Agente: Opencode | Modelo: opencode/big-pickle | Fecha: 2026-12-16 03:42:12 -05:00 -->
+
+# Revisión 5
+
+### T. Ancho del lienzo libre (`circuit-canvas.css`)
+- **Igualdad:** la paleta de **Lienzo libre** usa el mismo ancho de la vista **Computadora** (`135.36px`).
+- **Estado:** Aplicado (`gui/src/components/circuit-canvas.css`). Compilación y tipado verificados mediante `pnpm --dir gui build` (`tsc -b && vite build`, salida exitosa).
+
+### U. Combinacionales (`ComponentPalette`)
+- **Siglas:** `Sum`, `Res`, `Cod` y `Dec` sustituyen a **Sumador**, **restador**, **codificador** y **decodificador** respectivamente.
+- **Agrupación:** **Sumadores**; **Codificadores y decodificadores**; **MUX y DEMUX**.
+- **Orden:** MUX aparece antes que DEMUX y los elementos de menor tamaño se listan primero dentro de cada agrupación.
+- **Estado:** Aplicado (`gui/src/components/ComponentPalette.tsx`). Compilación y tipado verificados mediante `pnpm --dir gui build` (`tsc -b && vite build`, salida exitosa).
+
+### V. Secuenciales (`ComponentPalette`)
+- **Flip-Flops:** agrupación con elementos denominados `FF-` más el tipo correspondiente.
+- **Registros:** agrupación titulada **Registros** con elementos denominados `Reg` más el texto restante.
+- **Contador:** tercera agrupación de la sección **Secuenciales**.
+- **Estado:** Aplicado (`gui/src/components/ComponentPalette.tsx`). Compilación y tipado verificados mediante `pnpm --dir gui build` (`tsc -b && vite build`, salida exitosa).
+
+### W. Módulos replicados desde PC (`ComponentPalette`)
+- **Fuente:** los módulos de **Lienzo libre** se derivan de los mismos datos de navegación de la computadora (`General`, `UNDCTRL`, `RAM`, `ALU`, `Bus`, `Registros`).
+- **Disponibilidad:** se encontró información para los elementos publicados, por lo que no se dejaron entradas pendientes.
+- **Estado:** Aplicado (`gui/src/components/ComponentPalette.tsx`). Compilación y tipado verificados mediante `pnpm --dir gui build` (`tsc -b && vite build`, salida exitosa).
+
+### X. Acciones de la paleta (`ComponentPalette`, `circuit-canvas.css`)
+- **Iconos:** **Crear caja negra** se representa con un botón `+` en cuadrado y **Limpiar lienzo** con un tacho.
+- **Tooltip:** al pasar el cursor sobre cada icono se muestra el nombre descriptivo anterior mediante `title`/`aria-label`.
+- **Estado:** Aplicado (`gui/src/components/ComponentPalette.tsx`, `gui/src/components/circuit-canvas.css`). Compilación y tipado verificados mediante `pnpm --dir gui build` (`tsc -b && vite build`, salida exitosa).
+
+<!-- Responsable: Lesly Muñoz | Agente: Opencode | Modelo: opencode/big-pickle | Fecha: 2026-12-16 03:50:49 -05:00 -->
+
+# Revisión 6
+
+### Y. Uniformidad de `bit`/`bits` (`ComponentPalette`, `cpuSubcircuits`)
+- **Normalización:** las etiquetas visibles usan `bit` y `bits` en minúsculas; se eliminan `Bit` y `Bits` de nombres y ayudas de módulos.
+- **Estado:** Aplicado (`gui/src/components/ComponentPalette.tsx`, `gui/src/data/cpuSubcircuits.ts`). Compilación y tipado verificados mediante `pnpm --dir gui build` (`tsc -b && vite build`, salida exitosa).
+
+### Z. Ancho de la paleta (`circuit-canvas.css`)
+- **Aumento:** el ancho pasa de `135.36px` a `138.0672px`, un 2 % adicional para evitar el desbordamiento de **Combinacionales**.
+- **Estado:** Aplicado (`gui/src/components/circuit-canvas.css`). Compilación y tipado verificados mediante `pnpm --dir gui build` (`tsc -b && vite build`, salida exitosa).
+
+### AA. Centrado de iconos (`ComponentPalette`, `circuit-canvas.css`)
+- **Compuertas:** se corrige el selector `.palette-btn-icon` para centrar las imágenes ANSI dentro del botón.
+- **Acciones:** los iconos `+` y tacho quedan centrados dentro de sus botones.
+- **Estado:** Aplicado (`gui/src/components/ComponentPalette.tsx`, `gui/src/components/circuit-canvas.css`). Compilación y tipado verificados mediante `pnpm --dir gui build` (`tsc -b && vite build`, salida exitosa).
+
+### AB. Orden del encabezado y reloj (`ComponentPalette`, `ModuleNode`)
+- **Orden:** los símbolos de crear caja negra y limpiar lienzo aparecen antes del texto **Componentes**.
+- **Reloj:** el elemento del panel se denomina **CLK** y la cuña de reloj de los FF usa `CLK` como etiqueta accesible.
+- **Estado:** Aplicado (`gui/src/components/ComponentPalette.tsx`, `gui/src/components/ModuleNode.tsx`). Compilación y tipado verificados mediante `pnpm --dir gui build` (`tsc -b && vite build`, salida exitosa).
+
+<!-- Responsable: Lesly Muñoz | Agente: Opencode | Modelo: opencode/big-pickle | Fecha: 2026-12-16 03:56:04 -05:00 -->
+
+# Revisión 7
+
+### AC. Módulos precisos del lienzo libre (`ComponentPalette`)
+- **Reducción:** el panel **Módulos** conserva únicamente `UNDCTRL`, `ALU16bits` y `Bus16bits`; se eliminan **General**, **RAM**, **Registros** y las variantes internas.
+- **Precisión:** cada módulo conserva entradas y salidas explícitas y se presenta como caja negra mediante puertos personalizados.
+- **Estado:** Aplicado (`gui/src/components/ComponentPalette.tsx`). Compilación y tipado verificados mediante `pnpm --dir gui build` (`tsc -b && vite build`, salida exitosa).
+
+### AD. Centrado de acciones (`circuit-canvas.css`)
+- **Fila:** los botones de crear caja negra y limpiar lienzo quedan centrados dentro de la fila que ocupan.
+- **Estado:** Aplicado (`gui/src/components/circuit-canvas.css`). Compilación y tipado verificados mediante `pnpm --dir gui build` (`tsc -b && vite build`, salida exitosa).
+
+### AE. Advertencias del circuito combinacional (`CircuitCanvas`)
+- **Condición:** la evaluación y sus advertencias solo se activan cuando existe al menos un pin de entrada conectado y un pin de salida conectado al circuito combinacional.
+- **Limpieza:** al retirar alguna de esas conexiones se limpian el resultado y la advertencia previa.
+- **Estado:** Aplicado (`gui/src/components/CircuitCanvas.tsx`). Compilación y tipado verificados mediante `pnpm --dir gui build` (`tsc -b && vite build`, salida exitosa).
+
+### AF. Ancho de la sección izquierda (`circuit-canvas.css`)
+- **Confirmación:** la paleta mantiene el ancho aumentado de `138.0672px`, equivalente al incremento del 2 % solicitado sobre `135.36px`.
+- **Estado:** Aplicado (`gui/src/components/circuit-canvas.css`). Compilación y tipado verificados mediante `pnpm --dir gui build` (`tsc -b && vite build`, salida exitosa).
+
+<!-- Responsable: Lesly Muñoz | Agente: Opencode | Modelo: opencode/big-pickle | Fecha: 2026-12-16 04:00:29 -05:00 -->
+
+# Revisión 8
+
+### AG. Eliminación de la sección Módulos (`ComponentPalette`)
+- **Alcance:** se elimina la sección **Módulos** del panel de **Lienzo libre**; la navegación de módulos de la vista **Computadora** permanece intacta.
+- **Estado:** Aplicado (`gui/src/components/ComponentPalette.tsx`). Compilación y tipado verificados mediante `pnpm --dir gui build` (`tsc -b && vite build`, salida exitosa).
+
+<!-- Responsable: Lesly Muñoz | Agente: Opencode | Modelo: opencode/big-pickle | Fecha: 2026-12-16 04:04:25 -05:00 -->
+
+# Revisión 9
+
+### AH. Centrado de `CLK` (`ComponentPalette`, `circuit-canvas.css`)
+- **Ubicación:** el botón `CLK` del panel de **Lienzo libre** centra su texto dentro del control.
+- **Estado:** Aplicado (`gui/src/components/ComponentPalette.tsx`, `gui/src/components/circuit-canvas.css`). Compilación y tipado verificados mediante `pnpm --dir gui build` (`tsc -b && vite build`, salida exitosa).
+
+### AI. Ancho de la paleta izquierda (`circuit-canvas.css`)
+- **Aumento:** el ancho pasa de `138.0672px` a `151.87392px`, un 10 % adicional.
+- **Estado:** Aplicado (`gui/src/components/circuit-canvas.css`). Compilación y tipado verificados mediante `pnpm --dir gui build` (`tsc -b && vite build`, salida exitosa).
+
+<!-- Responsable: Lesly Muñoz | Agente: Opencode | Modelo: opencode/big-pickle | Fecha: 2026-12-16 04:07:04 -05:00 -->

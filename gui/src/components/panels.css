@@ -537,6 +537,16 @@
   padding: 2px;
 }
 
+.memory-grid-table tbody tr.query-row th {
+  color: var(--nm-accent);
+  font-weight: 700;
+}
+
+.mem-grid-cell.query-hit {
+  outline: 2px solid var(--nm-accent);
+  outline-offset: -2px;
+}
+
 .mem-cell-inner {
   display: flex;
   align-items: center;
@@ -1381,3 +1391,4 @@
 /* Responsable: Max | Agente: Antigravity | Modelo: Gemini 4 Neon (High) | Fecha: 2026-12-15 14:18:00 -05:00 */
 /* Responsable: Max | Agente: Antigravity | Modelo: Gemini 4 Neon (High) | Fecha: 2026-12-15 15:10:00 -05:00 */
 /* Responsable: Max | Agente: Antigravity | Modelo: Gemini 4 Neon (High) | Fecha: 2026-12-15 15:25:00 -05:00 */
+/* Responsable: Lesly Muñoz | Agente: Opencode | Modelo: opencode/big-pickle | Fecha: 2026-12-16 03:30:12 -05:00 */
