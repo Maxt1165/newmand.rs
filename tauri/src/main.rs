@@ -195,6 +195,110 @@ mod win_file_dialog {
     }
 }
 
+#[cfg(target_os = "linux")]
+mod linux_file_dialog {
+    use std::io::ErrorKind;
+    use std::path::PathBuf;
+    use std::process::Command;
+
+    fn prefer_kdialog() -> bool {
+        std::env::var("XDG_CURRENT_DESKTOP")
+            .map(|v| v.to_ascii_uppercase().contains("KDE"))
+            .unwrap_or(false)
+    }
+
+    fn run_tool(program: &str, args: &[String]) -> Result<Option<PathBuf>, ErrorKind> {
+        let output = Command::new(program).args(args).output().map_err(|e| e.kind())?;
+        if !output.status.success() {
+            return Ok(None);
+        }
+        let raw = String::from_utf8_lossy(&output.stdout);
+        let trimmed = raw.trim_end_matches(['\r', '\n']);
+        if trimmed.is_empty() {
+            Ok(None)
+        } else {
+            Ok(Some(PathBuf::from(trimmed)))
+        }
+    }
+
+    fn run_with_fallback(
+        kdialog_args: Vec<String>,
+        zenity_args: Vec<String>,
+    ) -> Result<Option<PathBuf>, String> {
+        let order: [(&str, Vec<String>); 2] = if prefer_kdialog() {
+            [("kdialog", kdialog_args), ("zenity", zenity_args)]
+        } else {
+            [("zenity", zenity_args), ("kdialog", kdialog_args)]
+        };
+
+        for (prog, args) in order {
+            match run_tool(prog, &args) {
+                Ok(res) => return Ok(res),
+                Err(ErrorKind::NotFound) => continue,
+                Err(kind) => {
+                    return Err(format!("No se pudo ejecutar {prog}: {kind:?}"));
+                }
+            }
+        }
+        Err("NATIVE_DIALOG_UNAVAILABLE".into())
+    }
+
+    pub fn open_file(ext: &str, filter_label: &str) -> Result<Option<PathBuf>, String> {
+        let clean = ext.trim_start_matches('.');
+        let upper = clean.to_ascii_uppercase();
+        let kdialog_args = vec![
+            "--getopenfilename".into(),
+            ".".into(),
+            format!("{filter_label} (*.{clean} *.{upper})|Todos los archivos (*)"),
+        ];
+        let zenity_args = vec![
+            "--file-selection".into(),
+            "--title=Abrir archivo".into(),
+            format!("--file-filter={filter_label} (*.{clean}) | *.{clean} *.{upper}"),
+            "--file-filter=Todos los archivos | *".into(),
+        ];
+        run_with_fallback(kdialog_args, zenity_args)
+    }
+
+    pub fn save_file(
+        default_name: &str,
+        ext: &str,
+        filter_label: &str,
+    ) -> Result<Option<PathBuf>, String> {
+        let clean = ext.trim_start_matches('.');
+        let kdialog_args = vec![
+            "--getsavefilename".into(),
+            default_name.into(),
+            format!("{filter_label} (*.{clean})|Todos los archivos (*)"),
+        ];
+        let zenity_args = vec![
+            "--file-selection".into(),
+            "--save".into(),
+            "--confirm-overwrite".into(),
+            "--title=Guardar archivo".into(),
+            format!("--filename={default_name}"),
+            format!("--file-filter={filter_label} (*.{clean}) | *.{clean}"),
+            "--file-filter=Todos los archivos | *".into(),
+        ];
+        let chosen = run_with_fallback(kdialog_args, zenity_args)?;
+        Ok(chosen.map(|mut path| {
+            if path.extension().is_none() && !clean.is_empty() {
+                path.set_extension(clean);
+            }
+            path
+        }))
+    }
+}
+
+fn leer_texto_con_respaldo(path: &std::path::Path) -> Result<String, String> {
+    let bytes = std::fs::read(path)
+        .map_err(|e| format!("No se pudo leer el archivo {}: {e}", path.display()))?;
+    Ok(match String::from_utf8(bytes) {
+        Ok(text) => text,
+        Err(err) => err.into_bytes().into_iter().map(char::from).collect(),
+    })
+}
+
 struct SimulatorSession {
     cpu: Cpu,
     estado_inicial: EstadoInicial,
@@ -512,25 +616,31 @@ async fn save_text_file_dialog(
     contents: String,
 ) -> Result<Option<String>, String> {
     #[cfg(target_os = "windows")]
-    {
-        let chosen = tauri::async_runtime::spawn_blocking(move || {
-            win_file_dialog::save_file(&default_name, &extension, &filter_label)
-        })
-        .await
-        .map_err(|e| format!("No se pudo abrir el diálogo de guardado: {e}"))?;
+    let chosen = tauri::async_runtime::spawn_blocking(move || {
+        win_file_dialog::save_file(&default_name, &extension, &filter_label)
+    })
+    .await
+    .map_err(|e| format!("No se pudo abrir el diálogo de guardado: {e}"))?;
 
-        let Some(path) = chosen else {
-            return Ok(None);
-        };
-        std::fs::write(&path, contents.as_bytes())
-            .map_err(|e| format!("No se pudo escribir el archivo {}: {e}", path.display()))?;
-        Ok(Some(path.to_string_lossy().into_owned()))
-    }
-    #[cfg(not(target_os = "windows"))]
-    {
+    #[cfg(target_os = "linux")]
+    let chosen = tauri::async_runtime::spawn_blocking(move || {
+        linux_file_dialog::save_file(&default_name, &extension, &filter_label)
+    })
+    .await
+    .map_err(|e| format!("No se pudo abrir el diálogo de guardado: {e}"))??;
+
+    #[cfg(not(any(target_os = "windows", target_os = "linux")))]
+    let chosen: Option<std::path::PathBuf> = {
         let _ = (default_name, extension, filter_label, contents);
-        Err("El diálogo nativo de guardado solo está implementado para Windows.".into())
-    }
+        return Err("NATIVE_DIALOG_UNAVAILABLE".into());
+    };
+
+    let Some(path) = chosen else {
+        return Ok(None);
+    };
+    std::fs::write(&path, contents.as_bytes())
+        .map_err(|e| format!("No se pudo escribir el archivo {}: {e}", path.display()))?;
+    Ok(Some(path.to_string_lossy().into_owned()))
 }
 
 #[tauri::command]
@@ -539,33 +649,38 @@ async fn open_text_file_dialog(
     filter_label: String,
 ) -> Result<Option<OpenedTextFile>, String> {
     #[cfg(target_os = "windows")]
-    {
-        let chosen = tauri::async_runtime::spawn_blocking(move || {
-            win_file_dialog::open_file(&extension, &filter_label)
-        })
-        .await
-        .map_err(|e| format!("No se pudo abrir el explorador de archivos: {e}"))?;
+    let chosen = tauri::async_runtime::spawn_blocking(move || {
+        win_file_dialog::open_file(&extension, &filter_label)
+    })
+    .await
+    .map_err(|e| format!("No se pudo abrir el explorador de archivos: {e}"))?;
 
-        let Some(path) = chosen else {
-            return Ok(None);
-        };
-        let contents = std::fs::read_to_string(&path)
-            .map_err(|e| format!("No se pudo leer el archivo {}: {e}", path.display()))?;
-        let name = path
-            .file_name()
-            .map(|n| n.to_string_lossy().into_owned())
-            .unwrap_or_else(|| path.to_string_lossy().into_owned());
-        Ok(Some(OpenedTextFile {
-            path: path.to_string_lossy().into_owned(),
-            name,
-            contents,
-        }))
-    }
-    #[cfg(not(target_os = "windows"))]
-    {
+    #[cfg(target_os = "linux")]
+    let chosen = tauri::async_runtime::spawn_blocking(move || {
+        linux_file_dialog::open_file(&extension, &filter_label)
+    })
+    .await
+    .map_err(|e| format!("No se pudo abrir el explorador de archivos: {e}"))??;
+
+    #[cfg(not(any(target_os = "windows", target_os = "linux")))]
+    let chosen: Option<std::path::PathBuf> = {
         let _ = (extension, filter_label);
-        Err("El diálogo nativo de apertura solo está implementado para Windows.".into())
-    }
+        return Err("NATIVE_DIALOG_UNAVAILABLE".into());
+    };
+
+    let Some(path) = chosen else {
+        return Ok(None);
+    };
+    let contents = leer_texto_con_respaldo(&path)?;
+    let name = path
+        .file_name()
+        .map(|n| n.to_string_lossy().into_owned())
+        .unwrap_or_else(|| path.to_string_lossy().into_owned());
+    Ok(Some(OpenedTextFile {
+        path: path.to_string_lossy().into_owned(),
+        name,
+        contents,
+    }))
 }
 
 fn main() {

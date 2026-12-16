@@ -337,6 +337,12 @@ export function App() {
     }
   }
 
+  function formatFileError(err: unknown, fallback: string): string {
+    if (err instanceof Error && err.message) return err.message
+    if (typeof err === 'string' && err.length > 0) return err
+    return fallback
+  }
+
   async function saveTextWithExplorer(
     defaultName: string,
     extension: string,
@@ -344,7 +350,11 @@ export function App() {
     contents: string,
   ): Promise<string | null> {
     if (isTauriRuntime()) {
-      return saveTextFileDialog(defaultName, extension, filterLabel, contents)
+      try {
+        return await saveTextFileDialog(defaultName, extension, filterLabel, contents)
+      } catch (err) {
+        if (err !== 'NATIVE_DIALOG_UNAVAILABLE') throw err
+      }
     }
     const pickerWin = window as unknown as {
       showSaveFilePicker?: (opts: unknown) => Promise<{
@@ -392,7 +402,11 @@ export function App() {
       await handleReadRon(opened.contents)
       setFileStatus(`Circuito leído: ${opened.name}`)
     } catch (err) {
-      setFileStatus(err instanceof Error ? err.message : 'No se pudo leer el archivo .ron')
+      if (err === 'NATIVE_DIALOG_UNAVAILABLE') {
+        fileInputRef.current?.click()
+        return
+      }
+      setFileStatus(formatFileError(err, 'No se pudo leer el archivo .ron'))
     }
   }
 
@@ -418,7 +432,11 @@ export function App() {
         isRtf ? `Programa CBMM importado: ${opened.name}` : `Programa cargado: ${opened.name}`,
       )
     } catch (err) {
-      setFileStatus(err instanceof Error ? err.message : 'No se pudo abrir el archivo .asm')
+      if (err === 'NATIVE_DIALOG_UNAVAILABLE') {
+        asmFileInputRef.current?.click()
+        return
+      }
+      setFileStatus(formatFileError(err, 'No se pudo abrir el archivo .asm'))
     }
   }
 
@@ -439,7 +457,7 @@ export function App() {
       setAsmFileName(shortName)
       setFileStatus(`Archivo guardado: ${shortName}`)
     } catch (err) {
-      setFileStatus(err instanceof Error ? err.message : 'No se pudo guardar el archivo .asm')
+      setFileStatus(formatFileError(err, 'No se pudo guardar el archivo .asm'))
     }
   }
 
@@ -457,7 +475,7 @@ export function App() {
       const shortName = savedPath.split(/[/\\]/).pop() ?? 'newmand-circuito.ron'
       setFileStatus(`Archivo RON guardado: ${shortName}`)
     } catch (err) {
-      setFileStatus(err instanceof Error ? err.message : 'No se pudo exportar el archivo .ron')
+      setFileStatus(formatFileError(err, 'No se pudo exportar el archivo .ron'))
     }
   }
 
