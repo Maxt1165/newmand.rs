@@ -35,29 +35,30 @@
   font: 11px var(--nm-font-mono);
 }
 
-/* Panel de registros expandido (título >= contenido) */
+/* Panel de registros estático sin barra de desplazamiento */
 .right-panel-body > .panel-card[aria-label="Registros"] {
-  min-height: 100%;
+  height: 100%;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: 8px;
+  gap: 4px;
 }
 
 .register-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
-  padding: 16px;
+  gap: 8px;
+  padding: 10px 12px;
 }
 
 .register-tile {
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
-  gap: 6px;
-  min-height: 92px;
-  padding: 12px 12px;
+  justify-content: center;
+  gap: 4px;
+  min-height: 0;
+  padding: 8px 10px;
   border: 1px solid var(--nm-border);
   border-radius: 7px;
   background: var(--nm-surface-2);
@@ -65,32 +66,29 @@
 
 .register-tile span {
   color: var(--nm-text);
-  font: 700 18px/1.15 var(--nm-font-mono);
+  font: 700 17px/1.1 var(--nm-font-mono);
   letter-spacing: 0.02em;
 }
 
 .register-tile code {
   color: var(--nm-accent);
-  font: 700 18px/1.15 var(--nm-font-mono);
+  font: 700 17px/1.1 var(--nm-font-mono);
   font-variant-numeric: tabular-nums;
-}
-
-.register-tile small {
-  color: var(--nm-muted);
-  font: 11px var(--nm-font-mono);
 }
 
 .flags-list {
   flex: 1;
+  min-height: 0;
   display: flex;
   flex-direction: column;
-  padding: 4px 16px 16px;
+  justify-content: space-between;
+  padding: 2px 12px 10px;
 }
 
 .flags-list h3 {
-  margin: 0 0 8px;
+  margin: 0 0 4px;
   color: var(--nm-muted);
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.05em;
@@ -98,10 +96,11 @@
 
 .flag-line {
   display: grid;
-  grid-template-columns: 18px 54px 1fr;
+  grid-template-columns: 18px 52px 1fr;
   align-items: center;
-  gap: 10px;
-  min-height: 40px;
+  gap: 8px;
+  flex: 1;
+  min-height: 24px;
   border-top: 1px solid var(--nm-border);
 }
 

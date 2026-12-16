@@ -63,7 +63,7 @@
 
 /* Panel izquierdo de componentes desprendido del lienzo */
 .component-palette {
-  width: 148px;
+  width: 188px;
   height: 100%;
   flex-shrink: 0;
   display: flex;
@@ -143,7 +143,7 @@
 
 .canvas-clock-bar {
   position: absolute;
-  z-index: 4;
+  z-index: 10;
   top: 8px;
   left: 50%;
   transform: translateX(-50%);
@@ -154,7 +154,7 @@
 
 .canvas-top-right-controls {
   position: absolute;
-  z-index: 4;
+  z-index: 10;
   top: 8px;
   right: 10px;
   display: flex;
@@ -243,12 +243,23 @@
   cursor: pointer;
 }
 
+/* El círculo interno de reconexión de ReactFlow es solo área de clic invisible (evita círculos gigantes) */
+.canvas-shell .react-flow__edgeupdater {
+  cursor: grab;
+  fill: transparent;
+  stroke: none;
+  opacity: 0;
+}
+
 .canvas-edit-bar {
   position: absolute;
-  z-index: 4;
-  top: 8px;
-  left: 10px;
+  z-index: 10;
+  bottom: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: calc(100% - 220px);
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
   padding: 7px 11px;
@@ -267,13 +278,28 @@
   color: var(--nm-muted);
 }
 
-.canvas-edit-bar input {
-  width: 128px;
+.canvas-edit-bar input:not([type='checkbox']),
+.canvas-edit-bar select {
+  width: 112px;
   padding: 4px 7px;
   border: 1px solid var(--nm-border);
   border-radius: 5px;
   background: var(--nm-surface-2);
   color: var(--nm-text);
+  font: 11px var(--nm-font-mono);
+}
+
+.canvas-edit-bar select {
+  width: auto;
+}
+
+.canvas-edit-bar label.edit-check {
+  gap: 4px;
+  cursor: pointer;
+}
+
+.edit-coords {
+  color: var(--nm-accent);
   font: 11px var(--nm-font-mono);
 }
 
@@ -285,6 +311,13 @@
   color: var(--nm-text);
   font: 11px var(--nm-font-sans);
   cursor: pointer;
+}
+
+.canvas-edit-bar button.active-tool-btn {
+  border-color: #22c55e;
+  background: rgba(34, 197, 94, 0.18);
+  color: #22c55e;
+  font-weight: 700;
 }
 
 .canvas-edit-bar button.danger-btn {
@@ -308,10 +341,22 @@
   gap: 6px;
 }
 
-.palette-group small {
+.palette-group-toggle {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 2px 2px;
+  border: 0;
+  background: transparent;
   color: var(--nm-muted);
   font: 700 14px var(--nm-font-sans);
   letter-spacing: 0.02em;
+  cursor: pointer;
+}
+
+.palette-group-toggle:hover {
+  color: var(--nm-accent);
 }
 
 .palette-items {
@@ -320,9 +365,60 @@
   gap: 5px;
 }
 
-.palette-items.palette-items-icons {
-  grid-template-columns: 1fr;
+.palette-items.palette-items-2col {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 6px;
+}
+
+.palette-hierarchy {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.palette-subgroup {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-left: 6px;
+  border-left: 1px solid var(--nm-border);
+}
+
+.palette-subgroup-toggle {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 5px 4px;
+  border: 0;
+  background: transparent;
+  color: var(--nm-text);
+  font: 600 13px var(--nm-font-mono);
+  cursor: pointer;
+}
+
+.palette-hierarchy .palette-btn {
+  font: 600 13px var(--nm-font-mono);
+}
+
+.palette-subgroup-toggle:hover {
+  color: var(--nm-accent);
+}
+
+.palette-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  border: 1.5px solid var(--nm-border-strong);
+  background: transparent;
+  flex-shrink: 0;
+  transition: background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.palette-dot.on {
+  background: var(--nm-accent);
+  border-color: var(--nm-accent);
+  box-shadow: 0 0 6px var(--nm-accent);
 }
 
 .palette-btn {
@@ -359,9 +455,15 @@
   display: block;
 }
 
-.palette-btn:hover {
+.palette-btn:hover,
+.palette-btn.active {
   border-color: var(--nm-accent);
   color: var(--nm-accent);
+}
+
+.palette-btn.active {
+  background: var(--nm-surface-3);
+  font-weight: 700;
 }
 
 .palette-btn.palette-icon-btn:hover .palette-ansi-svg {
@@ -370,6 +472,7 @@
 
 /* Nodos del lienzo (título >= contenido) */
 .module-node {
+  position: relative;
   width: 210px;
   min-height: 82px;
   display: flex;
@@ -381,6 +484,26 @@
   background: var(--nm-node-bg);
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.16);
   color: var(--nm-text);
+}
+
+.module-node.shape-mux {
+  width: 132px;
+  border-color: var(--nm-warn);
+  border-radius: 6px 16px 16px 6px;
+}
+
+.module-node.shape-ff {
+  width: 108px;
+  min-height: 64px;
+  border-left: 4px solid var(--nm-signal-on);
+  border-radius: 5px;
+}
+
+.module-node.shape-splitter {
+  width: 118px;
+  min-height: 46px;
+  border-style: dashed;
+  border-radius: 4px;
 }
 
 .module-node-head {
@@ -433,21 +556,74 @@
   background: var(--nm-surface);
 }
 
+.module-node.family-timing {
+  width: 158px;
+  min-height: 202px;
+}
+
+.module-node.compact-cpu {
+  width: 96px;
+  min-height: 44px;
+  padding: 7px 10px;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+.module-node.sized-node {
+  width: 100%;
+  height: 100%;
+  min-width: 64px;
+  min-height: 36px;
+  box-sizing: border-box;
+}
+
+.module-node.compact-cpu strong {
+  font-size: 14px;
+  letter-spacing: 0.04em;
+}
+
+.module-inline-input {
+  width: 100%;
+  padding: 2px 5px;
+  border: 1px solid var(--nm-accent);
+  border-radius: 4px;
+  background: var(--nm-surface-2);
+  color: var(--nm-text);
+  font: 700 13px var(--nm-font-mono);
+  text-align: center;
+  outline: none;
+}
+
 .timing-leds {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  gap: 4px;
-  margin-top: 2px;
+  gap: 6px;
+  justify-items: center;
+  margin-top: 4px;
 }
 
 .timing-led {
-  text-align: center;
-  padding: 2px 0;
-  border-radius: 4px;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
   border: 1px solid var(--nm-border);
   background: var(--nm-surface-2);
   color: var(--nm-muted);
   font: 11px var(--nm-font-mono);
+}
+
+.timing-led.used {
+  border: 1.5px solid var(--nm-accent);
+  color: var(--nm-text);
+}
+
+.timing-led.unused {
+  opacity: 0.6;
 }
 
 .timing-led.on {
@@ -455,6 +631,7 @@
   color: #ffffff;
   border-color: var(--nm-warn);
   font-weight: 700;
+  opacity: 1;
 }
 
 .ansi-node {
@@ -535,18 +712,369 @@
   flex-shrink: 0;
 }
 
-.canvas-hint {
-  position: absolute;
-  z-index: 3;
-  bottom: 8px;
-  left: 12px;
-  padding: 5px 10px;
-  margin: 0;
-  color: var(--nm-text);
-  background: var(--nm-surface);
-  border: 1px solid var(--nm-border-strong);
+.clk-pin-node {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px;
   border-radius: 6px;
-  font: 500 11px var(--nm-font-sans);
+  border: 1.5px solid var(--nm-border-strong);
+  background: var(--nm-surface);
+  color: var(--nm-text);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.14);
+}
+
+.clk-pin-node.on {
+  border-color: var(--nm-signal-on);
+}
+
+.clk-pin-label {
+  font: 700 11px var(--nm-font-mono);
+  letter-spacing: 0.04em;
+}
+
+.clk-pin-node .react-flow__handle {
+  width: 7px;
+  height: 7px;
+  border: 1.5px solid var(--nm-border-strong);
+  background: var(--nm-surface);
+}
+
+.jk-ff-node {
+  position: relative;
+  width: 64px;
+  height: 74px;
+  display: grid;
+  grid-template-columns: 14px 1fr 14px;
+  align-items: stretch;
+  padding: 5px 5px 5px 6px;
+  border: 1.5px solid var(--nm-border-strong);
+  border-radius: 5px;
+  background: var(--nm-node-bg);
+  color: var(--nm-text);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.16);
+  font: 700 11px var(--nm-font-mono);
+}
+
+.jk-ff-node.active {
+  border-color: var(--nm-wire-active);
+  box-shadow: 0 0 0 1px var(--nm-wire-active);
+}
+
+.jk-ff-node.sized-node {
+  width: 100%;
+  height: 100%;
+  min-width: 56px;
+  min-height: 56px;
+  box-sizing: border-box;
+}
+
+.jk-ff-col {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  font-size: 11px;
+  line-height: 1;
+}
+
+.jk-ff-right {
+  align-items: flex-end;
+  justify-content: space-around;
+}
+
+.jk-ff-clk-wedge {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 7px;
+  height: 12px;
+  color: var(--nm-warn);
+  pointer-events: none;
+}
+
+.jk-ff-center {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.jk-ff-center code {
+  color: var(--nm-accent);
+  font: 700 12px var(--nm-font-mono);
+}
+
+.jk-ff-node .react-flow__handle {
+  width: 7px;
+  height: 7px;
+  border: 1.5px solid var(--nm-border-strong);
+  background: var(--nm-surface);
+}
+
+.module-toggle-btn {
+  margin-top: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 2px 7px;
+  border-radius: 5px;
+  border: 1px solid var(--nm-border-strong);
+  background: var(--nm-surface-3);
+  color: var(--nm-muted);
+  font: 700 11px var(--nm-font-mono);
+  cursor: pointer;
+}
+
+.module-toggle-btn.on {
+  border-color: var(--nm-signal-on);
+  color: var(--nm-text);
+}
+
+.module-toggle-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--nm-border-strong);
+}
+
+.module-toggle-btn.on .module-toggle-dot {
+  background: var(--nm-signal-on);
+  box-shadow: 0 0 6px var(--nm-signal-on);
+}
+
+.module-toggle-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.mode-edit .module-node .react-flow__handle {
+  width: 8px;
+  height: 8px;
+}
+
+/* En Computadora (diseño estilo Logisim, fijo o editable) se ocultan los círculos fijos de Handle */
+.cpu-free-layout .module-node .react-flow__handle,
+.cpu-locked-layout .module-node .react-flow__handle,
+.cpu-free-layout .jk-ff-node .react-flow__handle,
+.cpu-locked-layout .jk-ff-node .react-flow__handle {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.note-node {
+  width: 100%;
+  height: 100%;
+  min-width: 60px;
+  min-height: 28px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px 8px;
+  border-radius: 5px;
+  border: 1px dashed transparent;
+  background: transparent;
+  color: var(--nm-text);
+  font: 600 12px var(--nm-font-mono);
+}
+
+.mode-edit .note-node {
+  border-color: var(--nm-border-strong);
+  background: rgba(15, 23, 42, 0.25);
+}
+
+.note-node.selected {
+  border-color: var(--nm-accent);
+}
+
+.note-node-text {
+  white-space: pre-wrap;
+  text-align: center;
+  word-break: break-word;
+}
+
+.editable-edge-label {
+  position: absolute;
+  pointer-events: none;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: var(--nm-surface-2);
+  border: 1px solid var(--nm-border);
+  color: var(--nm-text);
+  font: 600 11px var(--nm-font-mono);
+  white-space: nowrap;
+}
+
+.editable-edge-label.draggable-label {
+  pointer-events: auto;
+  cursor: grab;
+}
+
+.editable-edge-label.draggable-label:active {
+  cursor: grabbing;
+}
+
+.canvas-shell .react-flow__edge.selected .react-flow__edge-path {
+  stroke: var(--nm-accent);
+}
+
+.logisim-wire-seg.seg-h {
+  cursor: ns-resize;
+}
+
+.logisim-wire-seg.seg-v {
+  cursor: ew-resize;
+}
+
+.logisim-endpoint-handle {
+  fill: var(--nm-surface);
+  stroke: var(--nm-accent);
+  stroke-width: 1.8px;
+  cursor: crosshair;
+}
+
+.logisim-endpoint-handle:hover {
+  fill: #22c55e;
+  stroke: #16a34a;
+}
+
+.logisim-junction-dot {
+  fill: var(--nm-wire);
+  pointer-events: none;
+}
+
+.canvas-shell .react-flow__edge.animated .logisim-junction-dot {
+  fill: var(--nm-wire-active);
+}
+
+.canvas-shell .react-flow__edge.selected .logisim-junction-dot {
+  fill: var(--nm-accent);
+}
+
+.logisim-pin-snap {
+  pointer-events: none;
+}
+
+.logisim-pin-snap.snap-pin {
+  fill: rgba(34, 197, 94, 0.28);
+  stroke: #22c55e;
+  stroke-width: 2px;
+}
+
+.logisim-pin-snap.snap-junction {
+  fill: #22c55e;
+  stroke: #16a34a;
+  stroke-width: 1.5px;
+}
+
+.logisim-pin-snap.snap-free {
+  fill: transparent;
+  stroke: var(--nm-accent);
+  stroke-width: 1.5px;
+  stroke-dasharray: 2 2;
+}
+
+.logisim-wiring-capture {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  cursor: crosshair;
+}
+
+.logisim-wiring-portal {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1px;
+  height: 1px;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.logisim-wire-preview {
+  fill: none;
+  stroke: #22c55e;
+  stroke-width: 2px;
+  stroke-dasharray: 4 3;
+}
+
+.circ-schematic-viewport {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  user-select: none;
+  background: var(--nm-canvas-bg);
+}
+
+.circ-schematic-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+}
+
+.circ-schematic-svg:active {
+  cursor: grabbing;
+}
+
+.circ-zoom-controls {
+  position: absolute;
+  left: 14px;
+  bottom: 14px;
+  z-index: 8;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--nm-border-strong);
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--nm-surface);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18);
+}
+
+.circ-zoom-controls button {
+  width: 30px;
+  height: 28px;
+  border: 0;
+  border-bottom: 1px solid var(--nm-border);
+  background: var(--nm-surface);
+  color: var(--nm-text);
+  font: 700 14px var(--nm-font-mono);
+  cursor: pointer;
+}
+
+.circ-zoom-controls button:last-child {
+  border-bottom: 0;
+}
+
+.circ-zoom-controls button:hover {
+  background: var(--nm-surface-3);
+  color: var(--nm-accent);
+}
+
+.circ-clickable-block,
+.circ-clickable-pin {
+  cursor: pointer;
+}
+
+.circ-clickable-block:hover rect,
+.circ-clickable-pin:hover polygon {
+  filter: drop-shadow(0 0 4px var(--nm-accent));
+}
+
+.circ-pin-info-pill {
+  position: absolute;
+  right: 14px;
+  bottom: 14px;
+  z-index: 8;
+  padding: 6px 11px;
+  border-radius: 7px;
+  border: 1px solid var(--nm-accent);
+  background: var(--nm-surface);
+  color: var(--nm-text);
+  font: 600 12px var(--nm-font-mono);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.22);
   pointer-events: none;
 }
 
@@ -578,3 +1106,22 @@
 /* Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-15 02:00:30 -05:00 */
 /* Responsable: Max | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-15 14:00:00 -05:00 */
 /* Responsable: Max | Agente: Antigravity | Modelo: Gemini 4 Neon (High) | Fecha: 2026-12-15 14:18:00 -05:00 */
+/* Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Hydrogen (Medium) | Fecha: 2026-12-15 19:25:47 -05:00 */
+/* Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-15 20:07:40 -05:00 */
+/* Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-15 20:11:59 -05:00 */
+/* Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-15 20:17:16 -05:00 */
+/* Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-15 20:30:57 -05:00 */
+/* Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-15 20:45:26 -05:00 */
+/* Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-15 20:50:59 -05:00 */
+/* Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-15 20:53:19 -05:00 */
+/* Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-15 20:55:37 -05:00 */
+/* Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-15 21:00:55 -05:00 */
+/* Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-15 21:22:01 -05:00 */
+/* Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Carbon (Medium) | Fecha: 2026-12-15 21:31:30 -05:00 */
+/* Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Carbon (Medium) | Fecha: 2026-12-15 21:46:30 -05:00 */
+/* Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-15 22:37:00 -05:00 */
+/* Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-15 22:42:00 -05:00 */
+/* Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-15 22:58:00 -05:00 */
+/* Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-15 23:16:00 -05:00 */
+/* Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-15 23:36:00 -05:00 */
+/* Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-15 23:40:00 -05:00 */

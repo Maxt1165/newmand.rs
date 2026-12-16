@@ -1,0 +1,454 @@
+{
+  "vista": "computadora",
+  "nodos": [
+    {
+      "id": "timing",
+      "title": "SC",
+      "family": "timing",
+      "x": -55,
+      "y": 5,
+      "width": 158,
+      "height": 202
+    },
+    {
+      "id": "control",
+      "title": "UNDCTRL",
+      "family": "control",
+      "x": -50,
+      "y": 275,
+      "width": 85,
+      "height": 172
+    },
+    {
+      "id": "memory",
+      "title": "RAM · 4096 × 16",
+      "family": "memory",
+      "x": 290,
+      "y": 5,
+      "width": 185,
+      "height": 117
+    },
+    {
+      "id": "ar",
+      "title": "AR",
+      "family": "register",
+      "x": 335,
+      "y": 225,
+      "width": 96,
+      "height": 44
+    },
+    {
+      "id": "pc",
+      "title": "PC",
+      "family": "register",
+      "x": 335,
+      "y": 335,
+      "width": 96,
+      "height": 44
+    },
+    {
+      "id": "dr",
+      "title": "DR",
+      "family": "register",
+      "x": 335,
+      "y": 445,
+      "width": 96,
+      "height": 44
+    },
+    {
+      "id": "alu",
+      "title": "ALU_16",
+      "family": "logic",
+      "x": 125,
+      "y": 540,
+      "width": 115,
+      "height": 77
+    },
+    {
+      "id": "ac",
+      "title": "AC",
+      "family": "register",
+      "x": 335,
+      "y": 555,
+      "width": 96,
+      "height": 44
+    },
+    {
+      "id": "ir",
+      "title": "IR",
+      "family": "register",
+      "x": 335,
+      "y": 665,
+      "width": 96,
+      "height": 44
+    },
+    {
+      "id": "tr",
+      "title": "TR",
+      "family": "register",
+      "x": 530,
+      "y": 615,
+      "width": 96,
+      "height": 44
+    },
+    {
+      "id": "stack",
+      "title": "SP",
+      "family": "stack",
+      "x": 535,
+      "y": 225,
+      "width": 96,
+      "height": 44
+    },
+    {
+      "id": "bus",
+      "title": "BUS",
+      "family": "bus",
+      "x": 665,
+      "y": 40,
+      "width": 96,
+      "height": 44
+    }
+  ],
+  "cables": [
+    {
+      "id": "timing-control",
+      "source": "timing",
+      "target": "control",
+      "sourceHandle": null,
+      "targetHandle": null,
+      "sourceAnchor": {
+        "kind": "node",
+        "nodeId": "timing",
+        "side": "left",
+        "ratio": 0.396
+      },
+      "targetAnchor": {
+        "kind": "node",
+        "nodeId": "control",
+        "side": "left",
+        "ratio": 0.4878
+      },
+      "label": "",
+      "labelOffset": {
+        "dx": 0,
+        "dy": 0
+      },
+      "routeMode": "step",
+      "waypoints": [
+        {
+          "x": -95,
+          "y": 85
+        },
+        {
+          "x": -95,
+          "y": 350
+        }
+      ],
+      "strokeWidth": 1.8,
+      "arrowMode": "none"
+    },
+    {
+      "id": "control-bus",
+      "source": "control",
+      "target": "bus",
+      "sourceHandle": null,
+      "targetHandle": null,
+      "sourceAnchor": null,
+      "targetAnchor": {
+        "kind": "node",
+        "nodeId": "bus",
+        "side": "top",
+        "ratio": 0.5208
+      },
+      "label": "S2 S1 S0",
+      "labelOffset": {
+        "dx": 0,
+        "dy": 0
+      },
+      "routeMode": "step",
+      "waypoints": [
+        {
+          "x": 150,
+          "y": 360
+        },
+        {
+          "x": 150,
+          "y": -20
+        },
+        {
+          "x": 715,
+          "y": -20
+        }
+      ],
+      "strokeWidth": 1.8,
+      "arrowMode": "end"
+    },
+    {
+      "id": "ar-memory",
+      "source": "ar",
+      "target": "memory",
+      "sourceHandle": null,
+      "targetHandle": null,
+      "sourceAnchor": null,
+      "targetAnchor": null,
+      "label": "AR[11:0]",
+      "labelOffset": {
+        "dx": 0,
+        "dy": 0
+      },
+      "routeMode": "step",
+      "waypoints": [],
+      "strokeWidth": 1.8,
+      "arrowMode": "end"
+    },
+    {
+      "id": "memory-bus",
+      "source": "memory",
+      "target": "bus",
+      "sourceHandle": null,
+      "targetHandle": null,
+      "sourceAnchor": null,
+      "targetAnchor": {
+        "kind": "node",
+        "nodeId": "bus",
+        "side": "left",
+        "ratio": 0.5682
+      },
+      "label": "S=111",
+      "labelOffset": {
+        "dx": 0,
+        "dy": 0
+      },
+      "routeMode": "step",
+      "waypoints": [],
+      "strokeWidth": 1.8,
+      "arrowMode": "end"
+    },
+    {
+      "id": "pc-bus",
+      "source": "pc",
+      "target": "bus",
+      "sourceHandle": null,
+      "targetHandle": null,
+      "sourceAnchor": null,
+      "targetAnchor": {
+        "kind": "node",
+        "nodeId": "bus",
+        "side": "bottom",
+        "ratio": 0.5208
+      },
+      "label": "S=010",
+      "labelOffset": {
+        "dx": 0,
+        "dy": 0
+      },
+      "routeMode": "step",
+      "waypoints": [],
+      "strokeWidth": 1.8,
+      "arrowMode": "end"
+    },
+    {
+      "id": "dr-alu",
+      "source": "dr",
+      "target": "alu",
+      "sourceHandle": null,
+      "targetHandle": null,
+      "sourceAnchor": {
+        "kind": "point",
+        "x": 465,
+        "y": 465,
+        "junction": true
+      },
+      "targetAnchor": {
+        "kind": "node",
+        "nodeId": "alu",
+        "side": "left",
+        "ratio": 0.5195
+      },
+      "label": "DR",
+      "labelOffset": {
+        "dx": 0,
+        "dy": 0
+      },
+      "routeMode": "step",
+      "waypoints": [
+        {
+          "x": 465,
+          "y": 515
+        },
+        {
+          "x": 105,
+          "y": 515
+        },
+        {
+          "x": 105,
+          "y": 580
+        }
+      ],
+      "strokeWidth": 1.8,
+      "arrowMode": "end"
+    },
+    {
+      "id": "alu-ac",
+      "source": "alu",
+      "target": "ac",
+      "sourceHandle": null,
+      "targetHandle": null,
+      "sourceAnchor": {
+        "kind": "node",
+        "nodeId": "alu",
+        "side": "left",
+        "ratio": 0.7143
+      },
+      "targetAnchor": {
+        "kind": "point",
+        "x": 460,
+        "y": 575,
+        "junction": true
+      },
+      "label": "AC+",
+      "labelOffset": {
+        "dx": 0,
+        "dy": 0
+      },
+      "routeMode": "step",
+      "waypoints": [
+        {
+          "x": 105,
+          "y": 590
+        },
+        {
+          "x": 105,
+          "y": 640
+        },
+        {
+          "x": 460,
+          "y": 640
+        }
+      ],
+      "strokeWidth": 1.8,
+      "arrowMode": "end"
+    },
+    {
+      "id": "ac-bus",
+      "source": "ac",
+      "target": "bus",
+      "sourceHandle": null,
+      "targetHandle": null,
+      "sourceAnchor": {
+        "kind": "node",
+        "nodeId": "ac",
+        "side": "right",
+        "ratio": 0.4545
+      },
+      "targetAnchor": null,
+      "label": "S=100",
+      "labelOffset": {
+        "dx": 0,
+        "dy": 0
+      },
+      "routeMode": "step",
+      "waypoints": [],
+      "strokeWidth": 1.8,
+      "arrowMode": "end"
+    },
+    {
+      "id": "bus-ir",
+      "source": "bus",
+      "target": "ir",
+      "sourceHandle": null,
+      "targetHandle": null,
+      "sourceAnchor": null,
+      "targetAnchor": {
+        "kind": "node",
+        "nodeId": "ir",
+        "side": "right",
+        "ratio": 0.5682
+      },
+      "label": "IR←",
+      "labelOffset": {
+        "dx": 0,
+        "dy": 0
+      },
+      "routeMode": "step",
+      "waypoints": [
+        {
+          "x": 695,
+          "y": 690
+        }
+      ],
+      "strokeWidth": 1.8,
+      "arrowMode": "end"
+    },
+    {
+      "id": "bus-dr",
+      "source": "bus",
+      "target": "dr",
+      "sourceHandle": null,
+      "targetHandle": null,
+      "sourceAnchor": null,
+      "targetAnchor": {
+        "kind": "node",
+        "nodeId": "dr",
+        "side": "right",
+        "ratio": 0.4545
+      },
+      "label": "DR←",
+      "labelOffset": {
+        "dx": 0,
+        "dy": 0
+      },
+      "routeMode": "step",
+      "waypoints": [],
+      "strokeWidth": 1.8,
+      "arrowMode": "end"
+    },
+    {
+      "id": "stack-ar",
+      "source": "stack",
+      "target": "ar",
+      "sourceHandle": null,
+      "targetHandle": null,
+      "sourceAnchor": null,
+      "targetAnchor": null,
+      "label": "S_SP",
+      "labelOffset": {
+        "dx": 0,
+        "dy": 0
+      },
+      "routeMode": "step",
+      "waypoints": [],
+      "strokeWidth": 1.8,
+      "arrowMode": "end"
+    },
+    {
+      "id": "wire-1",
+      "source": "alu",
+      "target": "ac",
+      "sourceHandle": null,
+      "targetHandle": null,
+      "sourceAnchor": {
+        "kind": "node",
+        "nodeId": "alu",
+        "side": "right",
+        "ratio": 0.4545
+      },
+      "targetAnchor": {
+        "kind": "node",
+        "nodeId": "ac",
+        "side": "left",
+        "ratio": 0.4545
+      },
+      "label": "",
+      "labelOffset": {
+        "dx": 0,
+        "dy": 0
+      },
+      "routeMode": "step",
+      "waypoints": [],
+      "strokeWidth": 1.8,
+      "arrowMode": "end"
+    }
+  ]
+}

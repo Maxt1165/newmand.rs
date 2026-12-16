@@ -116,7 +116,7 @@ Detalles: [[Etapa 2B]]
 
 ## Etapa 3 — Modos de lienzo, evaluación combinacional y refactorización *(Lesly Muñoz)*
 
-Detalles: [[Etapa 3]]
+Detalles: [[Etapa 3 General]]
 
 - [x] Incorporar botones de **Modo Edición** y **Modo Interacción** en `CircuitCanvas`, además de alternancia entre **Cargar CPU** y **Lienzo vacío** y tema claro/oscuro.
 - [x] Implementar el evaluador combinacional en vivo (`evaluar_circuito` en `crates/core/src/circuito.rs`) para `Pin IN`, `Pin OUT` y compuertas `AND`, `OR`, `NOT`, `XOR` sin señal de reloj.

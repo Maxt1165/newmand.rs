@@ -47,6 +47,168 @@ struct LoadedCircuitResponse {
     circuito: Option<EsquemaCircuito>,
 }
 
+#[derive(Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct OpenedTextFile {
+    path: String,
+    name: String,
+    contents: String,
+}
+
+#[cfg(target_os = "windows")]
+mod win_file_dialog {
+    use std::ffi::OsString;
+    use std::os::windows::ffi::{OsStrExt, OsStringExt};
+    use std::path::PathBuf;
+
+    #[repr(C)]
+    struct OpenFileNameW {
+        l_struct_size: u32,
+        hwnd_owner: *mut core::ffi::c_void,
+        h_instance: *mut core::ffi::c_void,
+        lpstr_filter: *const u16,
+        lpstr_custom_filter: *mut u16,
+        n_max_cust_filter: u32,
+        n_filter_index: u32,
+        lpstr_file: *mut u16,
+        n_max_file: u32,
+        lpstr_file_title: *mut u16,
+        n_max_file_title: u32,
+        lpstr_initial_dir: *const u16,
+        lpstr_title: *const u16,
+        flags: u32,
+        n_file_offset: u16,
+        n_file_extension: u16,
+        lpstr_def_ext: *const u16,
+        l_cust_data: usize,
+        lpfn_hook: *mut core::ffi::c_void,
+        lp_template_name: *const u16,
+        pv_reserved: *mut core::ffi::c_void,
+        dw_reserved: u32,
+        flags_ex: u32,
+    }
+
+    const OFN_OVERWRITEPROMPT: u32 = 0x0000_0002;
+    const OFN_NOCHANGEDIR: u32 = 0x0000_0008;
+    const OFN_PATHMUSTEXIST: u32 = 0x0000_0800;
+    const OFN_FILEMUSTEXIST: u32 = 0x0000_1000;
+    const OFN_EXPLORER: u32 = 0x0008_0000;
+
+    #[link(name = "comdlg32")]
+    unsafe extern "system" {
+        fn GetSaveFileNameW(lpofn: *mut OpenFileNameW) -> i32;
+        fn GetOpenFileNameW(lpofn: *mut OpenFileNameW) -> i32;
+    }
+
+    fn to_wide_null(s: &str) -> Vec<u16> {
+        OsString::from(s)
+            .encode_wide()
+            .chain(std::iter::once(0))
+            .collect()
+    }
+
+    fn build_filter(filter_label: &str, ext: &str) -> Vec<u16> {
+        let clean_ext = ext.trim_start_matches('.');
+        let pattern = format!("*.{clean_ext}");
+        let label = format!("{filter_label} ({pattern})");
+        let mut out = Vec::new();
+        out.extend(OsString::from(&label).encode_wide());
+        out.push(0);
+        out.extend(OsString::from(&pattern).encode_wide());
+        out.push(0);
+        out.extend(OsString::from("Todos los archivos (*.*)").encode_wide());
+        out.push(0);
+        out.extend(OsString::from("*.*").encode_wide());
+        out.push(0);
+        out.push(0);
+        out
+    }
+
+    pub fn save_file(default_name: &str, ext: &str, filter_label: &str) -> Option<PathBuf> {
+        let mut file_buf = vec![0u16; 4096];
+        let initial: Vec<u16> = OsString::from(default_name).encode_wide().collect();
+        let copy_len = initial.len().min(file_buf.len() - 1);
+        file_buf[..copy_len].copy_from_slice(&initial[..copy_len]);
+
+        let filter = build_filter(filter_label, ext);
+        let title = to_wide_null("Guardar archivo");
+        let def_ext = to_wide_null(ext.trim_start_matches('.'));
+
+        let mut ofn = OpenFileNameW {
+            l_struct_size: std::mem::size_of::<OpenFileNameW>() as u32,
+            hwnd_owner: core::ptr::null_mut(),
+            h_instance: core::ptr::null_mut(),
+            lpstr_filter: filter.as_ptr(),
+            lpstr_custom_filter: core::ptr::null_mut(),
+            n_max_cust_filter: 0,
+            n_filter_index: 1,
+            lpstr_file: file_buf.as_mut_ptr(),
+            n_max_file: file_buf.len() as u32,
+            lpstr_file_title: core::ptr::null_mut(),
+            n_max_file_title: 0,
+            lpstr_initial_dir: core::ptr::null(),
+            lpstr_title: title.as_ptr(),
+            flags: OFN_EXPLORER | OFN_OVERWRITEPROMPT | OFN_PATHMUSTEXIST | OFN_NOCHANGEDIR,
+            n_file_offset: 0,
+            n_file_extension: 0,
+            lpstr_def_ext: def_ext.as_ptr(),
+            l_cust_data: 0,
+            lpfn_hook: core::ptr::null_mut(),
+            lp_template_name: core::ptr::null(),
+            pv_reserved: core::ptr::null_mut(),
+            dw_reserved: 0,
+            flags_ex: 0,
+        };
+
+        let ok = unsafe { GetSaveFileNameW(&mut ofn) };
+        if ok == 0 {
+            return None;
+        }
+        let end = file_buf.iter().position(|&c| c == 0).unwrap_or(file_buf.len());
+        Some(PathBuf::from(OsString::from_wide(&file_buf[..end])))
+    }
+
+    pub fn open_file(ext: &str, filter_label: &str) -> Option<PathBuf> {
+        let mut file_buf = vec![0u16; 4096];
+        let filter = build_filter(filter_label, ext);
+        let title = to_wide_null("Abrir archivo");
+        let def_ext = to_wide_null(ext.trim_start_matches('.'));
+
+        let mut ofn = OpenFileNameW {
+            l_struct_size: std::mem::size_of::<OpenFileNameW>() as u32,
+            hwnd_owner: core::ptr::null_mut(),
+            h_instance: core::ptr::null_mut(),
+            lpstr_filter: filter.as_ptr(),
+            lpstr_custom_filter: core::ptr::null_mut(),
+            n_max_cust_filter: 0,
+            n_filter_index: 1,
+            lpstr_file: file_buf.as_mut_ptr(),
+            n_max_file: file_buf.len() as u32,
+            lpstr_file_title: core::ptr::null_mut(),
+            n_max_file_title: 0,
+            lpstr_initial_dir: core::ptr::null(),
+            lpstr_title: title.as_ptr(),
+            flags: OFN_EXPLORER | OFN_FILEMUSTEXIST | OFN_PATHMUSTEXIST | OFN_NOCHANGEDIR,
+            n_file_offset: 0,
+            n_file_extension: 0,
+            lpstr_def_ext: def_ext.as_ptr(),
+            l_cust_data: 0,
+            lpfn_hook: core::ptr::null_mut(),
+            lp_template_name: core::ptr::null(),
+            pv_reserved: core::ptr::null_mut(),
+            dw_reserved: 0,
+            flags_ex: 0,
+        };
+
+        let ok = unsafe { GetOpenFileNameW(&mut ofn) };
+        if ok == 0 {
+            return None;
+        }
+        let end = file_buf.iter().position(|&c| c == 0).unwrap_or(file_buf.len());
+        Some(PathBuf::from(OsString::from_wide(&file_buf[..end])))
+    }
+}
+
 struct SimulatorSession {
     cpu: Cpu,
     estado_inicial: EstadoInicial,
@@ -355,6 +517,70 @@ fn evaluar_circuito(
     newmand_core::evaluar_circuito(&circuito, &entradas)
 }
 
+#[tauri::command]
+async fn save_text_file_dialog(
+    default_name: String,
+    extension: String,
+    filter_label: String,
+    contents: String,
+) -> Result<Option<String>, String> {
+    #[cfg(target_os = "windows")]
+    {
+        let chosen = tauri::async_runtime::spawn_blocking(move || {
+            win_file_dialog::save_file(&default_name, &extension, &filter_label)
+        })
+        .await
+        .map_err(|e| format!("No se pudo abrir el diálogo de guardado: {e}"))?;
+
+        let Some(path) = chosen else {
+            return Ok(None);
+        };
+        std::fs::write(&path, contents.as_bytes())
+            .map_err(|e| format!("No se pudo escribir el archivo {}: {e}", path.display()))?;
+        Ok(Some(path.to_string_lossy().into_owned()))
+    }
+    #[cfg(not(target_os = "windows"))]
+    {
+        let _ = (default_name, extension, filter_label, contents);
+        Err("El diálogo nativo de guardado solo está implementado para Windows.".into())
+    }
+}
+
+#[tauri::command]
+async fn open_text_file_dialog(
+    extension: String,
+    filter_label: String,
+) -> Result<Option<OpenedTextFile>, String> {
+    #[cfg(target_os = "windows")]
+    {
+        let chosen = tauri::async_runtime::spawn_blocking(move || {
+            win_file_dialog::open_file(&extension, &filter_label)
+        })
+        .await
+        .map_err(|e| format!("No se pudo abrir el explorador de archivos: {e}"))?;
+
+        let Some(path) = chosen else {
+            return Ok(None);
+        };
+        let contents = std::fs::read_to_string(&path)
+            .map_err(|e| format!("No se pudo leer el archivo {}: {e}", path.display()))?;
+        let name = path
+            .file_name()
+            .map(|n| n.to_string_lossy().into_owned())
+            .unwrap_or_else(|| path.to_string_lossy().into_owned());
+        Ok(Some(OpenedTextFile {
+            path: path.to_string_lossy().into_owned(),
+            name,
+            contents,
+        }))
+    }
+    #[cfg(not(target_os = "windows"))]
+    {
+        let _ = (extension, filter_label);
+        Err("El diálogo nativo de apertura solo está implementado para Windows.".into())
+    }
+}
+
 fn main() {
     tauri::Builder::default()
         .manage(SimAppState(Mutex::new(SimulatorSession::default())))
@@ -374,6 +600,8 @@ fn main() {
             load_example_ron,
             save_circuit,
             evaluar_circuito,
+            save_text_file_dialog,
+            open_text_file_dialog,
         ])
         .run(tauri::generate_context!())
         .expect("no se pudo iniciar NewMand");
@@ -483,3 +711,4 @@ mod tests {
 
 // AutorÃ­a de diseÃ±o: Ariana Martinez | Responsable: Lesly MuÃ±oz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-14 11:32:00 -05:00
 // Responsable: Max | Agente: Antigravity | Modelo: Gemini 4 Neon (High) | Fecha: 2026-12-15 15:10:00 -05:00
+// Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-15 23:56:00 -05:00

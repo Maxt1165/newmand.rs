@@ -172,5 +172,38 @@ export async function evaluarCircuito(
   return invoke<ResultadoCircuito>('evaluar_circuito', { circuito, entradas })
 }
 
+export type OpenedTextFile = {
+  path: string
+  name: string
+  contents: string
+}
+
+export async function saveTextFileDialog(
+  defaultName: string,
+  extension: string,
+  filterLabel: string,
+  contents: string,
+): Promise<string | null> {
+  ensureTauri()
+  return invoke<string | null>('save_text_file_dialog', {
+    defaultName,
+    extension,
+    filterLabel,
+    contents,
+  })
+}
+
+export async function openTextFileDialog(
+  extension: string,
+  filterLabel: string,
+): Promise<OpenedTextFile | null> {
+  ensureTauri()
+  return invoke<OpenedTextFile | null>('open_text_file_dialog', {
+    extension,
+    filterLabel,
+  })
+}
+
 // Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-14 11:32:00 -05:00
 // Responsable: Max | Agente: Antigravity | Modelo: Gemini 4 Neon (High) | Fecha: 2026-12-15 15:10:00 -05:00
+// Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-15 23:57:00 -05:00

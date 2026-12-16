@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import type { Edge, Node } from '@xyflow/react'
 import { CircuitCanvas, type CircuitCanvasHandle } from './components/CircuitCanvas'
 import { ComponentPalette } from './components/ComponentPalette'
+import type { CpuSubcircuitId } from './data/cpuSubcircuits'
 import type { ModuleData } from './components/ModuleNode'
 import { AssemblyEditor } from './components/AssemblyEditor'
 import { MemoryStackPanel } from './components/MemoryStackPanel'
@@ -17,7 +18,9 @@ import {
   importCbmmAsm,
   isTauriRuntime,
   loadProgram,
+  openTextFileDialog,
   resetSimulation,
+  saveTextFileDialog,
   stepClock,
   type AdvertenciaAsm,
   type AssembleCommandError,
@@ -60,6 +63,7 @@ export function App() {
   const [busy, setBusy] = useState(false)
   const [clockFreqIndex, setClockFreqIndex] = useState(4)
   const [workspaceView, setWorkspaceView] = useState<'canvas' | 'pc'>('canvas')
+  const [activeCpuModule, setActiveCpuModule] = useState<CpuSubcircuitId | null>(null)
   const [theme, setTheme] = useState<'light' | 'dark'>('dark')
   const [rightTab, setRightTab] = useState<'registers' | 'memory' | 'ide'>('registers')
   const [rightPanelWidth, setRightPanelWidth] = useState(460)
@@ -279,6 +283,7 @@ export function App() {
     }
     setError(null)
     setMenuOpen(false)
+    setActiveCpuModule(null)
     setWorkspaceView(view)
   }
 
@@ -323,21 +328,107 @@ export function App() {
     }
   }
 
-  function handleSaveAsm() {
+  async function saveTextWithExplorer(
+    defaultName: string,
+    extension: string,
+    filterLabel: string,
+    contents: string,
+  ): Promise<string | null> {
+    if (isTauriRuntime()) {
+      return saveTextFileDialog(defaultName, extension, filterLabel, contents)
+    }
+    const pickerWin = window as unknown as {
+      showSaveFilePicker?: (opts: unknown) => Promise<{
+        name: string
+        createWritable: () => Promise<{ write: (data: string) => Promise<void>; close: () => Promise<void> }>
+      }>
+    }
+    if (typeof pickerWin.showSaveFilePicker === 'function') {
+      try {
+        const handle = await pickerWin.showSaveFilePicker({
+          suggestedName: defaultName,
+          types: [
+            {
+              description: filterLabel,
+              accept: { 'text/plain': [`.${extension}`] },
+            },
+          ],
+        })
+        const writable = await handle.createWritable()
+        await writable.write(contents)
+        await writable.close()
+        return handle.name
+      } catch (err) {
+        if (err instanceof DOMException && err.name === 'AbortError') return null
+      }
+    }
+    const url = URL.createObjectURL(new Blob([contents], { type: 'text/plain;charset=utf-8' }))
+    const anchor = document.createElement('a')
+    anchor.href = url
+    anchor.download = defaultName
+    anchor.click()
+    window.setTimeout(() => URL.revokeObjectURL(url), 0)
+    return defaultName
+  }
+
+  async function handleOpenRonMenu() {
+    setMenuOpen(false)
+    if (!isTauriRuntime()) {
+      fileInputRef.current?.click()
+      return
+    }
+    try {
+      const opened = await openTextFileDialog('ron', 'Archivos RON')
+      if (!opened) return
+      await handleReadRon(opened.contents)
+      setFileStatus(`Circuito leído: ${opened.name}`)
+    } catch (err) {
+      setFileStatus(err instanceof Error ? err.message : 'No se pudo leer el archivo .ron')
+    }
+  }
+
+  async function handleOpenAsmMenu() {
+    setMenuOpen(false)
+    if (!isTauriRuntime()) {
+      asmFileInputRef.current?.click()
+      return
+    }
+    try {
+      const opened = await openTextFileDialog('asm', 'Archivos Ensamblador')
+      if (!opened) return
+      const isRtf = opened.contents.trimStart().startsWith('{\\rtf')
+      const imported = await importCbmmAsm(opened.contents)
+      setAsmSource(imported)
+      setAsmFileName(opened.name)
+      setAsmMode('asm')
+      setAsmMessage(undefined)
+      setAsmWarnings([])
+      setWorkspaceView('pc')
+      setRightTab('ide')
+      setFileStatus(
+        isRtf ? `Programa CBMM importado: ${opened.name}` : `Programa cargado: ${opened.name}`,
+      )
+    } catch (err) {
+      setFileStatus(err instanceof Error ? err.message : 'No se pudo abrir el archivo .asm')
+    }
+  }
+
+  async function handleSaveAsm() {
     setMenuOpen(false)
     try {
       const targetName = asmFileName.toLowerCase().endsWith('.asm')
         ? asmFileName
         : `${asmFileName}.asm`
-      const url = URL.createObjectURL(
-        new Blob([asmSource], { type: 'text/plain;charset=utf-8' }),
+      const savedPath = await saveTextWithExplorer(
+        targetName,
+        'asm',
+        'Archivos Ensamblador',
+        asmSource,
       )
-      const anchor = document.createElement('a')
-      anchor.href = url
-      anchor.download = targetName
-      anchor.click()
-      window.setTimeout(() => URL.revokeObjectURL(url), 0)
-      setFileStatus(`Archivo guardado: ${targetName}`)
+      if (!savedPath) return
+      const shortName = savedPath.split(/[/\\]/).pop() ?? targetName
+      setAsmFileName(shortName)
+      setFileStatus(`Archivo guardado: ${shortName}`)
     } catch (err) {
       setFileStatus(err instanceof Error ? err.message : 'No se pudo guardar el archivo .asm')
     }
@@ -347,15 +438,17 @@ export function App() {
     setMenuOpen(false)
     try {
       const text = await serializeCircuitRon(graph.nodes, graph.edges)
-      const url = URL.createObjectURL(new Blob([text], { type: 'text/plain;charset=utf-8' }))
-      const anchor = document.createElement('a')
-      anchor.href = url
-      anchor.download = 'newmand-circuito.ron'
-      anchor.click()
-      window.setTimeout(() => URL.revokeObjectURL(url), 0)
-      setFileStatus('Archivo RON exportado')
+      const savedPath = await saveTextWithExplorer(
+        'newmand-circuito.ron',
+        'ron',
+        'Archivos RON',
+        text,
+      )
+      if (!savedPath) return
+      const shortName = savedPath.split(/[/\\]/).pop() ?? 'newmand-circuito.ron'
+      setFileStatus(`Archivo RON guardado: ${shortName}`)
     } catch (err) {
-      setFileStatus(err instanceof Error ? err.message : 'No se pudo exportar el archivo')
+      setFileStatus(err instanceof Error ? err.message : 'No se pudo exportar el archivo .ron')
     }
   }
 
@@ -425,7 +518,7 @@ export function App() {
               role="menuitem"
               className="top-menu-item"
               disabled={controlsDisabled}
-              onClick={() => fileInputRef.current?.click()}
+              onClick={() => void handleOpenRonMenu()}
             >
               Abrir RON
             </button>
@@ -442,7 +535,7 @@ export function App() {
               type="button"
               role="menuitem"
               className="top-menu-item"
-              onClick={() => asmFileInputRef.current?.click()}
+              onClick={() => void handleOpenAsmMenu()}
             >
               Abrir archivo .asm
             </button>
@@ -450,7 +543,7 @@ export function App() {
               type="button"
               role="menuitem"
               className="top-menu-item"
-              onClick={handleSaveAsm}
+              onClick={() => void handleSaveAsm()}
             >
               Guardar en archivo
             </button>
@@ -482,6 +575,16 @@ export function App() {
         mode={workspaceView === 'pc' ? 'cpu' : 'empty'}
         topControls={paletteTopControls}
         statusNote={fileStatus}
+        activeModuleId={activeCpuModule ?? 'pc-root'}
+        onSelectModule={(moduleId) => {
+          if (moduleId === 'memory') {
+            setRightTab('memory')
+            return
+          }
+          const nextId = moduleId === 'pc-root' ? null : moduleId
+          setActiveCpuModule(nextId)
+          canvasRef.current?.selectSubcircuit(nextId)
+        }}
         onAdd={(item) => canvasRef.current?.addFromPalette(item)}
         onClearCanvas={() => canvasRef.current?.clearCanvas()}
       />
@@ -520,6 +623,13 @@ export function App() {
                 onGraphChange={onGraphChange}
                 loadedGraph={loadedGraph}
                 onError={setError}
+                onSubcircuitChange={setActiveCpuModule}
+                onOpenMemory={() => setRightTab('memory')}
+                onStepClock={() => void runAction(stepClock)}
+                onResetSimulation={() => {
+                  setRunning(false)
+                  void runAction(resetSimulation)
+                }}
                 topBar={
                   <SimulationControls
                     running={running}
@@ -635,3 +745,8 @@ export function App() {
 // Responsable: Max | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-15 14:00:00 -05:00
 // Responsable: Max | Agente: Antigravity | Modelo: Gemini 4 Neon (High) | Fecha: 2026-12-15 14:18:00 -05:00
 // Responsable: Max | Agente: Antigravity | Modelo: Gemini 4 Neon (High) | Fecha: 2026-12-15 15:25:00 -05:00
+// Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-15 20:11:59 -05:00
+// Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-15 23:16:00 -05:00
+// Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-15 23:27:00 -05:00
+// Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-15 23:36:00 -05:00
+// Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-15 23:57:00 -05:00

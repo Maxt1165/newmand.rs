@@ -1,15 +1,25 @@
-import { memo } from 'react'
-import { Handle, Position, type Node, type NodeProps } from '@xyflow/react'
+import { memo, useEffect, useState } from 'react'
+import { Handle, NodeResizer, Position, type Node, type NodeProps } from '@xyflow/react'
 
 export type ModuleData = {
   title: string
   value: string
-  family: 'register' | 'memory' | 'logic' | 'bus' | 'control' | 'stack' | 'gate' | 'pin' | 'timing'
+  family: 'register' | 'memory' | 'logic' | 'bus' | 'control' | 'stack' | 'gate' | 'pin' | 'timing' | 'note'
   subtitle?: string
   gateKind?: 'AND' | 'OR' | 'NOT' | 'XOR' | 'NAND' | 'NOR'
+  shape?: 'default' | 'mux' | 'ff' | 'splitter'
   activeBit?: number
   active?: boolean
   error?: boolean
+  compactCpu?: boolean
+  fixedSize?: boolean
+  canResize?: boolean
+  canInlineEdit?: boolean
+  onInlineRename?: (nodeId: string, nextTitle: string) => void
+  toggleable?: boolean
+  toggled?: boolean
+  toggleDisabled?: boolean
+  onToggle?: (nodeId: string) => void
 }
 
 function isPinOut(title: string): boolean {
@@ -158,7 +168,14 @@ export function AnsiPinSymbol({
   )
 }
 
-function ModuleNode({ data, selected }: NodeProps<Node<ModuleData>>) {
+function ModuleNode({ id, data, selected }: NodeProps<Node<ModuleData>>) {
+  const [editing, setEditing] = useState(false)
+  const [draft, setDraft] = useState(data.title)
+
+  useEffect(() => {
+    setDraft(data.title)
+  }, [data.title])
+
   if (data.family === 'gate' && data.gateKind) {
     return (
       <div
@@ -166,7 +183,14 @@ function ModuleNode({ data, selected }: NodeProps<Node<ModuleData>>) {
         title={data.title}
       >
         <span className="ansi-hover-label">{data.title}</span>
-        <Handle type="target" position={Position.Left} />
+        {data.gateKind === 'NOT' ? (
+          <Handle id="in" type="target" position={Position.Left} />
+        ) : (
+          <>
+            <Handle id="a" type="target" position={Position.Left} style={{ top: '30%' }} />
+            <Handle id="b" type="target" position={Position.Left} style={{ top: '70%' }} />
+          </>
+        )}
         <AnsiGateSymbol kind={data.gateKind} />
         <Handle type="source" position={Position.Right} />
       </div>
@@ -189,28 +213,210 @@ function ModuleNode({ data, selected }: NodeProps<Node<ModuleData>>) {
     )
   }
 
+  if (data.toggleable) {
+    return (
+      <div
+        className={`clk-pin-node ${data.toggled ? 'on' : ''} ${selected ? 'selected' : ''}`}
+        title={data.toggleDisabled ? 'Cambia a Modo Interacción para alternar esta señal' : data.title}
+      >
+        <span className="clk-pin-label">{data.title}</span>
+        <button
+          type="button"
+          className={`module-toggle-btn ${data.toggled ? 'on' : ''}`}
+          aria-pressed={Boolean(data.toggled)}
+          disabled={Boolean(data.toggleDisabled)}
+          onClick={(e) => {
+            e.stopPropagation()
+            if (data.toggleDisabled) return
+            data.onToggle?.(id)
+          }}
+          onDoubleClick={(e) => e.stopPropagation()}
+        >
+          <span className="module-toggle-dot" aria-hidden="true" />
+          {data.toggled ? 'ON' : 'OFF'}
+        </button>
+        <Handle type="source" position={Position.Right} />
+      </div>
+    )
+  }
+
+  if (data.shape === 'ff') {
+    return (
+      <div
+        className={`jk-ff-node ${data.canResize || data.fixedSize ? 'sized-node' : ''} ${data.active ? 'active' : ''} ${data.error ? 'error' : ''} ${selected ? 'selected' : ''}`}
+        title={data.title}
+      >
+        <NodeResizer isVisible={Boolean(selected && data.canResize)} minWidth={56} minHeight={56} />
+        <Handle id="j" type="target" position={Position.Left} style={{ top: '22%' }} />
+        <Handle id="clk" type="target" position={Position.Left} style={{ top: '50%' }} />
+        <Handle id="k" type="target" position={Position.Left} style={{ top: '78%' }} />
+        <svg className="jk-ff-clk-wedge" viewBox="0 0 8 12" aria-label="Reloj">
+          <polyline points="0,1 7,6 0,11" fill="none" stroke="currentColor" strokeWidth="1.6" />
+        </svg>
+        <div className="jk-ff-col jk-ff-left">
+          <span>J</span>
+          <span>K</span>
+        </div>
+        <div className="jk-ff-center">
+          <code>{data.value}</code>
+        </div>
+        <div className="jk-ff-col jk-ff-right">
+          <span>Q</span>
+          <span>Q̄</span>
+        </div>
+        <Handle type="source" position={Position.Right} style={{ top: '28%' }} />
+      </div>
+    )
+  }
+
+  const allowInlineEdit = Boolean(
+    data.canInlineEdit && (data.family === 'note' || (data.compactCpu && (data.family === 'register' || data.family === 'stack'))),
+  )
+
+  function commitRename() {
+    setEditing(false)
+    const trimmed = draft.trim()
+    if (trimmed && trimmed !== data.title) {
+      data.onInlineRename?.(id, trimmed)
+    } else {
+      setDraft(data.title)
+    }
+  }
+
+  if (data.family === 'note') {
+    return (
+      <div className={`note-node ${selected ? 'selected' : ''}`}>
+        <NodeResizer isVisible={Boolean(selected && data.canResize)} minWidth={60} minHeight={28} />
+        {editing && allowInlineEdit ? (
+          <input
+            className="module-inline-input"
+            value={draft}
+            autoFocus
+            onClick={(e) => e.stopPropagation()}
+            onDoubleClick={(e) => e.stopPropagation()}
+            onChange={(e) => setDraft(e.target.value)}
+            onBlur={commitRename}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') commitRename()
+              if (e.key === 'Escape') {
+                setDraft(data.title)
+                setEditing(false)
+              }
+            }}
+          />
+        ) : (
+          <span
+            className="note-node-text"
+            title={allowInlineEdit ? 'Doble clic para editar texto' : undefined}
+            onDoubleClick={(e) => {
+              if (!allowInlineEdit) return
+              e.stopPropagation()
+              setDraft(data.title)
+              setEditing(true)
+            }}
+          >
+            {data.title}
+          </span>
+        )}
+      </div>
+    )
+  }
+
+  const shapeClass = data.shape && data.shape !== 'default' ? `shape-${data.shape}` : ''
+
   return (
     <article
-      className={`module-node family-${data.family} ${data.active ? 'active' : ''} ${data.error ? 'error' : ''} ${selected ? 'selected' : ''}`}
+      className={`module-node family-${data.family} ${shapeClass} ${data.compactCpu ? 'compact-cpu' : ''} ${data.canResize || data.fixedSize ? 'sized-node' : ''} ${data.active ? 'active' : ''} ${data.error ? 'error' : ''} ${selected ? 'selected' : ''}`}
     >
-      <Handle type="target" position={Position.Left} />
-      <div className="module-node-head">
-        <small>{data.family.toUpperCase()}</small>
-        {data.subtitle && <span className="module-sub">{data.subtitle}</span>}
-      </div>
-      <strong>{data.title}</strong>
+      <NodeResizer isVisible={Boolean(selected && data.canResize)} minWidth={64} minHeight={36} />
+      {data.compactCpu ? (
+        <Handle id="left" type="target" position={Position.Left} />
+      ) : (
+        <>
+          <Handle id="left-1" type="target" position={Position.Left} style={{ top: '25%' }} />
+          <Handle id="left" type="target" position={Position.Left} style={{ top: '50%' }} />
+          <Handle id="left-2" type="target" position={Position.Left} style={{ top: '75%' }} />
+        </>
+      )}
+      <Handle id="top" type="source" position={Position.Top} />
+      {!data.compactCpu && (data.family === 'timing' || data.subtitle) && (
+        <div className="module-node-head">
+          {data.family === 'timing' && <small>Señales de temporización</small>}
+          {data.family !== 'timing' && data.subtitle && <span className="module-sub">{data.subtitle}</span>}
+        </div>
+      )}
+      {editing && allowInlineEdit ? (
+        <input
+          className="module-inline-input"
+          value={draft}
+          autoFocus
+          onClick={(e) => e.stopPropagation()}
+          onDoubleClick={(e) => e.stopPropagation()}
+          onChange={(e) => setDraft(e.target.value)}
+          onBlur={commitRename}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') commitRename()
+            if (e.key === 'Escape') {
+              setDraft(data.title)
+              setEditing(false)
+            }
+          }}
+        />
+      ) : (
+        <strong
+          title={allowInlineEdit ? 'Doble clic para editar el nombre' : undefined}
+          onDoubleClick={(e) => {
+            if (!allowInlineEdit) return
+            e.stopPropagation()
+            setDraft(data.title)
+            setEditing(true)
+          }}
+        >
+          {data.title}
+        </strong>
+      )}
       {data.family === 'timing' ? (
-        <div className="timing-leds" aria-label="Pulsos T0 a T7">
-          {Array.from({ length: 8 }, (_, bit) => (
-            <span key={bit} className={`timing-led ${data.activeBit === bit ? 'on' : ''}`}>
+        <div className="timing-leds timing-leds-4x4" aria-label="Señales T0 a T15">
+          {Array.from({ length: 16 }, (_, bit) => (
+            <span
+              key={bit}
+              className={`timing-led ${bit < 8 ? 'used' : 'unused'} ${data.activeBit === bit ? 'on' : ''}`}
+            >
               T{bit}
             </span>
           ))}
         </div>
       ) : (
-        <code>{data.value}</code>
+        !data.compactCpu && <code>{data.value}</code>
       )}
-      <Handle type="source" position={Position.Right} />
+      {data.toggleable && (
+        <button
+          type="button"
+          className={`module-toggle-btn ${data.toggled ? 'on' : ''}`}
+          aria-pressed={Boolean(data.toggled)}
+          disabled={Boolean(data.toggleDisabled)}
+          title={data.toggleDisabled ? 'Cambia a Modo Interacción para alternar esta señal' : undefined}
+          onClick={(e) => {
+            e.stopPropagation()
+            if (data.toggleDisabled) return
+            data.onToggle?.(id)
+          }}
+          onDoubleClick={(e) => e.stopPropagation()}
+        >
+          <span className="module-toggle-dot" aria-hidden="true" />
+          {data.toggled ? 'ON' : 'OFF'}
+        </button>
+      )}
+      <Handle id="bottom" type="source" position={Position.Bottom} />
+      {data.compactCpu ? (
+        <Handle id="right" type="source" position={Position.Right} />
+      ) : (
+        <>
+          <Handle id="right-1" type="source" position={Position.Right} style={{ top: '25%' }} />
+          <Handle id="right" type="source" position={Position.Right} style={{ top: '50%' }} />
+          <Handle id="right-2" type="source" position={Position.Right} style={{ top: '75%' }} />
+        </>
+      )}
     </article>
   )
 }
@@ -220,3 +426,13 @@ export default memo(ModuleNode)
 // Autoría de diseño: Ariana Martinez | Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-14 12:04:00 -05:00
 // Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-15 00:34:34 -05:00
 // Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-15 01:44:00 -05:00
+// Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Hydrogen (Medium) | Fecha: 2026-12-15 19:25:47 -05:00
+// Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-15 20:07:40 -05:00
+// Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-15 20:17:16 -05:00
+// Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-15 20:45:26 -05:00
+// Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-15 20:53:19 -05:00
+// Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-15 22:37:00 -05:00
+// Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-15 21:35:00 -05:00
+// Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-15 21:16:44 -05:00
+// Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-15 20:30:57 -05:00
+// Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-15 22:42:00 -05:00

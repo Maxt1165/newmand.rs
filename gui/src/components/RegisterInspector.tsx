@@ -36,7 +36,6 @@ export function RegisterInspector({ state }: Props) {
           <div className="register-tile" key={key}>
             <span>{label}</span>
             <code>{hex(state[key], bits)}h</code>
-            <small>{bits} bits</small>
           </div>
         ))}
       </div>
@@ -63,3 +62,4 @@ export function RegisterInspector({ state }: Props) {
 // Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-15 00:53:53 -05:00
 // Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-15 01:38:30 -05:00
 // Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-15 01:42:00 -05:00
+// Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Hydrogen (Medium) | Fecha: 2026-12-15 19:25:47 -05:00

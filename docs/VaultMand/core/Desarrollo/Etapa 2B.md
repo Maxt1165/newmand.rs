@@ -8,7 +8,7 @@ estado: borrador
 ---
 # Etapa 2B — Paneles de Depuración, Controles e Integración Visual
 
-Documentación de la implementación correspondiente al **Bloque 2B** de [[Ruta de Trabajo]], tomando como base los componentes diseñados por Ariana Martinez e integrándolos sobre la capa IPC de [[Etapa 2A]] y el núcleo `crates/core` ([[Etapa 1A]] y [[Etapa 1B]]). Las mejoras posteriores de modos de lienzo, evaluación combinacional sin reloj y refactorización al español se documentan en [[Etapa 3]].
+Documentación de la implementación correspondiente al **Bloque 2B** de [[Ruta de Trabajo]], tomando como base los componentes diseñados por Ariana Martinez e integrándolos sobre la capa IPC de [[Etapa 2A]] y el núcleo `crates/core` ([[Etapa 1A]] y [[Etapa 1B]]). Las mejoras posteriores de modos de lienzo, evaluación combinacional sin reloj y refactorización al español se documentan en [[Etapa 3 General]].
 
 ## ¿Qué se construye en esta etapa?
 

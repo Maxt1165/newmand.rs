@@ -7,7 +7,7 @@ estado: definido
 ---
 # Ajustes Visuales
 
-Registro de los ajustes visuales solicitados sobre la interfaz gráfica (`gui/`), tomando como base el desarrollo documentado en [[Etapa 2A]], [[Etapa 2B]] y [[Etapa 3]]. 
+Registro de los ajustes visuales solicitados sobre la interfaz gráfica (`gui/`), tomando como base el desarrollo documentado en [[Etapa 2A]], [[Etapa 2B]] y [[Etapa 3 General]]. 
 ## 1. Alcance y flujo de trabajo
 
 1. Definir y aprobar cada ajuste visual en este documento antes de modificar `gui/`.
@@ -96,3 +96,35 @@ Registro de los ajustes visuales solicitados sobre la interfaz gráfica (`gui/`)
 <!-- Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-15 01:25:00 -05:00 -->
 <!-- Responsable: Max | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-15 14:00:00 -05:00 -->
 <!-- Responsable: Max | Agente: Antigravity | Modelo: Gemini 4 Neon (High) | Fecha: 2026-12-15 14:25:00 -05:00 -->
+
+# Revisión 2
+
+### H. Pestaña Registros sin desplazamiento (`RegisterInspector`, `panels.css`)
+- **Vista estática:** eliminar el texto inferior de ancho en bits (`16 bits`, `12 bits`, `8 bits`) en las tarjetas de registros y ajustar el espaciado para que todo el contenido de la pestaña **Registros** quepa en pantalla sin barra de desplazamiento (*scroll*).
+- **Estado:** Aplicado — pendiente de validación visual por la usuaria (`gui/src/components/RegisterInspector.tsx`, `gui/src/components/panels.css`). Compilación y tipado verificados mediante `pnpm --dir gui build` (`tsc -b && vite build`, salida exitosa).
+
+### I. Nodo de señales de temporización (`ModuleNode`, `CircuitCanvas`, `circuit-canvas.css`)
+- **Cabecera del nodo `timing`:**
+  - Reemplazar `TIMING` por **«Señales de temporización»**.
+  - Eliminar el subtítulo `T0..T7`.
+  - Reemplazar `Secuencia · SC` por **`SC`**.
+- **Matriz `4 × 4` de círculos (`T0..T15`):**
+  - Mostrar las 16 señales ordenadas por filas (`T0..T3`, `T4..T7`, `T8..T11`, `T12..T15`) dentro de **círculos** con la etiqueta `Ti` centrada.
+  - Resaltar conforme a la paleta de colores (*Blueprint Académico*) los bordes de las señales efectivamente utilizadas (`T0..T7`), diferenciándolas de `T8..T15`; al activarse un pulso `Ti`, rellenar el círculo activo.
+  - Ajustar proporciones del nodo para que sea **más alto que ancho**.
+- **Estado:** Aplicado — pendiente de validación visual por la usuaria (`gui/src/components/ModuleNode.tsx`, `gui/src/components/CircuitCanvas.tsx`, `gui/src/components/circuit-canvas.css`). Compilación y tipado verificados mediante `pnpm --dir gui build` (`tsc -b && vite build`, salida exitosa).
+
+### J. Simplificación y edición en línea de nodos de registros y bus (`ModuleNode`, `CircuitCanvas`, `circuit-canvas.css`)
+- **Nodos de registros (`AR`, `PC`, `DR`, `AC`, `IR`, `TR`, `SP`):**
+  - Mostrar únicamente las siglas del registro (`AR`, `PC`, `DR`, `AC`, `IR`, `TR`, `SP`), retirando la etiqueta superior (`REGISTER`), los subtítulos (`12 bits`, `16 bits`, `S_SP → AR`) y la línea de valor (`000h`, `0000h`), ya que dichos valores se inspeccionan en la pestaña **Registros**.
+  - Permitir editar el nombre del registro directamente en el nodo mediante **doble clic**, habilitado únicamente en **Modo Edición**.
+- **Nodo de bus (`CTRL_BUS · 16b`):** simplificar a **`BUS`**, retirando la etiqueta superior y el subtítulo.
+- **Dimensiones compactas:** reducir el ancho/largo de estos nodos para que resulten más compactos en el lienzo.
+- **Estado:** Aplicado — pendiente de validación visual por la usuaria (`gui/src/components/ModuleNode.tsx`, `gui/src/components/CircuitCanvas.tsx`, `gui/src/components/circuit-canvas.css`). Compilación y tipado verificados mediante `pnpm --dir gui build` (`tsc -b && vite build`, salida exitosa).
+
+### K. Paleta jerárquica como navegador de niveles (`ComponentPalette`, `ModuleNode`, `CircuitCanvas`, `App`)
+- **Paleta de componentes (`ComponentPalette`):** ampliar el panel a `188px`; mostrar **Módulos** únicamente en la vista **Computadora** (`mode === 'cpu'`) como navegador jerárquico entre los niveles de detalle de `PC`, `Bus` y `Registros` (sin añadir nodos al lienzo y sin barra flotante de retorno); reemplazar los triángulos de colapsado por círculos indicadores encendidos (`.palette-dot.on`) cuando la sección está comprimida; y retirar la extensión `.circ` de todos los nombres visibles.
+- **Preservación de nodos, compuertas de 2 entradas y control `CLK` (`ModuleNode`, `circuit-canvas.css`):** retirar el texto superior de familia (`REGISTER`, `BUS`, `LOGIC`, etc.) y el botón en los nodos, conservando el estilo base original del panel de computadora (`width: 210px`) junto con los ajustes **I** y **J**; dotar a las compuertas ANSI de 2 entradas (`AND`, `OR`, `XOR`, `NAND`, `NOR`) de dos handles izquierdos (`a` al `30%`, `b` al `70%`); e incorporar botón `ON`/`OFF` en la señal de reloj (`CLK`) de los subcircuitos (véase [[Etapa 3B PC]]).
+- **Estado:** Aplicado — pendiente de validación visual por la usuaria (`gui/src/components/ComponentPalette.tsx`, `gui/src/components/ModuleNode.tsx`, `gui/src/components/CircuitCanvas.tsx`, `gui/src/components/circuit-canvas.css`, `gui/src/App.tsx`, `gui/src/data/cpuSubcircuits.ts`). Compilación y tipado verificados mediante `pnpm --dir gui build` (`tsc -b && vite build`, salida exitosa).
+
+<!-- Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-15 20:17:16 -05:00 -->

@@ -1,5 +1,6 @@
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { AnsiGateSymbol, AnsiPinSymbol, type ModuleData } from './ModuleNode'
+import type { CpuSubcircuitId } from '../data/cpuSubcircuits'
 
 export type PaletteItem = {
   idPrefix: string
@@ -10,32 +11,66 @@ export type PaletteItem = {
   gateKind?: ModuleData['gateKind']
 }
 
-const groups: Array<{ label: string; items: PaletteItem[] }> = [
+const gateItems: PaletteItem[] = [
+  { idPrefix: 'and', title: 'AND', family: 'gate', defaultValue: '0 & 0 → 0', gateKind: 'AND' },
+  { idPrefix: 'nand', title: 'NAND', family: 'gate', defaultValue: '!(0 & 0) → 1', gateKind: 'NAND' },
+  { idPrefix: 'or', title: 'OR', family: 'gate', defaultValue: '0 | 0 → 0', gateKind: 'OR' },
+  { idPrefix: 'nor', title: 'NOR', family: 'gate', defaultValue: '!(0 | 0) → 1', gateKind: 'NOR' },
+  { idPrefix: 'not', title: 'NOT', family: 'gate', defaultValue: '!0 → 1', gateKind: 'NOT' },
+  { idPrefix: 'xor', title: 'XOR', family: 'gate', defaultValue: '0 ^ 0 → 0', gateKind: 'XOR' },
+]
+
+const ioItems: PaletteItem[] = [
+  { idPrefix: 'pin-in', title: 'Pin IN', family: 'pin', defaultValue: '0', subtitle: 'Entrada' },
+  { idPrefix: 'pin-out', title: 'Pin OUT', family: 'pin', defaultValue: '0', subtitle: 'Salida' },
+]
+
+type ModuleNavEntry = {
+  id: 'pc-root' | CpuSubcircuitId
+  label: string
+  hint?: string
+}
+
+const topLevelCpuModules: ModuleNavEntry[] = [
+  { id: 'pc-root', label: 'General', hint: 'Nivel superior (PC.circ)' },
+  { id: 'control', label: 'UNDCTRL', hint: 'Unidad de Control (UC)' },
+  { id: 'memory', label: 'RAM', hint: '4096 × 16 · Memoria' },
+]
+
+const moduleNavTree: Array<{
+  id: string
+  label: string
+  items: ModuleNavEntry[]
+}> = [
   {
-    label: 'Compuertas',
+    id: 'alu',
+    label: 'ALU',
     items: [
-      { idPrefix: 'and', title: 'AND', family: 'gate', defaultValue: '0 & 0 → 0', gateKind: 'AND' },
-      { idPrefix: 'or', title: 'OR', family: 'gate', defaultValue: '0 | 0 → 0', gateKind: 'OR' },
-      { idPrefix: 'not', title: 'NOT', family: 'gate', defaultValue: '!0 → 1', gateKind: 'NOT' },
-      { idPrefix: 'xor', title: 'XOR', family: 'gate', defaultValue: '0 ^ 0 → 0', gateKind: 'XOR' },
-      { idPrefix: 'nand', title: 'NAND', family: 'gate', defaultValue: '!(0 & 0) → 1', gateKind: 'NAND' },
-      { idPrefix: 'nor', title: 'NOR', family: 'gate', defaultValue: '!(0 | 0) → 1', gateKind: 'NOR' },
+      { id: 'alu', label: 'ALU16Bits', hint: 'Nivel 1 ALU (16 bits)' },
+      { id: 'alu4', label: 'ALU4bits', hint: 'Nivel 2 ALU (4 bits)' },
+      { id: 'alu1', label: 'ALU1Bit', hint: 'Nivel 3 ALU (1 bit)' },
     ],
   },
   {
-    label: 'E/S',
+    id: 'bus',
+    label: 'Bus',
     items: [
-      { idPrefix: 'pin-in', title: 'Pin IN', family: 'pin', defaultValue: '0', subtitle: 'Entrada' },
-      { idPrefix: 'pin-out', title: 'Pin OUT', family: 'pin', defaultValue: '0', subtitle: 'Salida' },
+      { id: 'bus', label: 'Bus16Bits', hint: 'Nivel 1 Bus (16 bits)' },
+      { id: 'bus8-0l', label: 'Bus8Bits', hint: 'Nivel 2 Bus (8 bits)' },
     ],
   },
   {
-    label: 'Módulos',
+    id: 'registros',
+    label: 'Registros',
     items: [
-      { idPrefix: 'reg16', title: 'Reg 16b', family: 'register', defaultValue: '0000h', subtitle: 'L · C · I' },
-      { idPrefix: 'reg12', title: 'Reg 12b', family: 'register', defaultValue: '000h', subtitle: 'L · C · I' },
-      { idPrefix: 'alu-ext', title: 'ALU', family: 'logic', defaultValue: '0000h', subtitle: 'AND · ADD · SHF' },
-      { idPrefix: 'sp-ext', title: 'Pila / SP', family: 'stack', defaultValue: 'SP=000h', subtitle: 'Stack + MUX' },
+      { id: 'ar', label: 'AR', hint: 'RegLCI12Bits' },
+      { id: 'pc', label: 'PC', hint: 'RegLCI12Bits' },
+      { id: 'dr', label: 'DR', hint: 'RegLCI16Bits' },
+      { id: 'ac', label: 'AC', hint: 'RegLCI16Bits' },
+      { id: 'ir', label: 'IR', hint: 'RegLCI16Bits' },
+      { id: 'tr', label: 'TR', hint: 'RegLCI16Bits' },
+      { id: 'stack', label: 'SP', hint: 'Puntero de Pila' },
+      { id: 'modreg-ar-0', label: 'Registro 4 bits', hint: 'Nivel 2 Registros (ModReg4Bits)' },
     ],
   },
 ]
@@ -44,11 +79,34 @@ type Props = {
   mode: 'empty' | 'cpu'
   topControls?: ReactNode
   statusNote?: string
+  activeModuleId?: 'pc-root' | CpuSubcircuitId
+  onSelectModule?: (moduleId: 'pc-root' | CpuSubcircuitId) => void
   onAdd: (item: PaletteItem) => void
   onClearCanvas: () => void
 }
 
-export function ComponentPalette({ mode, topControls, statusNote, onAdd, onClearCanvas }: Props) {
+export function ComponentPalette({
+  mode,
+  topControls,
+  statusNote,
+  activeModuleId = 'pc-root',
+  onSelectModule,
+  onAdd,
+  onClearCanvas,
+}: Props) {
+  const [openGates, setOpenGates] = useState(true)
+  const [openIo, setOpenIo] = useState(true)
+  const [openModules, setOpenModules] = useState(true)
+  const [openSubgroups, setOpenSubgroups] = useState<Record<string, boolean>>({
+    alu: false,
+    bus: false,
+    registros: false,
+  })
+
+  function toggleSubgroup(id: string) {
+    setOpenSubgroups((prev) => ({ ...prev, [id]: !prev[id] }))
+  }
+
   return (
     <aside className="component-palette" aria-label="Paleta de componentes">
       {topControls && <div className="palette-top-bar">{topControls}</div>}
@@ -64,43 +122,130 @@ export function ComponentPalette({ mode, topControls, statusNote, onAdd, onClear
           )}
         </div>
         <div className="palette-groups">
-          {groups.map((group) => {
-            const iconGroup = group.items.every((item) => item.family === 'gate' || item.family === 'pin')
-            return (
-              <div className="palette-group" key={group.label}>
-                <small>{group.label}</small>
-                <div className={`palette-items ${iconGroup ? 'palette-items-icons' : ''}`}>
-                  {group.items.map((item) => {
-                    const isGate = item.family === 'gate' && item.gateKind
-                    const isPin = item.family === 'pin'
-                    return (
+          <div className="palette-group">
+            <button
+              type="button"
+              className="palette-group-toggle"
+              aria-expanded={openGates}
+              onClick={() => setOpenGates((v) => !v)}
+            >
+              <span>Compuertas</span>
+              <span className={`palette-dot ${!openGates ? 'on' : ''}`} aria-hidden="true" />
+            </button>
+            {openGates && (
+              <div className="palette-items palette-items-2col">
+                {gateItems.map((item) => (
+                  <button
+                    key={item.idPrefix}
+                    type="button"
+                    className="palette-btn palette-icon-btn"
+                    title={item.title}
+                    aria-label={item.title}
+                    onClick={() => onAdd(item)}
+                  >
+                    {item.gateKind && <AnsiGateSymbol kind={item.gateKind} className="palette-ansi-svg" />}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <div className="palette-group">
+            <button
+              type="button"
+              className="palette-group-toggle"
+              aria-expanded={openIo}
+              onClick={() => setOpenIo((v) => !v)}
+            >
+              <span>E/S</span>
+              <span className={`palette-dot ${!openIo ? 'on' : ''}`} aria-hidden="true" />
+            </button>
+            {openIo && (
+              <div className="palette-items palette-items-2col">
+                {ioItems.map((item) => (
+                  <button
+                    key={item.idPrefix}
+                    type="button"
+                    className="palette-btn palette-icon-btn"
+                    title={item.title}
+                    aria-label={item.title}
+                    onClick={() => onAdd(item)}
+                  >
+                    <AnsiPinSymbol
+                      direction={item.idPrefix === 'pin-out' ? 'out' : 'in'}
+                      value="0"
+                      compact
+                      className="palette-ansi-svg"
+                    />
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {mode === 'cpu' && (
+            <div className="palette-group">
+              <button
+                type="button"
+                className="palette-group-toggle"
+                aria-expanded={openModules}
+                onClick={() => setOpenModules((v) => !v)}
+              >
+                <span>Computadora</span>
+                <span className={`palette-dot ${!openModules ? 'on' : ''}`} aria-hidden="true" />
+              </button>
+              {openModules && (
+                <div className="palette-hierarchy">
+                  <div className="palette-items">
+                    {topLevelCpuModules.map((entry) => (
                       <button
-                        key={item.idPrefix}
+                        key={entry.id}
                         type="button"
-                        className={`palette-btn ${isGate || isPin ? 'palette-icon-btn' : ''}`}
-                        title={item.title}
-                        aria-label={item.title}
-                        onClick={() => onAdd(item)}
+                        className={`palette-btn ${activeModuleId === entry.id ? 'active' : ''}`}
+                        title={entry.hint ? `${entry.label} (${entry.hint})` : entry.label}
+                        aria-label={entry.label}
+                        onClick={() => onSelectModule?.(entry.id)}
                       >
-                        {isGate && item.gateKind ? (
-                          <AnsiGateSymbol kind={item.gateKind} className="palette-ansi-svg" />
-                        ) : isPin ? (
-                          <AnsiPinSymbol
-                            direction={item.idPrefix === 'pin-out' ? 'out' : 'in'}
-                            value="0"
-                            compact
-                            className="palette-ansi-svg"
-                          />
-                        ) : (
-                          item.title
-                        )}
+                        {entry.label}
                       </button>
+                    ))}
+                  </div>
+                  {moduleNavTree.map((sub) => {
+                    const isOpen = Boolean(openSubgroups[sub.id])
+                    return (
+                      <div className="palette-subgroup" key={sub.id}>
+                        <button
+                          type="button"
+                          className="palette-subgroup-toggle"
+                          aria-expanded={isOpen}
+                          onClick={() => toggleSubgroup(sub.id)}
+                        >
+                          <span>{sub.label}</span>
+                          <span className={`palette-dot ${!isOpen ? 'on' : ''}`} aria-hidden="true" />
+                        </button>
+                        {isOpen && (
+                          <div className="palette-items">
+                            {sub.items.map((entry) => (
+                              <button
+                                key={entry.id}
+                                type="button"
+                                className={`palette-btn ${activeModuleId === entry.id ? 'active' : ''}`}
+                                title={entry.hint ? `${entry.label} (${entry.hint})` : entry.label}
+                                aria-label={entry.label}
+                                onClick={() => onSelectModule?.(entry.id)}
+                              >
+                                {entry.label}
+                              </button>
+                            ))}
+                          </div>
+                        )}
+                      </div>
                     )
                   })}
                 </div>
-              </div>
-            )
-          })}
+              )}
+            </div>
+          )}
         </div>
       </div>
       {statusNote && (
@@ -117,3 +262,13 @@ export function ComponentPalette({ mode, topControls, statusNote, onAdd, onClear
 // Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-15 01:44:00 -05:00
 // Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-15 01:42:00 -05:00
 // Responsable: Max | Agente: Antigravity | Modelo: Gemini 4 Neon (High) | Fecha: 2026-12-15 14:18:00 -05:00
+// Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Hydrogen (Medium) | Fecha: 2026-12-15 19:25:47 -05:00
+// Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-15 20:07:40 -05:00
+// Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-15 20:11:59 -05:00
+// Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-15 20:45:26 -05:00
+// Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-15 20:50:59 -05:00
+// Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-15 21:00:55 -05:00
+// Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-15 21:16:44 -05:00
+// Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-15 23:16:00 -05:00
+// Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-15 23:27:00 -05:00
+// Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-15 23:45:00 -05:00
