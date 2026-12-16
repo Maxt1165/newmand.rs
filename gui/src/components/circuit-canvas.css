@@ -676,6 +676,68 @@
   background: var(--nm-surface);
 }
 
+.combinational-node {
+  width: 140px;
+  min-height: 100px;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+  padding: 8px 12px;
+  border: 1.5px solid var(--nm-border-strong);
+  border-radius: 8px;
+  background: var(--nm-surface);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+}
+
+.combinational-title {
+  text-align: center;
+  font: 600 11px var(--nm-font-mono);
+}
+
+.combinational-ports {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  min-height: 52px;
+}
+
+.combinational-port-column {
+  position: relative;
+  min-width: 42px;
+}
+
+.combinational-port {
+  position: absolute;
+  left: 0;
+  display: flex;
+  align-items: center;
+  height: 14px;
+  transform: translateY(-50%);
+}
+
+.combinational-port.output {
+  right: 0;
+  left: auto;
+  justify-content: flex-end;
+}
+
+.combinational-port small {
+  font: 9px var(--nm-font-mono);
+}
+
+.combinational-port .react-flow__handle-left {
+  left: -15px;
+}
+
+.combinational-port .react-flow__handle-right {
+  right: -15px;
+}
+
+.combinational-value {
+  text-align: center;
+  font: 10px var(--nm-font-mono);
+}
+
 .ansi-hover-label {
   position: absolute;
   bottom: calc(100% + 4px);
@@ -1078,6 +1140,24 @@
   pointer-events: none;
 }
 
+.palette-drag-ghost {
+  position: fixed;
+  transform: translate(-50%, -50%);
+  z-index: 9999;
+  pointer-events: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px 10px;
+  border-radius: 7px;
+  border: 1.5px solid var(--nm-accent);
+  background: var(--nm-surface);
+  color: var(--nm-text);
+  font: 600 12px var(--nm-font-mono);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.32);
+  opacity: 0.92;
+}
+
 @media (max-width: 960px) {
   .component-palette {
     width: 100%;
@@ -1125,3 +1205,5 @@
 /* Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-15 23:16:00 -05:00 */
 /* Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-15 23:36:00 -05:00 */
 /* Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-15 23:40:00 -05:00 */
+/* Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-16 01:25:00 -05:00 */
+/* Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-16 01:45:00 -05:00 */

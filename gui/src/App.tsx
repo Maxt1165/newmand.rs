@@ -24,6 +24,7 @@ import {
   stepClock,
   type AdvertenciaAsm,
   type AssembleCommandError,
+  type CircuitDefinitionDto,
   type CircuitGraphDto,
   type EstadisticasAsm,
   type EstandarCaso,
@@ -54,9 +55,14 @@ export function App() {
   const [asmStats, setAsmStats] = useState<EstadisticasAsm>({ irm: 0, irr: 0, ies: 0, irs: 0 })
   const [asmWarnings, setAsmWarnings] = useState<AdvertenciaAsm[]>([])
   const [asmSymbols, setAsmSymbols] = useState<Record<string, number>>({})
-  const [graph, setGraph] = useState<{ nodes: Node<ModuleData>[]; edges: Edge[] }>({
+  const [graph, setGraph] = useState<{
+    nodes: Node<ModuleData>[]
+    edges: Edge[]
+    definitions: CircuitDefinitionDto[]
+  }>({
     nodes: [],
     edges: [],
+    definitions: [],
   })
   const [loadedGraph, setLoadedGraph] = useState<CircuitGraphDto | null>(null)
   const [running, setRunning] = useState(false)
@@ -206,9 +212,12 @@ export function App() {
     }
   }, [running])
 
-  const onGraphChange = useCallback((nodes: Node<ModuleData>[], edges: Edge[]) => {
-    setGraph({ nodes, edges })
-  }, [])
+  const onGraphChange = useCallback(
+    (nodes: Node<ModuleData>[], edges: Edge[], definitions: CircuitDefinitionDto[] = []) => {
+      setGraph({ nodes, edges, definitions })
+    },
+    [],
+  )
 
   async function runAction(action: () => Promise<EstadoSimulacion>) {
     setBusy(true)
@@ -437,7 +446,7 @@ export function App() {
   async function handleSaveRon() {
     setMenuOpen(false)
     try {
-      const text = await serializeCircuitRon(graph.nodes, graph.edges)
+      const text = await serializeCircuitRon(graph.nodes, graph.edges, graph.definitions)
       const savedPath = await saveTextWithExplorer(
         'newmand-circuito.ron',
         'ron',
@@ -575,6 +584,7 @@ export function App() {
         mode={workspaceView === 'pc' ? 'cpu' : 'empty'}
         topControls={paletteTopControls}
         statusNote={fileStatus}
+        userCircuits={graph.definitions}
         activeModuleId={activeCpuModule ?? 'pc-root'}
         onSelectModule={(moduleId) => {
           if (moduleId === 'memory') {
@@ -585,7 +595,8 @@ export function App() {
           setActiveCpuModule(nextId)
           canvasRef.current?.selectSubcircuit(nextId)
         }}
-        onAdd={(item) => canvasRef.current?.addFromPalette(item)}
+        onAdd={(item, pos) => canvasRef.current?.addFromPalette(item, pos)}
+        onCreateSubcircuit={() => canvasRef.current?.createSubcircuit()}
         onClearCanvas={() => canvasRef.current?.clearCanvas()}
       />
 
@@ -750,3 +761,5 @@ export function App() {
 // Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-15 23:27:00 -05:00
 // Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-15 23:36:00 -05:00
 // Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-15 23:57:00 -05:00
+// Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-16 01:25:00 -05:00
+// Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-16 01:45:00 -05:00

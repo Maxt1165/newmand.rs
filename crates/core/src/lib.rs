@@ -14,7 +14,7 @@ mod tests;
 
 pub use alu::{Alu, AluOperation, AluResult};
 pub use bus::{AddressMux, Bus, BusDriver, BusSource};
-pub use circuito::{ResultadoCircuito, evaluar_circuito};
+pub use circuito::{EstadoCircuito, ResultadoCircuito, evaluar_circuito, evaluar_circuito_con_estado};
 pub use control::{Cpu, EstadoSimulacion, InterruptMode, decodificar_opcode};
 pub use error::ErrorNucleo;
 pub use logic::{
@@ -23,8 +23,8 @@ pub use logic::{
 };
 pub use memory::{Memory, MemoryControl};
 pub use persistence::{
-    ArchivoSimulacion, CircuitoConexion, CircuitoNodo, ErrorPersistencia, EsquemaCircuito,
-    EstadoInicial,
+    ArchivoSimulacion, CircuitoConexion, CircuitoNodo, DefinicionCircuito, ErrorPersistencia,
+    EsquemaCircuito, EstadoInicial, PuertoCircuito,
 };
 pub use registers::{Flags, Register12, Register16, Register8, RegisterControl, Registers};
 pub use stack::Stack;

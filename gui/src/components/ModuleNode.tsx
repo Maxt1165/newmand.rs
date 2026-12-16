@@ -4,7 +4,40 @@ import { Handle, NodeResizer, Position, type Node, type NodeProps } from '@xyflo
 export type ModuleData = {
   title: string
   value: string
-  family: 'register' | 'memory' | 'logic' | 'bus' | 'control' | 'stack' | 'gate' | 'pin' | 'timing' | 'note'
+  family:
+    | 'register'
+    | 'memory'
+    | 'logic'
+    | 'bus'
+    | 'control'
+    | 'stack'
+    | 'gate'
+    | 'pin'
+    | 'clock'
+    | 'timing'
+    | 'note'
+    | 'mux2'
+    | 'mux4'
+    | 'demux2'
+    | 'demux4'
+    | 'decoder2x4'
+    | 'decoder3x8'
+    | 'encoder4x2'
+    | 'encoder4x2-priority'
+    | 'subcircuit'
+    | 'half_adder'
+    | 'full_adder'
+    | 'adder_subtractor4'
+    | 'latch_sr_nand'
+    | 'latch_sr_nor'
+    | 'flipflop_sr'
+    | 'flipflop_d'
+    | 'flipflop_jk'
+    | 'flipflop_t'
+    | 'register4'
+    | 'register_load4'
+    | 'counter_async4'
+    | 'counter_sync4'
   subtitle?: string
   gateKind?: 'AND' | 'OR' | 'NOT' | 'XOR' | 'NAND' | 'NOR'
   shape?: 'default' | 'mux' | 'ff' | 'splitter'
@@ -20,6 +53,12 @@ export type ModuleData = {
   toggled?: boolean
   toggleDisabled?: boolean
   onToggle?: (nodeId: string) => void
+  definitionId?: string
+  customPorts?: {
+    inputs: Array<{ id: string; label: string }>
+    outputs: Array<{ id: string; label: string }>
+  }
+  pinDirection?: 'in' | 'out'
 }
 
 function isPinOut(title: string): boolean {
@@ -176,6 +215,80 @@ function ModuleNode({ id, data, selected }: NodeProps<Node<ModuleData>>) {
     setDraft(data.title)
   }, [data.title])
 
+  const ports: Record<string, { inputs: string[]; outputs: string[] }> = {
+    mux2: { inputs: ['d0', 'd1', 'sel'], outputs: ['y'] },
+    mux4: { inputs: ['d0', 'd1', 'd2', 'd3', 's1', 's0'], outputs: ['y'] },
+    demux2: { inputs: ['d', 'sel'], outputs: ['y0', 'y1'] },
+    demux4: { inputs: ['d', 's1', 's0'], outputs: ['y0', 'y1', 'y2', 'y3'] },
+    decoder2x4: { inputs: ['a1', 'a0'], outputs: ['y0', 'y1', 'y2', 'y3'] },
+    decoder3x8: { inputs: ['a2', 'a1', 'a0'], outputs: Array.from({ length: 8 }, (_, i) => `y${i}`) },
+    encoder4x2: { inputs: ['x0', 'x1', 'x2', 'x3'], outputs: ['b1', 'b0'] },
+    'encoder4x2-priority': { inputs: ['x0', 'x1', 'x2', 'x3'], outputs: ['b1', 'b0'] },
+    clock: { inputs: [], outputs: ['out'] },
+    half_adder: { inputs: ['a', 'b'], outputs: ['s', 'c'] },
+    full_adder: { inputs: ['a', 'b', 'ci'], outputs: ['s', 'co'] },
+    adder_subtractor4: {
+      inputs: ['a0', 'a1', 'a2', 'a3', 'b0', 'b1', 'b2', 'b3', 'm'],
+      outputs: ['s0', 's1', 's2', 's3', 'co'],
+    },
+    latch_sr_nand: { inputs: ['r_n', 's_n'], outputs: ['q', 'q_bar'] },
+    latch_sr_nor: { inputs: ['r', 's'], outputs: ['q', 'q_bar'] },
+    flipflop_sr: { inputs: ['s', 'r', 'clk'], outputs: ['q', 'q_bar'] },
+    flipflop_d: { inputs: ['d', 'clk'], outputs: ['q', 'q_bar'] },
+    flipflop_jk: { inputs: ['j', 'k', 'clk'], outputs: ['q', 'q_bar'] },
+    flipflop_t: { inputs: ['t', 'clk'], outputs: ['q', 'q_bar'] },
+    register4: { inputs: ['e0', 'e1', 'e2', 'e3', 'reset_n', 'clk'], outputs: ['q0', 'q1', 'q2', 'q3'] },
+    register_load4: { inputs: ['e0', 'e1', 'e2', 'e3', 'load', 'clk'], outputs: ['q0', 'q1', 'q2', 'q3'] },
+    counter_async4: { inputs: ['clk'], outputs: ['q0', 'q1', 'q2', 'q3'] },
+    counter_sync4: { inputs: ['enable', 'clk'], outputs: ['q0', 'q1', 'q2', 'q3'] },
+  }
+
+  const portSet =
+    ports[data.family] ??
+    (data.family === 'subcircuit' && data.customPorts
+      ? {
+          inputs: data.customPorts.inputs.map((port) => port.id),
+          outputs: data.customPorts.outputs.map((port) => port.id),
+        }
+      : undefined)
+  if (portSet) {
+    return (
+      <div className={`ansi-node combinational-node ${selected ? 'selected' : ''}`} title={data.title}>
+        <strong className="combinational-title">{data.title}</strong>
+        <div
+          className="combinational-ports"
+          style={{ minHeight: `${Math.max(portSet.inputs.length, portSet.outputs.length) * 16}px` }}
+        >
+          <div className="combinational-port-column">
+            {portSet.inputs.map((port, index) => (
+              <div
+                className="combinational-port"
+                key={port}
+                style={{ top: `${((index + 1) / (portSet.inputs.length + 1)) * 100}%` }}
+              >
+                <Handle id={port} type="target" position={Position.Left} />
+                <small>{data.customPorts?.inputs.find((candidate) => candidate.id === port)?.label ?? port}</small>
+              </div>
+            ))}
+          </div>
+          <div className="combinational-port-column">
+            {portSet.outputs.map((port, index) => (
+              <div
+                className="combinational-port output"
+                key={port}
+                style={{ top: `${((index + 1) / (portSet.outputs.length + 1)) * 100}%` }}
+              >
+                <small>{data.customPorts?.outputs.find((candidate) => candidate.id === port)?.label ?? port}</small>
+                <Handle id={port} type="source" position={Position.Right} />
+              </div>
+            ))}
+          </div>
+        </div>
+        <code className="combinational-value">{data.value}</code>
+      </div>
+    )
+  }
+
   if (data.family === 'gate' && data.gateKind) {
     return (
       <div
@@ -184,21 +297,21 @@ function ModuleNode({ id, data, selected }: NodeProps<Node<ModuleData>>) {
       >
         <span className="ansi-hover-label">{data.title}</span>
         {data.gateKind === 'NOT' ? (
-          <Handle id="in" type="target" position={Position.Left} />
+          <Handle id="in" type="target" position={Position.Left} style={{ top: '50%' }} />
         ) : (
           <>
-            <Handle id="a" type="target" position={Position.Left} style={{ top: '30%' }} />
-            <Handle id="b" type="target" position={Position.Left} style={{ top: '70%' }} />
+            <Handle id="in0" type="target" position={Position.Left} style={{ top: '30%' }} />
+            <Handle id="in1" type="target" position={Position.Left} style={{ top: '70%' }} />
           </>
         )}
         <AnsiGateSymbol kind={data.gateKind} />
-        <Handle type="source" position={Position.Right} />
+        <Handle id="out" type="source" position={Position.Right} />
       </div>
     )
   }
 
   if (data.family === 'pin') {
-    const dir = isPinOut(data.title) ? 'out' : 'in'
+    const dir = data.pinDirection ?? (isPinOut(data.title) ? 'out' : 'in')
     const displayVal: '0' | '1' = data.value === '1' ? '1' : '0'
     return (
       <div
@@ -206,9 +319,9 @@ function ModuleNode({ id, data, selected }: NodeProps<Node<ModuleData>>) {
         title={data.title}
       >
         <span className="ansi-hover-label">{data.title}</span>
-        {dir === 'out' && <Handle type="target" position={Position.Left} />}
+        {dir === 'out' && <Handle id="in" type="target" position={Position.Left} />}
         <AnsiPinSymbol direction={dir} value={displayVal} active={Boolean(data.active)} />
-        {dir === 'in' && <Handle type="source" position={Position.Right} />}
+        {dir === 'in' && <Handle id="out" type="source" position={Position.Right} />}
       </div>
     )
   }
@@ -436,3 +549,4 @@ export default memo(ModuleNode)
 // Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-15 21:16:44 -05:00
 // Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-15 20:30:57 -05:00
 // Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-15 22:42:00 -05:00
+// Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-16 01:26:00 -05:00

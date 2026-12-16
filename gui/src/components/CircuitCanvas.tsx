@@ -1,110 +1,99 @@
 import {
-  forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState, type ReactNode,
+  forwardRef,
+  useCallback,
+  useEffect,
+  useImperativeHandle,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
 } from 'react'
 import {
-  addEdge, Background, BackgroundVariant, ConnectionMode, Controls, MarkerType, MiniMap, ReactFlow,
-  reconnectEdge, useEdgesState, useNodesState, type Connection, type Edge, type Node,
+  addEdge,
+  Background,
+  BackgroundVariant,
+  ConnectionMode,
+  Controls,
+  MiniMap,
+  ReactFlow,
+  reconnectEdge,
+  useEdgesState,
+  useNodesState,
+  type Connection,
+  type Edge,
+  type Node,
+  type ReactFlowInstance,
 } from '@xyflow/react'
 import { CircSchematicView } from './CircSchematicView'
-import { EditableEdge, WireEditorContext, type EditableEdgeData } from './EditableEdge'
-import { LayoutEditorToolbar, type EdgePatch } from './LayoutEditorToolbar'
-import { LogisimWiringTool } from './LogisimWiringTool'
 import ModuleNode, { type ModuleData } from './ModuleNode'
-import { handleIdToSideAndRatio } from '../lib/orthogonalWire'
 import { ptKey, type CircComponent } from '../lib/logisimCirc'
 import type { PaletteItem } from './ComponentPalette'
 import { toCircuitGraphDto } from '../circuitRon'
-import { buildSubcircuitGraph, getSubcircuitLabel, type CpuSubcircuitId } from '../data/cpuSubcircuits'
-import { generalStartingEdges, generalStartingNodes } from '../data/generalCpuLayout'
+import type { CpuSubcircuitId } from '../data/cpuSubcircuits'
 import { getCircViewSpec, type UserCircInputs } from '../data/circDiagrams'
-import { evaluarCircuito, isTauriRuntime, type CircuitGraphDto } from '../ipc'
+import {
+  evaluarCircuito,
+  isTauriRuntime,
+  type CircuitDefinitionDto,
+  type CircuitGraphDto,
+  type ResultadoCircuito,
+} from '../ipc'
 import { normalizeCoreError, type ErrorVisual, type EstadoSimulacion } from '../types/EstadoSimulacion'
 
 export type CircuitCanvasHandle = {
-  addFromPalette: (item: PaletteItem) => void
+  addFromPalette: (item: PaletteItem, clientPos?: { clientX: number; clientY: number }) => void
   clearCanvas: () => void
+  createSubcircuit: () => void
   selectSubcircuit: (id: CpuSubcircuitId | null) => void
 }
 
 const nodeTypes = { module: ModuleNode }
-const edgeTypes = { editable: EditableEdge }
 
-/**
- * Vista habilitada para edición libre estilo Logisim (ver docs/VaultMand/frontend/Editor visual de diagramas.md).
- * Cambiar a 'general' o a un CpuSubcircuitId ('control', 'bus', 'alu', 'memory', etc.) para editar; 'none' fija todo.
- */
-const EDITABLE_LAYOUT_TARGET = 'none' as 'none' | 'general' | CpuSubcircuitId
+const combinationalFamilies = new Set<ModuleData['family']>([
+  'pin',
+  'clock',
+  'gate',
+  'mux2',
+  'mux4',
+  'demux2',
+  'demux4',
+  'decoder2x4',
+  'decoder3x8',
+  'encoder4x2',
+  'encoder4x2-priority',
+  'half_adder',
+  'full_adder',
+  'adder_subtractor4',
+  'latch_sr_nand',
+  'latch_sr_nor',
+  'flipflop_sr',
+  'flipflop_d',
+  'flipflop_jk',
+  'flipflop_t',
+  'register4',
+  'register_load4',
+  'counter_async4',
+  'counter_sync4',
+  'subcircuit',
+])
 
-const startingNodes: Node<ModuleData>[] = generalStartingNodes
-const startingEdges: Edge[] = generalStartingEdges
-
-function hex(value: number, width: number): string {
-  return `${value.toString(16).toUpperCase().padStart(width, '0')}h`
-}
+const loadedNodeFamilies = new Set<ModuleData['family']>([
+  'register',
+  'memory',
+  'logic',
+  'bus',
+  'control',
+  'stack',
+  'timing',
+  ...combinationalFamilies,
+])
 
 function isInputPin(node: Node<ModuleData>): boolean {
+  if (node.data.family === 'clock') return true
   if (node.data.family !== 'pin') return false
+  if (node.data.pinDirection) return node.data.pinDirection === 'in'
   const title = node.data.title.toUpperCase()
   return !title.includes('OUT') && !title.includes('SAL')
-}
-
-function formatNodeValue(id: string, state: EstadoSimulacion, fallback: string): string {
-  switch (id) {
-    case 'timing':
-      return `T${state.sc}`
-    case 'control':
-      return `C=${state.ciclos_totales}`
-    case 'memory':
-      return `AR=${hex(state.ar, 3)} · ${state.mem_read ? 'R' : state.mem_write ? 'W' : 'IDLE'}`
-    case 'ar':
-      return hex(state.ar, 3)
-    case 'pc':
-      return hex(state.pc, 3)
-    case 'dr':
-      return hex(state.dr, 4)
-    case 'alu':
-      return ''
-    case 'ac':
-      return hex(state.ac, 4)
-    case 'ir':
-      return `${hex(state.ir, 4)} · I=${state.i ? 1 : 0}`
-    case 'tr':
-      return hex(state.tr, 4)
-    case 'stack':
-      return `SP=${hex(state.sp, 3)} / ${hex(state.stack_limit, 3)}`
-    case 'bus':
-      return `S=${state.bus_sel.toString(2).padStart(3, '0')} · ${hex(state.bus_val, 4)}`
-    default:
-      return fallback
-  }
-}
-
-function isNodeActive(id: string, state: EstadoSimulacion): boolean {
-  switch (id) {
-    case 'timing':
-    case 'control':
-      return state.h
-    case 'memory':
-      return state.mem_read || state.mem_write
-    case 'bus':
-      return state.bus_sel !== 0
-    case 'ar':
-      return state.bus_sel === 1 || state.s_sp || state.sc === 0
-    case 'pc':
-      return state.bus_sel === 2 || state.sc === 0
-    case 'dr':
-      return state.bus_sel === 3
-    case 'ac':
-      return state.bus_sel === 4
-    case 'ir':
-      return state.bus_sel === 5 || state.sc === 2
-    case 'tr':
-      return state.bus_sel === 6
-    case 'stack':
-      return state.s_sp
-    default:
-      return false
-  }
 }
 
 function inferGateKind(etiqueta: string): ModuleData['gateKind'] {
@@ -125,7 +114,11 @@ type Props = {
   errorModule?: string
   loadedGraph?: CircuitGraphDto | null
   topBar?: ReactNode
-  onGraphChange?: (nodes: Node<ModuleData>[], edges: Edge[]) => void
+  onGraphChange?: (
+    nodes: Node<ModuleData>[],
+    edges: Edge[],
+    definitions: CircuitDefinitionDto[],
+  ) => void
   onError?: (error: ErrorVisual | null) => void
   onSubcircuitChange?: (id: CpuSubcircuitId | null) => void
   onOpenMemory?: () => void
@@ -150,43 +143,39 @@ export const CircuitCanvas = forwardRef<CircuitCanvasHandle, Props>(function Cir
   },
   ref,
 ) {
-  const [nodes, setNodes, onNodesChange] = useNodesState(
-    initialPreset === 'cpu' ? startingNodes : [],
-  )
-  const [edges, setEdges, onEdgesChange] = useEdgesState(
-    initialPreset === 'cpu' ? startingEdges : [],
-  )
+  const [nodes, setNodes, onNodesChange] = useNodesState<Node<ModuleData>>([])
+  const [edges, setEdges, onEdgesChange] = useEdgesState<Edge>([])
   const [canvasMode, setCanvasMode] = useState<'edit' | 'interact'>('edit')
-  const [wiringMode, setWiringMode] = useState(false)
-  const [subcircuitStack, setSubcircuitStack] = useState<CpuSubcircuitId[]>([])
-  const [subcircuitClkOn, setSubcircuitClkOn] = useState<boolean | undefined>(undefined)
+  const [currentSubcircuitId, setCurrentSubcircuitId] = useState<CpuSubcircuitId | null>(null)
   const [userCircInputs, setUserCircInputs] = useState<UserCircInputs>({
     toggles: {},
     clkPulseCount: 0,
     resetActive: false,
   })
-  const subcircuitStackRef = useRef(subcircuitStack)
-  subcircuitStackRef.current = subcircuitStack
-  const currentSubcircuitId = subcircuitStack.length > 0 ? subcircuitStack[subcircuitStack.length - 1] : null
-  const loadedSubcircuitRef = useRef<CpuSubcircuitId | null>(null)
-  const pcSnapshotRef = useRef<{ nodes: Node<ModuleData>[]; edges: Edge[] } | null>(null)
+  const [definitions, setDefinitions] = useState<CircuitDefinitionDto[]>(loadedGraph?.definiciones ?? [])
   const [pinInputs, setPinInputs] = useState<Record<string, boolean>>({})
-  const [evalResult, setEvalResult] = useState<{
-    nodos: Record<string, boolean>
-    cables: Record<string, boolean>
-  } | null>(null)
+  const [evalResult, setEvalResult] = useState<ResultadoCircuito | null>(null)
+
+  const sequentialStateRef = useRef<Record<string, boolean[]>>({})
+  const evaluationQueueRef = useRef<Promise<void>>(Promise.resolve())
+  const evaluationRequestRef = useRef(0)
+  const reactFlowInstanceRef = useRef<ReactFlowInstance<Node<ModuleData>, Edge> | null>(null)
   const seqRef = useRef(1)
   const nodesRef = useRef(nodes)
   const edgesRef = useRef(edges)
   const pinInputsRef = useRef(pinInputs)
+  const definitionsRef = useRef(definitions)
   nodesRef.current = nodes
   edgesRef.current = edges
   pinInputsRef.current = pinInputs
+  definitionsRef.current = definitions
+
   const historyRef = useRef<
     Array<{
       nodes: Node<ModuleData>[]
       edges: Edge[]
       pinInputs: Record<string, boolean>
+      definitions: CircuitDefinitionDto[]
     }>
   >([])
 
@@ -194,17 +183,10 @@ export const CircuitCanvas = forwardRef<CircuitCanvasHandle, Props>(function Cir
     historyRef.current = [
       ...historyRef.current.slice(-49),
       {
-        nodes: nodesRef.current.map((n) => ({
-          ...n,
-          position: { ...n.position },
-          style: n.style ? { ...n.style } : undefined,
-          data: { ...n.data },
-        })),
-        edges: edgesRef.current.map((e) => ({
-          ...e,
-          data: e.data ? { ...(e.data as Record<string, unknown>) } : undefined,
-        })),
+        nodes: nodesRef.current.map((n) => ({ ...n, position: { ...n.position }, data: { ...n.data } })),
+        edges: edgesRef.current.map((e) => ({ ...e })),
         pinInputs: { ...pinInputsRef.current },
+        definitions: [...definitionsRef.current],
       },
     ]
   }, [])
@@ -215,6 +197,7 @@ export const CircuitCanvas = forwardRef<CircuitCanvasHandle, Props>(function Cir
     setNodes(prev.nodes)
     setEdges(prev.edges)
     setPinInputs(prev.pinInputs)
+    setDefinitions(prev.definitions)
   }, [setNodes, setEdges])
 
   useEffect(() => {
@@ -243,101 +226,91 @@ export const CircuitCanvas = forwardRef<CircuitCanvasHandle, Props>(function Cir
   const selectedNode = useMemo(() => nodes.find((n) => n.selected) ?? null, [nodes])
   const selectedEdge = useMemo(() => edges.find((e) => e.selected) ?? null, [edges])
 
-  // Evaluar lógica combinacional en vivo (sin reloj) cuando hay pines o puertas en el lienzo
+  // Evalúa combinacionales al cambiar entradas y secuenciales al detectar flancos del reloj (Lienzo libre).
   const graphSignature = useMemo(() => {
-    if (currentSubcircuitId) return ''
-    const combinational = nodes.filter((n) => n.data.family === 'pin' || n.data.family === 'gate')
+    if (initialPreset === 'cpu') return ''
+    const combinational = nodes.filter((n) => combinationalFamilies.has(n.data.family))
     if (combinational.length === 0) return ''
-    const nSig = combinational.map((n) => `${n.id}:${n.data.family}:${n.data.title}`).join('|')
-    const eSig = edges.map((e) => `${e.id}:${e.source}->${e.target}`).join('|')
+    const nSig = combinational
+      .map((n) => `${n.id}:${n.data.family}:${n.data.title}:${n.data.gateKind ?? ''}`)
+      .join('|')
+    const eSig = edges
+      .map((e) => `${e.id}:${e.source}.${e.sourceHandle ?? ''}->${e.target}.${e.targetHandle ?? ''}`)
+      .join('|')
+    const dSig = definitions.map((definition) => `${definition.id}:${definition.nombre}`).join('|')
     const iSig = Object.entries(pinInputs)
       .sort(([a], [b]) => a.localeCompare(b))
       .map(([k, v]) => `${k}=${v ? 1 : 0}`)
       .join(',')
-    return `${nSig}##${eSig}##${iSig}`
-  }, [currentSubcircuitId, nodes, edges, pinInputs])
+    return `${nSig}##${eSig}##${iSig}##${dSig}`
+  }, [initialPreset, nodes, edges, pinInputs, definitions])
 
   useEffect(() => {
     if (!graphSignature) {
       setEvalResult(null)
+      sequentialStateRef.current = {}
       return
     }
     if (!isTauriRuntime()) return
-    const dto = toCircuitGraphDto(nodes, edges)
-    let cancelled = false
-    void evaluarCircuito(dto, pinInputs)
-      .then((res) => {
-        if (cancelled) return
-        setEvalResult(res)
-        onError?.(null)
-      })
-      .catch((err) => {
-        if (cancelled) return
-        onError?.(normalizeCoreError(err))
-      })
-    return () => {
-      cancelled = true
-    }
+    const dto = toCircuitGraphDto(nodes, edges, definitions)
+    const requestId = ++evaluationRequestRef.current
+    const entradas = { ...pinInputs }
+    evaluationQueueRef.current = evaluationQueueRef.current.then(async () => {
+      try {
+        const res = await evaluarCircuito(dto, entradas, sequentialStateRef.current)
+        sequentialStateRef.current = res.estado
+        if (requestId === evaluationRequestRef.current) {
+          setEvalResult(res)
+          onError?.(null)
+        }
+      } catch (err) {
+        if (requestId === evaluationRequestRef.current) {
+          setEvalResult(null)
+          onError?.(normalizeCoreError(err))
+        }
+      }
+    })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [graphSignature])
 
-  const renameNodeById = useCallback(
-    (nodeId: string, nextTitle: string) => {
-      pushHistory()
-      setNodes((current) =>
-        current.map((n) => (n.id === nodeId ? { ...n, data: { ...n.data, title: nextTitle } } : n)),
-      )
-    },
-    [pushHistory, setNodes],
-  )
-
-  const navigateToBreadcrumb = useCallback(
-    (index: number) => {
-      setWiringMode(false)
-      if (index < 0) {
-        loadedSubcircuitRef.current = null
-        setSubcircuitStack([])
-        if (pcSnapshotRef.current) {
-          setNodes(pcSnapshotRef.current.nodes)
-          setEdges(pcSnapshotRef.current.edges)
-          pcSnapshotRef.current = null
+  useEffect(() => {
+    if (initialPreset === 'cpu') return
+    setNodes((current) =>
+      current.map((node) => {
+        if (!combinationalFamilies.has(node.data.family)) {
+          return { ...node, data: { ...node.data, error: node.id === errorModule } }
         }
-        return
-      }
-      setSubcircuitStack((prev) => prev.slice(0, index + 1))
-    },
-    [setNodes, setEdges],
-  )
-
-  const selectSubcircuit = useCallback(
-    (id: CpuSubcircuitId | null) => {
-      if (initialPreset !== 'cpu') return
-      setWiringMode(false)
-      if (id === null) {
-        navigateToBreadcrumb(-1)
-        return
-      }
-      if (subcircuitStackRef.current.length === 0) {
-        pcSnapshotRef.current = {
-          nodes: nodesRef.current.map((n) => ({ ...n, position: { ...n.position }, data: { ...n.data } })),
-          edges: edgesRef.current.map((e) => ({ ...e })),
+        const val = evalResult?.nodos[node.id]
+        const outputValues = evalResult?.salidas[node.id]
+        const shownValue =
+          outputValues && Object.keys(outputValues).length > 1
+            ? Object.entries(outputValues)
+                .sort(([a], [b]) => a.localeCompare(b, undefined, { numeric: true }))
+                .map(([port, value]) => `${port}:${value ? 1 : 0}`)
+                .join(' ')
+            : undefined
+        const inputPin = isInputPin(node)
+        const nextValue = inputPin
+          ? `${pinInputs[node.id] ? '1' : '0'}`
+          : shownValue ?? (val !== undefined ? `${val ? '1' : '0'}` : node.data.value)
+        return {
+          ...node,
+          data: {
+            ...node.data,
+            value: nextValue,
+            active: inputPin ? Boolean(pinInputs[node.id]) : Boolean(val),
+            error: node.id === errorModule,
+          },
         }
-      }
-      if (id.startsWith('bus8-')) {
-        setSubcircuitStack(['bus', id])
-      } else if (id.startsWith('modreg-')) {
-        const reg = id.split('-')[1] as CpuSubcircuitId
-        setSubcircuitStack([reg, id])
-      } else {
-        setSubcircuitStack([id])
-      }
-    },
-    [initialPreset, navigateToBreadcrumb],
-  )
-
-  const toggleSubcircuitClk = useCallback(() => {
-    setSubcircuitClkOn((prev) => !(prev ?? false))
-  }, [])
+      }),
+    )
+    setEdges((current) =>
+      current.map((edge) => ({
+        ...edge,
+        animated: evalResult?.cables[edge.id] ?? false,
+      })),
+    )
+  }, [initialPreset, evalResult, pinInputs, errorModule, setNodes, setEdges])
 
   useEffect(() => {
     if (initialPreset === 'cpu') {
@@ -346,222 +319,102 @@ export const CircuitCanvas = forwardRef<CircuitCanvasHandle, Props>(function Cir
   }, [initialPreset, currentSubcircuitId, onSubcircuitChange])
 
   useEffect(() => {
-    if (initialPreset === 'cpu' && currentSubcircuitId) {
-      const spec = buildSubcircuitGraph(currentSubcircuitId, state ?? null, subcircuitClkOn)
-      const isSubcircuitTarget = currentSubcircuitId === EDITABLE_LAYOUT_TARGET
-      const canInlineSub = isSubcircuitTarget && canvasMode === 'edit'
-
-      if (isSubcircuitTarget && loadedSubcircuitRef.current === currentSubcircuitId) {
-        const specNodesById = new Map(spec.nodes.map((n) => [n.id, n]))
-        const specEdgesById = new Map(spec.edges.map((e) => [e.id, e]))
-        setNodes((current) =>
-          current.map((node) => {
-            const specNode = specNodesById.get(node.id)
-            if (!specNode) {
-              return {
-                ...node,
-                data: {
-                  ...node.data,
-                  canResize: canInlineSub,
-                  canInlineEdit: canInlineSub,
-                  onInlineRename: renameNodeById,
-                },
-              }
-            }
-            return {
-              ...node,
-              data: {
-                ...node.data,
-                value: specNode.data.value,
-                active: specNode.data.active,
-                activeBit: specNode.data.activeBit,
-                toggled: specNode.data.toggled,
-                fixedSize: true,
-                canResize: canInlineSub,
-                canInlineEdit: canInlineSub,
-                onInlineRename: renameNodeById,
-                toggleDisabled: canvasMode === 'edit',
-                onToggle:
-                  specNode.data.toggleable && canvasMode === 'interact' ? toggleSubcircuitClk : undefined,
-              },
-            }
-          }),
-        )
-        setEdges((current) =>
-          current.map((edge) => {
-            const specEdge = specEdgesById.get(edge.id)
-            const nextData =
-              edge.type === 'editable'
-                ? { ...(edge.data as EditableEdgeData | undefined), editable: canInlineSub }
-                : edge.data
-            return {
-              ...edge,
-              data: nextData,
-              animated: specEdge ? specEdge.animated : edge.animated,
-            }
-          }),
-        )
-        return
-      }
-
-      loadedSubcircuitRef.current = currentSubcircuitId
-      setNodes(
-        spec.nodes.map((n) => ({
-          ...n,
-          data: {
-            ...n.data,
-            fixedSize: isSubcircuitTarget ? true : n.data.fixedSize,
-            canResize: canInlineSub,
-            canInlineEdit: canInlineSub,
-            onInlineRename: renameNodeById,
-            toggleDisabled: canvasMode === 'edit',
-            onToggle: n.data.toggleable && canvasMode === 'interact' ? toggleSubcircuitClk : undefined,
-          },
-        })),
-      )
-      setEdges(
-        spec.edges.map((e) =>
-          e.type === 'editable'
-            ? { ...e, data: { ...(e.data as EditableEdgeData | undefined), editable: canInlineSub } }
-            : e,
-        ),
-      )
-      return
-    }
-    loadedSubcircuitRef.current = null
-    const canInline =
-      initialPreset === 'cpu' && !currentSubcircuitId && canvasMode === 'edit' && EDITABLE_LAYOUT_TARGET === 'general'
-    setNodes((current) =>
-      current.map((node) => {
-        if (node.data.family === 'pin' || node.data.family === 'gate') {
-          const val = evalResult?.nodos[node.id]
-          const nextValue =
-            val !== undefined
-              ? `${val ? '1' : '0'}`
-              : isInputPin(node)
-                ? `${pinInputs[node.id] ? '1' : '0'}`
-                : node.data.value
-          return {
-            ...node,
-            data: {
-              ...node.data,
-              value: nextValue,
-              active: Boolean(val),
-              error: node.id === errorModule,
-            },
-          }
-        }
-        return {
-          ...node,
-          data: {
-            ...node.data,
-            value: state ? formatNodeValue(node.id, state, node.data.value) : node.data.value,
-            activeBit: node.id === 'timing' && state ? state.sc % 16 : node.data.activeBit,
-            active: state ? isNodeActive(node.id, state) : false,
-            error: node.id === errorModule,
-            canResize: canInline,
-            canInlineEdit: canInline,
-            onInlineRename: renameNodeById,
-          },
-        }
-      }),
-    )
-
-    setEdges((current) =>
-      current.map((edge) => {
-        const nextData =
-          edge.type === 'editable'
-            ? { ...(edge.data as EditableEdgeData | undefined), editable: canInline }
-            : edge.data
-        const combActive = evalResult?.cables[edge.id]
-        if (combActive !== undefined) {
-          return { ...edge, data: nextData, animated: combActive }
-        }
-        if (!state) return { ...edge, data: nextData, animated: false }
-        return {
-          ...edge,
-          data: nextData,
-          animated:
-            (edge.id === 'memory-bus' && state.mem_read) ||
-            (edge.id === 'pc-bus' && state.bus_sel === 2) ||
-            (edge.id === 'ac-bus' && state.bus_sel === 4) ||
-            (edge.id === 'tr-bus' && state.bus_sel === 6) ||
-            (edge.id === 'stack-ar' && state.s_sp) ||
-            (edge.id === 'control-bus' && state.bus_sel !== 0),
-        }
-      }),
-    )
-  }, [
-    state,
-    evalResult,
-    pinInputs,
-    errorModule,
-    initialPreset,
-    currentSubcircuitId,
-    subcircuitClkOn,
-    canvasMode,
-    renameNodeById,
-    toggleSubcircuitClk,
-    setNodes,
-    setEdges,
-  ])
-
-  useEffect(() => {
-    onGraphChange?.(nodes, edges)
-  }, [nodes, edges, onGraphChange])
+    onGraphChange?.(nodes, edges, definitions)
+  }, [nodes, edges, definitions, onGraphChange])
 
   useEffect(() => {
     if (!loadedGraph) return
-    const families = new Set<ModuleData['family']>([
-      'register', 'memory', 'logic', 'bus', 'control', 'stack', 'gate', 'pin', 'timing',
-    ])
+    const definitionsById = new Map(
+      (loadedGraph.definiciones ?? []).map((definition) => [definition.id, definition]),
+    )
+    const gateKindsById = new Map(
+      loadedGraph.nodos
+        .filter((node) => node.tipo === 'gate' || node.tipo.startsWith('gate_'))
+        .map((node) => [
+          node.id,
+          node.tipo.startsWith('gate_')
+            ? (node.tipo.slice('gate_'.length).toUpperCase() as ModuleData['gateKind'])
+            : inferGateKind(node.etiqueta),
+        ]),
+    )
+    const legacyGateInputCounts = new Map<string, number>()
     setNodes(
       loadedGraph.nodos.map((node) => {
-        const fam = families.has(node.tipo as ModuleData['family'])
-          ? (node.tipo as ModuleData['family'])
+        const typedGate = node.tipo.startsWith('gate_')
+        const typedPin = node.tipo === 'pin_in' || node.tipo === 'pin_out'
+        const normalizedType = typedGate ? 'gate' : typedPin ? 'pin' : node.tipo
+        const fam = loadedNodeFamilies.has(normalizedType as ModuleData['family'])
+          ? (normalizedType as ModuleData['family'])
           : 'register'
+        const typedGateKind = typedGate
+          ? (node.tipo.slice('gate_'.length).toUpperCase() as ModuleData['gateKind'])
+          : undefined
         return {
           id: node.id,
           type: 'module',
           position: { x: node.x, y: node.y },
           data: {
             title: node.etiqueta,
-            value: fam === 'pin' ? '0' : '—',
+            value: fam === 'pin' || fam === 'clock' ? '0' : '—',
             family: fam,
-            gateKind: fam === 'gate' ? inferGateKind(node.etiqueta) : undefined,
+            gateKind: fam === 'gate' ? typedGateKind ?? inferGateKind(node.etiqueta) : undefined,
+            pinDirection: typedPin ? (node.tipo === 'pin_out' ? 'out' : 'in') : undefined,
+            definitionId: node.definicion_id ?? undefined,
+            customPorts:
+              node.definicion_id && definitionsById.has(node.definicion_id)
+                ? {
+                    inputs: definitionsById
+                      .get(node.definicion_id)!
+                      .entradas.map((port, index) => ({ id: `in${index}`, label: port.nombre })),
+                    outputs: definitionsById
+                      .get(node.definicion_id)!
+                      .salidas.map((port, index) => ({ id: `out${index}`, label: port.nombre })),
+                  }
+                : undefined,
           },
         }
       }),
     )
     setEdges(
-      loadedGraph.conexiones.map((edge) => ({
-        id: edge.id,
-        source: edge.origen,
-        target: edge.destino,
-        type: 'step',
-      })),
+      loadedGraph.conexiones.map((edge) => {
+        const gateKind = gateKindsById.get(edge.destino)
+        let targetHandle = edge.puerto_destino ?? 'in'
+        if (gateKind === 'NOT') {
+          targetHandle = 'in'
+        } else if (gateKind && targetHandle === 'in') {
+          const inputIndex = legacyGateInputCounts.get(edge.destino) ?? 0
+          legacyGateInputCounts.set(edge.destino, inputIndex + 1)
+          targetHandle = inputIndex === 0 ? 'in0' : 'in1'
+        }
+        return {
+          id: edge.id,
+          source: edge.origen,
+          sourceHandle: edge.puerto_origen ?? 'out',
+          target: edge.destino,
+          targetHandle,
+          type: 'step',
+        }
+      }),
     )
     setPinInputs({})
+    sequentialStateRef.current = {}
+    setDefinitions(loadedGraph.definiciones ?? [])
   }, [loadedGraph, setNodes, setEdges])
+
+  const selectSubcircuit = useCallback(
+    (id: CpuSubcircuitId | null) => {
+      if (initialPreset !== 'cpu') return
+      setCurrentSubcircuitId(id)
+    },
+    [initialPreset],
+  )
 
   const onConnect = useCallback(
     (connection: Connection) => {
       pushHistory()
-      setEdges((current) =>
-        addEdge(
-          initialPreset === 'cpu'
-            ? {
-                ...connection,
-                type: 'editable',
-                markerEnd: { type: MarkerType.ArrowClosed },
-                data: { editable: true, waypoints: [], routeMode: 'step' } satisfies EditableEdgeData,
-              }
-            : { ...connection, type: 'step' },
-          current,
-        ),
-      )
+      setEdges((current) => addEdge({ ...connection, type: 'step' }, current))
     },
-    [initialPreset, pushHistory, setEdges],
+    [pushHistory, setEdges],
   )
 
   const onReconnect = useCallback(
@@ -572,37 +425,47 @@ export const CircuitCanvas = forwardRef<CircuitCanvasHandle, Props>(function Cir
     [pushHistory, setEdges],
   )
 
-  function handleAddFromPalette(item: PaletteItem) {
+  function handleAddFromPalette(
+    item: PaletteItem,
+    clientPos?: { clientX: number; clientY: number },
+  ) {
     pushHistory()
     const idx = seqRef.current++
     const id = `${item.idPrefix}-${idx}`
+    const flowPos =
+      clientPos && reactFlowInstanceRef.current
+        ? reactFlowInstanceRef.current.screenToFlowPosition({
+            x: clientPos.clientX,
+            y: clientPos.clientY,
+          })
+        : null
+    const position = flowPos
+      ? { x: Math.round(flowPos.x - 32), y: Math.round(flowPos.y - 20) }
+      : { x: 180 + (idx % 4) * 45, y: 80 + (idx % 5) * 80 }
     const newNode: Node<ModuleData> = {
       id,
       type: 'module',
-      position: { x: 180 + ((idx % 4) * 45), y: 80 + ((idx % 5) * 80) },
+      position,
       data: {
         title: `${item.title} #${idx}`,
-        value: item.family === 'pin' ? '0' : item.defaultValue,
+        value: item.family === 'pin' || item.family === 'clock' ? '0' : item.defaultValue,
         family: item.family,
         subtitle: item.subtitle,
         gateKind: item.gateKind,
+        definitionId: item.definitionId,
+        customPorts: item.customPorts,
+        pinDirection: item.family === 'pin' ? (item.idPrefix === 'pin-out' ? 'out' : 'in') : undefined,
       },
     }
     setNodes((current) => [...current, newNode])
-    if (item.idPrefix === 'pin-in') {
+    if (item.idPrefix === 'pin-in' || item.family === 'clock') {
       setPinInputs((prev) => ({ ...prev, [id]: false }))
     }
   }
 
   function handleLoadCpu() {
-    pushHistory()
-    setWiringMode(false)
-    loadedSubcircuitRef.current = null
-    setSubcircuitStack([])
-    pcSnapshotRef.current = null
-    setNodes(startingNodes)
-    setEdges(startingEdges)
-    setPinInputs({})
+    setCurrentSubcircuitId(null)
+    setUserCircInputs({ toggles: {}, clkPulseCount: 0, resetActive: false })
     onError?.(null)
   }
 
@@ -611,17 +474,61 @@ export const CircuitCanvas = forwardRef<CircuitCanvasHandle, Props>(function Cir
     setNodes([])
     setEdges([])
     setPinInputs({})
+    sequentialStateRef.current = {}
     setEvalResult(null)
+    onError?.(null)
+  }
+
+  function saveSelectedAsSubcircuit() {
+    const selected = nodes.filter((node) => node.selected)
+    const targetNodes = selected.length >= 2 ? selected : nodes
+    if (targetNodes.length < 2) {
+      onError?.(
+        normalizeCoreError(new Error('Coloca o selecciona al menos dos componentes para crear una caja negra.')),
+      )
+      return
+    }
+    const inputPins = targetNodes.filter((node) => isInputPin(node))
+    const outputPins = targetNodes.filter((node) => node.data.family === 'pin' && !isInputPin(node))
+    if (inputPins.length === 0 || outputPins.length === 0) {
+      onError?.(normalizeCoreError(new Error('El circuito necesita al menos un Pin IN y un Pin OUT.')))
+      return
+    }
+    const nombre = window.prompt('Nombre de la caja negra (circuito reusable):')?.trim()
+    if (!nombre) return
+    const ids = new Set(targetNodes.map((node) => node.id))
+    const targetEdges = edges.filter((edge) => ids.has(edge.source) && ids.has(edge.target))
+    const definition: CircuitDefinitionDto = {
+      id: `subcircuit-${Date.now()}`,
+      nombre,
+      entradas: inputPins.map((node) => ({ nombre: node.data.title, nodo_pin: node.id })),
+      salidas: outputPins.map((node) => ({ nombre: node.data.title, nodo_pin: node.id })),
+      circuito: toCircuitGraphDto(targetNodes, targetEdges, definitions),
+    }
+    pushHistory()
+    setDefinitions((current) => [...current, definition])
     onError?.(null)
   }
 
   useImperativeHandle(ref, () => ({
     addFromPalette: handleAddFromPalette,
     clearCanvas: handleClearCanvas,
+    createSubcircuit: saveSelectedAsSubcircuit,
     selectSubcircuit,
   }))
 
   function togglePin(nodeId: string) {
+    const node = nodes.find((candidate) => candidate.id === nodeId)
+    if (node?.data.family === 'clock') {
+      const clockIds = nodes
+        .filter((candidate) => candidate.data.family === 'clock')
+        .map((candidate) => candidate.id)
+      setPinInputs((prev) => ({
+        ...prev,
+        ...Object.fromEntries(clockIds.map((id) => [id, !prev[id]])),
+      }))
+      return
+    }
     setPinInputs((prev) => ({ ...prev, [nodeId]: !prev[nodeId] }))
   }
 
@@ -629,83 +536,7 @@ export const CircuitCanvas = forwardRef<CircuitCanvasHandle, Props>(function Cir
     if (!selectedNode) return
     pushHistory()
     setNodes((current) =>
-      current.map((n) =>
-        n.id === selectedNode.id ? { ...n, data: { ...n.data, title: nextTitle } } : n,
-      ),
-    )
-  }
-
-  function handleAddTextNote() {
-    pushHistory()
-    const idx = seqRef.current++
-    const id = `note-${idx}`
-    const newNode: Node<ModuleData> = {
-      id,
-      type: 'module',
-      position: { x: 220 + ((idx % 4) * 30), y: 120 + ((idx % 4) * 30) },
-      style: { width: 120, height: 34 },
-      data: {
-        title: 'Etiqueta',
-        value: '',
-        family: 'note',
-        canResize: true,
-        canInlineEdit: true,
-        onInlineRename: renameNodeById,
-      },
-    }
-    setNodes((current) => [...current, newNode])
-  }
-
-  function updateSelectedEdge(patch: EdgePatch) {
-    if (!selectedEdge) return
-    pushHistory()
-    setEdges((current) =>
-      current.map((e) => {
-        if (e.id !== selectedEdge.id) return e
-        const prevData = (e.data as EditableEdgeData | undefined) ?? { editable: true, waypoints: [], routeMode: 'step' }
-        const srcSide = patch.sourceHandle ? handleIdToSideAndRatio(patch.sourceHandle) : null
-        const tgtSide = patch.targetHandle ? handleIdToSideAndRatio(patch.targetHandle) : null
-        const nextData: EditableEdgeData = {
-          ...prevData,
-          ...(patch.routeMode !== undefined ? { routeMode: patch.routeMode } : {}),
-          ...(patch.clearWaypoints ? { waypoints: [] } : {}),
-          ...(srcSide
-            ? {
-                waypoints: [],
-                sourceAnchor: { kind: 'node', nodeId: e.source, side: srcSide.side, ratio: srcSide.ratio },
-              }
-            : {}),
-          ...(tgtSide
-            ? {
-                waypoints: [],
-                targetAnchor: { kind: 'node', nodeId: e.target, side: tgtSide.side, ratio: tgtSide.ratio },
-              }
-            : {}),
-        }
-        const arrowMarkers =
-          patch.arrowMode === 'none'
-            ? { markerStart: undefined, markerEnd: undefined }
-            : patch.arrowMode === 'end'
-              ? { markerStart: undefined, markerEnd: { type: MarkerType.ArrowClosed } }
-              : patch.arrowMode === 'both'
-                ? {
-                    markerStart: { type: MarkerType.ArrowClosed },
-                    markerEnd: { type: MarkerType.ArrowClosed },
-                  }
-                : {}
-        return {
-          ...e,
-          ...(patch.label !== undefined ? { label: patch.label } : {}),
-          ...(e.type !== 'editable' && patch.routeMode !== undefined ? { type: patch.routeMode } : {}),
-          ...(e.type === 'editable' ? { data: nextData } : {}),
-          ...(patch.sourceHandle !== undefined ? { sourceHandle: patch.sourceHandle } : {}),
-          ...(patch.targetHandle !== undefined ? { targetHandle: patch.targetHandle } : {}),
-          ...(patch.strokeWidth !== undefined
-            ? { style: { ...e.style, strokeWidth: patch.strokeWidth } }
-            : {}),
-          ...arrowMarkers,
-        }
-      }),
+      current.map((n) => (n.id === selectedNode.id ? { ...n, data: { ...n.data, title: nextTitle } } : n)),
     )
   }
 
@@ -729,19 +560,8 @@ export const CircuitCanvas = forwardRef<CircuitCanvasHandle, Props>(function Cir
   }
 
   const isLight = theme === 'light'
-
   const isEditMode = canvasMode === 'edit'
-  const isCpuEditTarget =
-    initialPreset === 'cpu' &&
-    ((!currentSubcircuitId && EDITABLE_LAYOUT_TARGET === 'general') ||
-      (currentSubcircuitId !== null && currentSubcircuitId === EDITABLE_LAYOUT_TARGET))
-  const isCpuFreeEdit = isEditMode && isCpuEditTarget
-  const isCpuLockedLayout =
-    initialPreset === 'cpu' &&
-    (!currentSubcircuitId || currentSubcircuitId === EDITABLE_LAYOUT_TARGET) &&
-    !isCpuFreeEdit
-  const effectiveEdit = initialPreset === 'empty' ? isEditMode : isCpuFreeEdit
-  const activeWiring = isCpuFreeEdit && wiringMode
+
   const circViewSpec = useMemo(
     () =>
       initialPreset === 'cpu'
@@ -749,7 +569,6 @@ export const CircuitCanvas = forwardRef<CircuitCanvasHandle, Props>(function Cir
         : null,
     [initialPreset, currentSubcircuitId, state, userCircInputs],
   )
-  const isCircSchematic = circViewSpec !== null
 
   const handleToggleCircInput = useCallback(
     (comp: CircComponent) => {
@@ -780,20 +599,12 @@ export const CircuitCanvas = forwardRef<CircuitCanvasHandle, Props>(function Cir
       if (labelUp === 'RESET' || labelUp === 'RST') {
         if (onResetSimulation && state) {
           onResetSimulation()
-          setUserCircInputs((prev) => ({
-            ...prev,
-            resetActive: false,
-            clkPulseCount: 0,
-          }))
+          setUserCircInputs((prev) => ({ ...prev, resetActive: false, clkPulseCount: 0 }))
           return
         }
         setUserCircInputs((prev) => {
           const nextReset = !prev.resetActive
-          return {
-            ...prev,
-            resetActive: nextReset,
-            clkPulseCount: nextReset ? 0 : prev.clkPulseCount,
-          }
+          return { ...prev, resetActive: nextReset, clkPulseCount: nextReset ? 0 : prev.clkPulseCount }
         })
         return
       }
@@ -810,16 +621,9 @@ export const CircuitCanvas = forwardRef<CircuitCanvasHandle, Props>(function Cir
     [onStepClock, onResetSimulation, state],
   )
 
-  const nextWireId = useCallback(() => `wire-${seqRef.current++}`, [])
-  const wireEditorCtx = useMemo(
-    () => ({ pushHistory, wiringMode: activeWiring }),
-    [pushHistory, activeWiring],
-  )
-
   function switchCanvasMode(mode: 'edit' | 'interact') {
     setCanvasMode(mode)
     if (mode === 'interact') {
-      setWiringMode(false)
       setNodes((current) => current.map((n) => (n.selected ? { ...n, selected: false } : n)))
       setEdges((current) => current.map((e) => (e.selected ? { ...e, selected: false } : e)))
     }
@@ -827,7 +631,7 @@ export const CircuitCanvas = forwardRef<CircuitCanvasHandle, Props>(function Cir
 
   return (
     <section
-      className={`canvas-shell ${isEditMode ? 'mode-edit' : 'mode-interact'} ${isCpuFreeEdit ? 'cpu-free-layout' : ''} ${isCpuLockedLayout ? 'cpu-locked-layout' : ''}`}
+      className={`canvas-shell ${isEditMode ? 'mode-edit' : 'mode-interact'}`}
       aria-label="Canvas del datapath"
     >
       <div className="canvas-workspace">
@@ -880,26 +684,28 @@ export const CircuitCanvas = forwardRef<CircuitCanvasHandle, Props>(function Cir
             )}
           </div>
 
-          {!isCircSchematic && effectiveEdit && (selectedNode || selectedEdge || isCpuFreeEdit) && (
-            <LayoutEditorToolbar
-              viewName={
-                initialPreset === 'cpu'
-                  ? currentSubcircuitId
-                    ? getSubcircuitLabel(currentSubcircuitId)
-                    : 'computadora'
-                  : 'lienzo'
-              }
-              selectedNode={selectedNode}
-              selectedEdge={selectedEdge}
-              nodes={nodes}
-              edges={edges}
-              onRenameNode={renameSelectedNode}
-              onUpdateEdge={updateSelectedEdge}
-              onAddNote={isCpuFreeEdit ? handleAddTextNote : undefined}
-              wiringMode={isCpuFreeEdit ? activeWiring : undefined}
-              onToggleWiringMode={isCpuFreeEdit ? () => setWiringMode((prev) => !prev) : undefined}
-              onDeleteSelection={deleteSelection}
-            />
+          {initialPreset === 'empty' && isEditMode && (selectedNode || selectedEdge) && (
+            <div className="canvas-edit-bar" role="toolbar" aria-label="Editar selección">
+              {selectedNode ? (
+                <label>
+                  Nombre
+                  <input
+                    value={selectedNode.data.title}
+                    onChange={(event) => renameSelectedNode(event.target.value)}
+                  />
+                </label>
+              ) : (
+                <span>Cable seleccionado: {selectedEdge?.id}</span>
+              )}
+              {selectedNode && nodes.filter((node) => node.selected).length > 1 && (
+                <button type="button" onClick={saveSelectedAsSubcircuit}>
+                  Guardar selección como caja
+                </button>
+              )}
+              <button type="button" className="danger-btn" onClick={deleteSelection}>
+                Eliminar
+              </button>
+            </div>
           )}
 
           {circViewSpec ? (
@@ -919,29 +725,35 @@ export const CircuitCanvas = forwardRef<CircuitCanvasHandle, Props>(function Cir
               }}
             />
           ) : (
-            <WireEditorContext.Provider value={wireEditorCtx}>
-              <ReactFlow
+            <ReactFlow
               nodes={nodes}
               edges={edges}
               nodeTypes={nodeTypes}
-              edgeTypes={edgeTypes}
+              onInit={(instance) => {
+                reactFlowInstanceRef.current = instance
+              }}
               onNodesChange={onNodesChange}
               onEdgesChange={onEdgesChange}
-              onConnect={effectiveEdit && initialPreset !== 'cpu' ? onConnect : undefined}
-              onReconnect={effectiveEdit && initialPreset !== 'cpu' ? onReconnect : undefined}
+              onConnect={isEditMode ? onConnect : undefined}
+              onReconnect={isEditMode ? onReconnect : undefined}
+              isValidConnection={(connection) => {
+                if (!connection.targetHandle) return true
+                return !edges.some(
+                  (edge) =>
+                    edge.target === connection.target && edge.targetHandle === connection.targetHandle,
+                )
+              }}
               connectionMode={ConnectionMode.Loose}
-              edgesReconnectable={effectiveEdit && initialPreset !== 'cpu'}
+              edgesReconnectable={isEditMode}
               reconnectRadius={10}
-              snapToGrid={isCpuFreeEdit}
-              snapGrid={[5, 5]}
               onNodeDragStart={() => {
-                if (effectiveEdit) pushHistory()
+                if (isEditMode) pushHistory()
               }}
               onNodesDelete={() => {
-                if (effectiveEdit) pushHistory()
+                if (isEditMode) pushHistory()
               }}
               onEdgesDelete={() => {
-                if (effectiveEdit) pushHistory()
+                if (isEditMode) pushHistory()
               }}
               onNodeClick={(_event, node) => {
                 if (!isEditMode && isInputPin(node)) togglePin(node.id)
@@ -950,25 +762,17 @@ export const CircuitCanvas = forwardRef<CircuitCanvasHandle, Props>(function Cir
               fitViewOptions={{ padding: 0.14 }}
               minZoom={0.35}
               maxZoom={1.6}
-              nodesDraggable={effectiveEdit && !activeWiring}
-              nodesConnectable={effectiveEdit && initialPreset !== 'cpu'}
-              elementsSelectable={effectiveEdit && !activeWiring}
-              deleteKeyCode={effectiveEdit ? ['Delete', 'Backspace'] : null}
+              nodesDraggable={isEditMode}
+              nodesConnectable={isEditMode}
+              elementsSelectable={isEditMode}
+              deleteKeyCode={isEditMode ? ['Delete', 'Backspace'] : null}
             >
               <Background
                 variant={BackgroundVariant.Dots}
-                gap={initialPreset === 'cpu' ? 10 : 12}
+                gap={12}
                 size={1.5}
                 color={isLight ? '#9eb2cc' : '#2a3d5c'}
               />
-              {initialPreset === 'cpu' && (
-                <LogisimWiringTool
-                  active={activeWiring}
-                  onExit={() => setWiringMode(false)}
-                  onPushHistory={pushHistory}
-                  nextEdgeId={nextWireId}
-                />
-              )}
               <MiniMap
                 style={{ width: 160, height: 120 }}
                 nodeColor={(node) =>
@@ -984,9 +788,8 @@ export const CircuitCanvas = forwardRef<CircuitCanvasHandle, Props>(function Cir
                 }
                 maskColor={isLight ? 'rgba(240,245,252,.72)' : 'rgba(11,18,32,.78)'}
               />
-                <Controls showInteractive={false} />
-              </ReactFlow>
-            </WireEditorContext.Provider>
+              <Controls showInteractive={false} />
+            </ReactFlow>
           )}
         </div>
       </div>
@@ -995,33 +798,7 @@ export const CircuitCanvas = forwardRef<CircuitCanvasHandle, Props>(function Cir
 })
 
 // Autoría de diseño: Ariana Martinez | Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-14 12:20:00 -05:00
-// Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-15 00:19:48 -05:00
-// Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-15 00:34:34 -05:00
-// Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-15 01:07:34 -05:00
-// Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-15 01:25:00 -05:00
-// Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-15 01:42:00 -05:00
-// Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-15 01:44:00 -05:00
-// Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-15 01:47:30 -05:00
-// Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-15 01:49:00 -05:00
-// Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-15 01:56:00 -05:00
-// Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-15 01:57:00 -05:00
-// Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-15 02:00:00 -05:00
-// Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-15 02:00:30 -05:00
-// Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-15 02:01:00 -05:00
-// Responsable: Max | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-15 14:00:00 -05:00
 // Responsable: Max | Agente: Antigravity | Modelo: Gemini 4 Neon (High) | Fecha: 2026-12-15 14:18:00 -05:00
-// Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Hydrogen (Medium) | Fecha: 2026-12-15 19:25:47 -05:00
-// Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-15 20:11:59 -05:00
-// Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-15 20:17:16 -05:00
-// Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-15 20:30:57 -05:00
-// Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-15 20:50:59 -05:00
-// Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-15 21:00:55 -05:00
-// Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-15 21:16:44 -05:00
-// Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-15 21:22:01 -05:00
-// Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Carbon (Medium) | Fecha: 2026-12-15 21:31:30 -05:00
-// Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-15 22:38:00 -05:00
-// Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-15 22:42:00 -05:00
-// Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-15 22:58:00 -05:00
-// Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-15 23:16:00 -05:00
-// Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-15 23:27:00 -05:00
-// Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-15 23:36:00 -05:00
+// Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-16 01:30:00 -05:00
+// Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-16 01:39:00 -05:00
+// Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-16 01:44:00 -05:00

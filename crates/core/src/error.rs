@@ -40,6 +40,9 @@ pub enum ErrorNucleo {
 
     #[error("Ciclo combinacional detectado en el circuito")]
     CicloCombinacional,
+
+    #[error("Circuito inválido: {0}")]
+    CircuitoInvalido(String),
 }
 
 // Autoría de diseño: Ariana Martinez | Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-14 01:39:45 -05:00

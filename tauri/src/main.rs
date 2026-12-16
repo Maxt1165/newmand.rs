@@ -124,15 +124,27 @@ mod win_file_dialog {
         out
     }
 
-    pub fn save_file(default_name: &str, ext: &str, filter_label: &str) -> Option<PathBuf> {
+    fn run_dialog(
+        is_save: bool,
+        default_name: Option<&str>,
+        ext: &str,
+        filter_label: &str,
+    ) -> Option<PathBuf> {
         let mut file_buf = vec![0u16; 4096];
-        let initial: Vec<u16> = OsString::from(default_name).encode_wide().collect();
-        let copy_len = initial.len().min(file_buf.len() - 1);
-        file_buf[..copy_len].copy_from_slice(&initial[..copy_len]);
+        if let Some(name) = default_name {
+            let initial: Vec<u16> = OsString::from(name).encode_wide().collect();
+            let copy_len = initial.len().min(file_buf.len() - 1);
+            file_buf[..copy_len].copy_from_slice(&initial[..copy_len]);
+        }
 
         let filter = build_filter(filter_label, ext);
-        let title = to_wide_null("Guardar archivo");
+        let title = to_wide_null(if is_save { "Guardar archivo" } else { "Abrir archivo" });
         let def_ext = to_wide_null(ext.trim_start_matches('.'));
+        let flags = if is_save {
+            OFN_EXPLORER | OFN_OVERWRITEPROMPT | OFN_PATHMUSTEXIST | OFN_NOCHANGEDIR
+        } else {
+            OFN_EXPLORER | OFN_FILEMUSTEXIST | OFN_PATHMUSTEXIST | OFN_NOCHANGEDIR
+        };
 
         let mut ofn = OpenFileNameW {
             l_struct_size: std::mem::size_of::<OpenFileNameW>() as u32,
@@ -148,7 +160,7 @@ mod win_file_dialog {
             n_max_file_title: 0,
             lpstr_initial_dir: core::ptr::null(),
             lpstr_title: title.as_ptr(),
-            flags: OFN_EXPLORER | OFN_OVERWRITEPROMPT | OFN_PATHMUSTEXIST | OFN_NOCHANGEDIR,
+            flags,
             n_file_offset: 0,
             n_file_extension: 0,
             lpstr_def_ext: def_ext.as_ptr(),
@@ -160,7 +172,13 @@ mod win_file_dialog {
             flags_ex: 0,
         };
 
-        let ok = unsafe { GetSaveFileNameW(&mut ofn) };
+        let ok = unsafe {
+            if is_save {
+                GetSaveFileNameW(&mut ofn)
+            } else {
+                GetOpenFileNameW(&mut ofn)
+            }
+        };
         if ok == 0 {
             return None;
         }
@@ -168,44 +186,12 @@ mod win_file_dialog {
         Some(PathBuf::from(OsString::from_wide(&file_buf[..end])))
     }
 
+    pub fn save_file(default_name: &str, ext: &str, filter_label: &str) -> Option<PathBuf> {
+        run_dialog(true, Some(default_name), ext, filter_label)
+    }
+
     pub fn open_file(ext: &str, filter_label: &str) -> Option<PathBuf> {
-        let mut file_buf = vec![0u16; 4096];
-        let filter = build_filter(filter_label, ext);
-        let title = to_wide_null("Abrir archivo");
-        let def_ext = to_wide_null(ext.trim_start_matches('.'));
-
-        let mut ofn = OpenFileNameW {
-            l_struct_size: std::mem::size_of::<OpenFileNameW>() as u32,
-            hwnd_owner: core::ptr::null_mut(),
-            h_instance: core::ptr::null_mut(),
-            lpstr_filter: filter.as_ptr(),
-            lpstr_custom_filter: core::ptr::null_mut(),
-            n_max_cust_filter: 0,
-            n_filter_index: 1,
-            lpstr_file: file_buf.as_mut_ptr(),
-            n_max_file: file_buf.len() as u32,
-            lpstr_file_title: core::ptr::null_mut(),
-            n_max_file_title: 0,
-            lpstr_initial_dir: core::ptr::null(),
-            lpstr_title: title.as_ptr(),
-            flags: OFN_EXPLORER | OFN_FILEMUSTEXIST | OFN_PATHMUSTEXIST | OFN_NOCHANGEDIR,
-            n_file_offset: 0,
-            n_file_extension: 0,
-            lpstr_def_ext: def_ext.as_ptr(),
-            l_cust_data: 0,
-            lpfn_hook: core::ptr::null_mut(),
-            lp_template_name: core::ptr::null(),
-            pv_reserved: core::ptr::null_mut(),
-            dw_reserved: 0,
-            flags_ex: 0,
-        };
-
-        let ok = unsafe { GetOpenFileNameW(&mut ofn) };
-        if ok == 0 {
-            return None;
-        }
-        let end = file_buf.iter().position(|&c| c == 0).unwrap_or(file_buf.len());
-        Some(PathBuf::from(OsString::from_wide(&file_buf[..end])))
+        run_dialog(false, None, ext, filter_label)
     }
 }
 
@@ -513,8 +499,9 @@ fn save_circuit(
 fn evaluar_circuito(
     circuito: EsquemaCircuito,
     entradas: HashMap<String, bool>,
+    estado: HashMap<String, Vec<bool>>,
 ) -> Result<ResultadoCircuito, ErrorNucleo> {
-    newmand_core::evaluar_circuito(&circuito, &entradas)
+    newmand_core::evaluar_circuito_con_estado(&circuito, &entradas, &estado)
 }
 
 #[tauri::command]
@@ -622,6 +609,7 @@ mod tests {
                     etiqueta: "PC".into(),
                     x: 10.0,
                     y: 20.0,
+                    definicion_id: None,
                 },
                 CircuitoNodo {
                     id: "pc".into(),
@@ -629,9 +617,11 @@ mod tests {
                     etiqueta: "PC2".into(),
                     x: 30.0,
                     y: 40.0,
+                    definicion_id: None,
                 },
             ],
             conexiones: vec![],
+            definiciones: vec![],
         };
         assert!(validar_circuito(&dup).is_err());
 
@@ -642,12 +632,16 @@ mod tests {
                 etiqueta: "PC".into(),
                 x: 10.0,
                 y: 20.0,
+                definicion_id: None,
             }],
             conexiones: vec![CircuitoConexion {
                 id: "e1".into(),
                 origen: "pc".into(),
+                puerto_origen: None,
                 destino: "inexistente".into(),
+                puerto_destino: None,
             }],
+            definiciones: vec![],
         };
         assert!(validar_circuito(&broken).is_err());
     }
@@ -663,8 +657,10 @@ mod tests {
                 etiqueta: "PC".into(),
                 x: 55.0,
                 y: 70.0,
+                definicion_id: None,
             }],
             conexiones: vec![],
+            definiciones: vec![],
         };
         validar_circuito(&graph).unwrap();
 
@@ -712,3 +708,4 @@ mod tests {
 // AutorÃ­a de diseÃ±o: Ariana Martinez | Responsable: Lesly MuÃ±oz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-14 11:32:00 -05:00
 // Responsable: Max | Agente: Antigravity | Modelo: Gemini 4 Neon (High) | Fecha: 2026-12-15 15:10:00 -05:00
 // Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-15 23:56:00 -05:00
+// Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-16 01:25:00 -05:00

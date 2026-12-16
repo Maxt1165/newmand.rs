@@ -85,6 +85,20 @@ export function getCircViewSpec(
   const busVal = (state?.bus_val ?? 0) & 0xffff
   const clkVal = userInputs.toggles['clk'] ?? 0
 
+  const evalUndCtrlPin = () => {
+    const ucDiagram = getCachedDiagram('uc', undCtrlCircXml, 'UC')
+    const ucEval = evaluateCircDiagram(ucDiagram, {
+      inputs: {
+        '110,190': ir,
+        '170,550': effectiveSc,
+        '150,640': clkVal,
+        '380,680': userInputs.resetActive ? 1 : 0,
+      },
+      powered: true,
+    })
+    return (x: number, y: number) => ucEval.pointValues.get(ptKey(x, y))?.value ?? 0
+  }
+
   // 1. Computadora -> General (PC.circ)
   if (viewId === 'pc-root') {
     let diagram = diagramCache.get('pc-main-t7')
@@ -116,18 +130,7 @@ export function getCircViewSpec(
       diagram = { ...base, components, wires }
       diagramCache.set('pc-main-t7', diagram)
     }
-    const ucDiagram = getCachedDiagram('uc', undCtrlCircXml, 'UC')
-    const ucEval = evaluateCircDiagram(ucDiagram, {
-      inputs: {
-        '110,190': ir,
-        '170,550': effectiveSc,
-        '150,640': clkVal,
-        '380,680': userInputs.resetActive ? 1 : 0,
-      },
-      powered: true,
-    })
-
-    const ucPin = (x: number, y: number) => ucEval.pointValues.get(ptKey(x, y))?.value ?? 0
+    const ucPin = evalUndCtrlPin()
     const sVal = (state?.ciclos_totales ?? 0) > 0 ? busSel : ucPin(990, 130)
     const tBits = 1 << (effectiveSc % 8)
     const memOut = busSel === 7 ? busVal : 0
@@ -411,34 +414,12 @@ export function getCircViewSpec(
     }
   }
 
+  const regValues: Record<string, number> = { ar, pc, dr, ac, ir, tr, stack: sp }
   const is12 = viewId === 'ar' || viewId === 'pc' || viewId === 'stack'
-  const regVal =
-    viewId === 'ar'
-      ? ar
-      : viewId === 'pc'
-        ? pc
-        : viewId === 'dr'
-          ? dr
-          : viewId === 'ac'
-            ? ac
-            : viewId === 'ir'
-              ? ir
-              : viewId === 'tr'
-                ? tr
-                : sp
+  const regVal = regValues[viewId] ?? 0
 
-  // Evaluar UC para reflejar señales reales clear / load / inc del registro concreto
-  const ucDiagram = getCachedDiagram('uc', undCtrlCircXml, 'UC')
-  const ucEval = evaluateCircDiagram(ucDiagram, {
-    inputs: {
-      '110,190': ir,
-      '170,550': effectiveSc,
-      '150,640': clkVal,
-      '380,680': userInputs.resetActive ? 1 : 0,
-    },
-    powered: true,
-  })
-  const ucOut = (x: number, y: number) => ucEval.pointValues.get(ptKey(x, y))?.value ?? 0
+  // Evaluar UC para reflejar señales reales Limpiar / Cargar / Incrementar del registro concreto
+  const ucOut = evalUndCtrlPin()
   const liveLoad =
     viewId === 'ar'
       ? ucOut(900, 310)

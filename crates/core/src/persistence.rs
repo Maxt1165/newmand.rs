@@ -13,19 +13,42 @@ pub struct CircuitoNodo {
     pub etiqueta: String,
     pub x: f64,
     pub y: f64,
+    #[serde(default)]
+    pub definicion_id: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct CircuitoConexion {
     pub id: String,
     pub origen: String,
+    #[serde(default)]
+    pub puerto_origen: Option<String>,
     pub destino: String,
+    #[serde(default)]
+    pub puerto_destino: Option<String>,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct EsquemaCircuito {
     pub nodos: Vec<CircuitoNodo>,
     pub conexiones: Vec<CircuitoConexion>,
+    #[serde(default)]
+    pub definiciones: Vec<DefinicionCircuito>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PuertoCircuito {
+    pub nombre: String,
+    pub nodo_pin: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct DefinicionCircuito {
+    pub id: String,
+    pub nombre: String,
+    pub entradas: Vec<PuertoCircuito>,
+    pub salidas: Vec<PuertoCircuito>,
+    pub circuito: Box<EsquemaCircuito>,
 }
 
 fn default_stack_limit() -> u16 {

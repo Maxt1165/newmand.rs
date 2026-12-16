@@ -1,9 +1,37 @@
 import { invoke } from '@tauri-apps/api/core'
 import type { EstadoSimulacion } from './types/EstadoSimulacion'
 
+export type CircuitNodeDto = {
+  id: string
+  tipo: string
+  etiqueta: string
+  x: number
+  y: number
+  definicion_id?: string | null
+}
+
+export type CircuitConnectionDto = {
+  id: string
+  origen: string
+  puerto_origen: string | null
+  destino: string
+  puerto_destino: string | null
+}
+
+export type CircuitPortDto = { nombre: string; nodo_pin: string }
+
+export type CircuitDefinitionDto = {
+  id: string
+  nombre: string
+  entradas: CircuitPortDto[]
+  salidas: CircuitPortDto[]
+  circuito: CircuitGraphDto
+}
+
 export type CircuitGraphDto = {
-  nodos: Array<{ id: string; tipo: string; etiqueta: string; x: number; y: number }>
-  conexiones: Array<{ id: string; origen: string; destino: string }>
+  nodos: CircuitNodeDto[]
+  conexiones: CircuitConnectionDto[]
+  definiciones?: CircuitDefinitionDto[]
 }
 
 export type LoadedCircuitResponse = {
@@ -61,6 +89,8 @@ export type AssembleCommandError =
 export type ResultadoCircuito = {
   nodos: Record<string, boolean>
   cables: Record<string, boolean>
+  salidas: Record<string, Record<string, boolean>>
+  estado: Record<string, boolean[]>
 }
 
 export function isTauriRuntime(): boolean {
@@ -167,9 +197,10 @@ export async function saveCircuit(circuito: CircuitGraphDto | null): Promise<str
 export async function evaluarCircuito(
   circuito: CircuitGraphDto,
   entradas: Record<string, boolean>,
+  estado: Record<string, boolean[]> = {},
 ): Promise<ResultadoCircuito> {
   ensureTauri()
-  return invoke<ResultadoCircuito>('evaluar_circuito', { circuito, entradas })
+  return invoke<ResultadoCircuito>('evaluar_circuito', { circuito, entradas, estado })
 }
 
 export type OpenedTextFile = {
@@ -207,3 +238,4 @@ export async function openTextFileDialog(
 // Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-14 11:32:00 -05:00
 // Responsable: Max | Agente: Antigravity | Modelo: Gemini 4 Neon (High) | Fecha: 2026-12-15 15:10:00 -05:00
 // Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-15 23:57:00 -05:00
+// Responsable: Lesly Muñoz | Agente: Antigravity | Modelo: Gemini 4 Neon (Medium) | Fecha: 2026-12-16 01:25:00 -05:00

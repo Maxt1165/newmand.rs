@@ -42,6 +42,7 @@ export type ErrorNucleoCode =
   | 'CpuDetenida'
   | 'LecturaSinDato'
   | 'CicloCombinacional'
+  | 'CircuitoInvalido'
   | 'Otro'
 
 export type ErrorVisual = {
@@ -137,6 +138,13 @@ export function normalizeCoreError(raw: unknown): ErrorVisual {
         code: 'SelectorBusInvalido',
         message: `Selector de bus inválido: ${String(obj.SelectorBusInvalido)}.`,
         component: 'bus',
+      }
+    }
+
+    if ('CircuitoInvalido' in obj) {
+      return {
+        code: 'CircuitoInvalido',
+        message: String(obj.CircuitoInvalido),
       }
     }
 
