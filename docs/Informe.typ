@@ -252,21 +252,42 @@ Ante estas limitaciones, la incorporación de un módulo de pila por hardware en
 == Computadora Básica de Morris Mano
 
 === Memoria, registros y flip-flops de apoyo
-// Indicaciones: Memoria principal `4096 × 16` bits (`000h`–`FFFh`), registros (`DR`, `AR`, `AC`, `IR`, `PC`, `TR`, `INPR`, `OUTR`) con controles `L`/`C`/`I`, y Flip-flops de apoyo (`I`, `E`, `IEN`, `FGI`, `FGO`, `R`, `H`).
+
+La Computadora Básica de Morris Mano es un modelo didáctico que permite estudiar la organización interna de un computador. Su memoria principal contiene 4096 palabras de 16 bits y utiliza direcciones desde `000h` hasta `FFFh`. En esta arquitectura, instrucciones y datos comparten la memoria, mientras los registros guardan temporalmente direcciones, instrucciones y resultados durante la ejecución (Mano, 1993).
+
+Cada registro cumple una función específica. `AR` (Address Register) conserva la dirección de memoria que se consulta; `PC` (Program Counter) señala la siguiente instrucción; `DR` (Data Register) mantiene una palabra leída; `AC` (Accumulator) guarda operandos y resultados; `IR` (Instruction Register) contiene la instrucción en curso; y `TR` (Temporary Register) ofrece almacenamiento temporal. Como las direcciones tienen 12 bits, se pueden representar 4096 posiciones. Los registros de datos e instrucciones trabajan con palabras de 16 bits, mientras que `INPR` y `OUTR`, destinados a entrada y salida, manejan 8 bits.
+
+Los registros reciben señales de control que determinan si deben cargarse, limpiarse o incrementarse. Además, los flip-flops de apoyo conservan estados de un bit que la unidad de control consulta durante la ejecución. En el modelo de Morris Mano, `I` representa el direccionamiento indirecto; `E` guarda el acarreo de la ALU; `IEN` habilita las interrupciones; `FGI` y `FGO` indican el estado de los dispositivos de entrada y salida; `R` señala una solicitud de interrupción; y `H` representa la detención del procesador. Así se distinguen los datos que procesa la máquina de las condiciones que guían su funcionamiento.
 
 === Bus común, ALU y Unidad de Control
-// Indicaciones: Bus común de 16 bits (`S2 S1 S0`), operaciones de la ALU y acarreo `E`, contador de secuencia (`SC`, `T0..T15`) y decodificador (`D0..D7`).
+
+Una vez identificados los registros, el bus común puede entenderse como una ruta compartida para trasladar palabras entre ellos y la memoria. Un selector determina qué fuente utiliza el bus en cada momento; esto reduce la necesidad de conectar directamente cada registro con todos los demás. Para que el valor transportado sea inequívoco, solo una fuente debe transmitir a la vez. Si dos fuentes intentan ocupar el bus simultáneamente, se produce una contención.
+
+Los datos que llegan al acumulador pueden procesarse mediante la unidad aritmético-lógica (ALU). En el modelo, esta unidad realiza operaciones como suma, AND, complemento y desplazamientos. El flip-flop `E` puede participar como bit de acarreo: conserva el bit que excede el ancho de una suma y puede intercambiar el bit que sale del acumulador durante un desplazamiento. La ALU, por tanto, transforma datos y actualiza las condiciones asociadas al resultado.
+
+La unidad de control organiza las operaciones en microoperaciones, es decir, acciones sencillas como transferir un valor entre registros, leer memoria o activar la ALU. El contador de secuencia `SC` distingue los tiempos de control (`T0`, `T1` y los siguientes), mientras un decodificador interpreta el código de operación guardado en `IR`. A partir de esa información, la unidad de control activa las señales necesarias para completar cada instrucción como una secuencia ordenada de pasos.
 
 === Repertorio de instrucciones y ciclos
-// Indicaciones: Formato de 16 bits, grupos IRM, IRR e IES, ciclo de búsqueda/decodificación (`T0..T3`), direccionamiento directo/indirecto y ciclo de interrupción (`R = 1`).
+
+El repertorio de instrucciones define las operaciones que puede solicitar un programa y la forma en que se representan en bits. En la Computadora Básica, las instrucciones de referencia a memoria (IRM) incluyen un código de operación, un indicador de direccionamiento y un campo de dirección. Las instrucciones de referencia a registro (IRR) y de entrada/salida (IES) utilizan campos que identifican operaciones internas o comunicación con dispositivos. La unidad de control interpreta esa codificación para decidir qué acciones ejecutar.
+
+Toda instrucción atraviesa un ciclo de búsqueda y decodificación. Primero se consulta la dirección señalada por `PC` y se lleva la instrucción a `IR`; luego se incrementa `PC` y se interpreta el contenido de `IR`. Si se usa direccionamiento indirecto, se consulta memoria para obtener la dirección efectiva antes de ejecutar la operación. Finalmente, la unidad de control realiza las microoperaciones correspondientes. Esta secuencia permite que el procesador repita un procedimiento común para instrucciones distintas.
+
+La interrupción permite atender temporalmente un evento que requiere respuesta del procesador. Cuando existe una solicitud y las interrupciones están habilitadas, la unidad de control guarda el punto de ejecución necesario, transfiere el control a una rutina de servicio y, posteriormente, permite continuar el programa interrumpido. En la arquitectura clásica, el retorno utiliza una posición fija de memoria; esta característica se relaciona con la necesidad de estudiar mecanismos que permitan conservar varios retornos.
 
 == Pila por hardware
 
 === Política LIFO y puntero de pila
-// Indicaciones: Funcionamiento LIFO, función de `SP`, almacenamiento uniforme de datos (`AC`) y direcciones de retorno (`PC`), y regla de simetría entre inserción y extracción.
+
+La pila es una estructura de almacenamiento que sigue la política LIFO (Last In, First Out): el último elemento insertado es el primero que se retira. El registro puntero de pila, denominado `SP`, señala la posición superior. Una pila puede conservar datos temporales y direcciones de retorno. Por ejemplo, al llamar a una subrutina, el procesador puede guardar la dirección a la que debe volver y recuperarla cuando la rutina termina.
+
+Como los elementos se extraen en orden inverso al que fueron insertados, las operaciones de inserción y extracción deben mantenerse equilibradas. Si un procedimiento guarda datos temporales en la pila, debe retirarlos antes de recuperar la dirección de retorno. De lo contrario, el procesador podría tomar un dato como si fuera una dirección. Esta regla es importante para que las llamadas a procedimientos y las interrupciones restauren correctamente el estado de ejecución.
 
 === Memory Stack frente a Register Stack
-// Indicaciones: Comparativa técnica (fidelidad a CPUs comerciales, capacidad, aislamiento, uso del bus y `AR`, complejidad y detección de límites) y sustento de Morris Mano para adoptar Memory Stack.
+
+Una pila de registros almacena sus elementos en un conjunto de registros dedicado. Puede ofrecer accesos rápidos, pero su capacidad está limitada por la cantidad de registros disponibles. En cambio, una pila en memoria reserva una región de la memoria principal y usa `SP` para ubicar el elemento superior. Su capacidad puede ser mayor, aunque cada inserción o extracción requiere acceder a memoria. Estas alternativas representan distintos compromisos entre velocidad, capacidad y complejidad del hardware.
+
+En una pila ubicada en memoria, el espacio reservado debe delimitarse para evitar que sus datos sobrescriban instrucciones o variables del programa. También es necesario definir cómo cambia `SP` al insertar y retirar elementos, y qué ocurre cuando se alcanza el límite de capacidad. Estos aspectos son parte del diseño de una pila por hardware y se concretan para una arquitectura determinada en el apartado siguiente.
 
 #pagebreak()
 = Extensión microarquitectónica de pila
@@ -274,38 +295,67 @@ Ante estas limitaciones, la incorporación de un módulo de pila por hardware en
 == Diseño del hardware de pila
 
 === Organización en memoria y registro SP
-// Indicaciones: Región reservada en memoria principal, ancho de 12 bits para `SP`, estado inicial vacío `000h` y crecimiento descendente (decremento modular al apilar).
+
+La extensión incorpora `SP` como un registro de 12 bits para que pueda señalar cualquier posición de la memoria de 4096 palabras. Cuando la pila está vacía, su valor inicial es `000h`. La región de pila se ubica en la parte superior del espacio de direcciones y crece hacia direcciones menores: antes de escribir un elemento, `SP` se decrementa y la palabra se guarda en la nueva dirección. Al retirar un elemento, se lee la palabra apuntada y después se incrementa `SP`. El decrecimiento se realiza dentro del rango de 12 bits, por lo que desde `000h` el decremento modular conduce a `FFFh`, que es donde se coloca el primer elemento.
+
+Con el límite predeterminado `F00h`, las direcciones `F00h`–`FFFh` quedan reservadas para la pila. Esto proporciona una capacidad de 256 palabras de 16 bits. El límite puede configurarse, siempre dentro del espacio de direcciones válido, y su valor determina cuánta memoria se reserva. La definición de este intervalo permite que el procesador y el ensamblador detecten si el programa intenta ocupar espacio destinado a la pila.
 
 === Integración en el datapath
-// Indicaciones: Descarte de reutilizar `000` en `S2 S1 S0` o ampliar el selector del bus a 4 bits; conexión directa de `SP` hacia `AR` mediante multiplexor `2×1` de 12 bits controlado por `S_SP`.
+
+La incorporación de `SP` debe conservar el funcionamiento del bus común de Morris Mano. Por esta razón, la entrada `000` del selector `S2 S1 S0` permanece asociada al valor cero y el selector no se amplía a cuatro bits. Cambiar su ancho alteraría las combinaciones de selección ya utilizadas por los registros y la memoria, sin ser necesario para direccionar la pila.
+
+En su lugar, el camino hacia `AR` incluye un multiplexor de direcciones `2×1` y 12 bits. Una entrada recibe la dirección proveniente del bus y la otra recibe el valor de `SP`; la señal `S_SP` selecciona cuál de ellas se carga en `AR`. Después, `AR` direcciona la memoria de la forma habitual, mientras que el bus de datos conserva su ancho original de 16 bits. Esta separación permite reutilizar la memoria para la pila sin cambiar el selector del bus común.
 
 === Límites y detección de desbordamiento
-// Indicaciones: Reglas de detección de Stack Underflow (`SP = 000h` al desapilar) y Stack Overflow (frontera inferior configurable, por defecto `F00h`), con detención controlada del procesador.
+
+Para evitar accesos fuera de la región asignada, el módulo de pila verifica los límites antes de modificar `SP`. Si se intenta retirar un elemento cuando `SP = 000h`, la pila está vacía y se produce un error de `Stack Underflow`. Si, antes de insertar, `SP` ya alcanzó el límite inferior configurado, se produce un error de `Stack Overflow`. Con el valor predeterminado `F00h`, la región permite almacenar 256 palabras; una inserción adicional no se escribe fuera de ella.
+
+Estos diagnósticos se representan mediante variantes específicas de `ErrorNucleo` y se propagan hasta la interfaz. Cuando un error ocurre durante un pulso de ejecución, la CPU detiene su avance y presenta el motivo del fallo. De manera complementaria, el ensamblador advierte si el programa invade el intervalo reservado para la pila. Así, la prevención se realiza tanto al distribuir el programa como al ejecutar operaciones de pila.
 
 == Extensión del repertorio de instrucciones
 
 === Codificación de instrucciones de pila
-// Indicaciones: Definición de mnemónicos y códigos de 16 bits: `PSH` (`F008h`), `POP` (`F004h`), `RET` (`F002h`) y `BSS` (`F001h`, 2 palabras).
+
+Para utilizar la pila desde un programa, el repertorio se amplía con cuatro instrucciones. `PSH` tiene el código `F008h` y guarda el contenido de `AC`; `POP`, codificada como `F004h`, recupera en `AC` la palabra superior; `RET`, con código `F002h`, recupera la dirección de retorno hacia `PC`; y `BSS`, identificada por `F001h`, realiza una llamada a subrutina mediante una instrucción de dos palabras. En `BSS`, la primera palabra contiene el código de operación y la segunda contiene la dirección de destino de 12 bits.
+
+El significado de estas instrucciones conserva una distinción importante: `PSH` y `POP` se emplean para preservar datos del acumulador, mientras `BSS` y `RET` administran el retorno de una subrutina. Esta separación permite que el programa guarde temporalmente un valor de `AC` sin confundirlo con la dirección que debe recuperar `RET`.
 
 === Secuencias RTL y compatibilidad
-// Indicaciones: Microoperaciones paso a paso en tiempos `T0..T15` para las cuatro instrucciones y preservación de compatibilidad con el repertorio base (incluida `BSA`).
+
+Después del ciclo común de búsqueda y decodificación, la unidad de control ejecuta las microoperaciones de cada instrucción. En `PSH`, primero se decrementa `SP`; a continuación, el nuevo valor se transfiere a `AR` y se escribe en memoria el contenido de `AC`. En `POP`, la palabra situada en la dirección de `SP` se lee hacia `DR`; después se carga en `AC` y se incrementa `SP`. `RET` lee la palabra superior directamente como dirección de retorno, la carga en `PC` y luego incrementa `SP`.
+
+`BSS` requiere una secuencia adicional porque debe leer su segunda palabra antes de transferir el control. La dirección de destino se guarda temporalmente en `TR` y `PC` avanza para señalar la instrucción posterior al operando. Luego se decrementa `SP`, se carga el nuevo tope en `AR` y se escribe allí el valor actualizado de `PC`. Finalmente, se transfiere el destino de `TR` a `PC`. De esta manera, cuando la subrutina ejecuta `RET`, el valor superior de la pila apunta a la continuación de la llamada.
+
+La nueva secuencia convive con el repertorio original; en particular, `BSA` permanece disponible para los programas que utilizan el mecanismo clásico. Para anidar llamadas con `BSS`, cada invocación debe conservar su retorno y cada rutina debe restaurar primero los datos temporales que haya apilado. El mismo principio permite organizar llamadas recursivas, siempre que todas las rutas de ejecución mantengan equilibrados los valores de la pila.
+
+El modo de interrupción con pila también conserva el valor de `PC` en memoria dinámica en vez de utilizar exclusivamente la celda fija del mecanismo clásico. La CPU deshabilita las interrupciones al entrar al servicio, por lo que el anidamiento de interrupciones no es automático: la rutina tendría que habilitarlas expresamente si el programa requiere ese comportamiento.
 
 #pagebreak()
 = Arquitectura e implementación de NewMand.rs
 
-== Arquitectura de capas y stack tecnológico
-// Indicaciones: Desacoplamiento núcleo-interfaz (`crates/core`, `crates/asm`, `tauri/`, `gui/`) y justificación del stack (Rust, Tauri v2, React 19 + TypeScript, Tailwind CSS v4, `serde` + `ron`, `thiserror`).
-
 == Núcleo de simulación
 
 === Datapath, Unidad de Control y evaluador combinacional
-// Indicaciones: Implementación en Rust puro (`crates/core`) de compuertas lógicas, evaluación combinacional en vivo (`Pin IN`/`Pin OUT`, `AND`, `OR`, `NOT`, `XOR`, `NAND`, `NOR`), registros, bus común, ALU, módulo `Stack`/`SP` y Unidad de Control.
+
+En `crates/core`, el comportamiento de la computadora se expresa como operaciones sobre su estado interno, sin depender de React ni de Tauri. La CPU integra memoria de 4096 palabras de 16 bits, registros de datos y direcciones, flip-flops de apoyo, bus común, ALU, contador de secuencia y unidad de control. Cada pulso procesa la microoperación correspondiente y actualiza los registros y señales implicados; cuando se solicita avanzar una instrucción, se repiten los pulsos hasta terminar su secuencia.
+
+El mismo núcleo incluye un evaluador para los circuitos del lienzo. Las conexiones guardan el nodo de origen, el puerto de salida, el nodo de destino y el puerto de entrada. Esta identificación permite que varios cables lleguen a diferentes entradas de un componente y que una salida se distribuya a otros nodos. Las compuertas `AND`, `OR`, `NOT`, `XOR`, `NAND` y `NOR`, junto con los pines `Pin IN` y `Pin OUT`, se evalúan como señales booleanas. El resultado se propaga por las dependencias del circuito; si se detecta un ciclo combinacional o una compuerta sin ninguna entrada conectada, el evaluador devuelve un error en lugar de presentar ese circuito como válido.
+
+Además de las compuertas básicas, el evaluador contiene componentes combinacionales y secuenciales como multiplexores, demultiplexores, codificadores, decodificadores, sumadores, latches, flip-flops, registros y contadores. Las señales elementales son de un bit. Los componentes de cuatro bits exponen varios puertos de un bit, de modo que cada posición puede conectarse y observarse individualmente. Los componentes secuenciales mantienen un estado entre evaluaciones y lo actualizan de acuerdo con sus entradas de control y los flancos de reloj del modelo. La simulación representa lógica digital ideal, sin retardos de propagación ni niveles eléctricos analógicos.
+
+El módulo `Stack` administra las inserciones y extracciones sobre la memoria, y el registro `SP` permite ubicar el tope de esa región. El datapath incorpora una selección dedicada para cargar `SP` en `AR`, sin modificar los tres bits que seleccionan las fuentes del bus común. De esta forma, la pila se integra con la memoria ya existente y comparte con el resto de la CPU la detección de direcciones y errores.
 
 === Persistencia en formato .ron
-// Indicaciones: Esquema de serialización y deserialización (`serde` + `ron`) para circuitos, coordenadas, conexiones y memoria inicial (`examples/`).
+
+Para conservar diseños entre sesiones, el proyecto define sus estructuras de persistencia con Serde y las representa en formato RON. El esquema incluye los nodos del circuito, con sus identificadores, tipos, etiquetas y coordenadas; las conexiones, con sus extremos y puertos; y las definiciones internas de componentes reutilizables. Un archivo de simulación puede incorporar también parámetros iniciales de la computadora y una lista de palabras de memoria. RON ofrece una representación textual que permite inspeccionar los datos y volver a cargarlos en estructuras tipadas (Serde Project, s. f.; RON Project, s. f.).
+
+El guardado del circuito conserva el diseño y las conexiones identificadas por puerto, lo cual es necesario para reconstruir correctamente componentes con varias entradas o salidas. No equivale, sin embargo, a una captura completa de la ejecución del lienzo: los valores temporales de latches, flip-flops y contadores no se guardan. Además, el esquema tiene un campo para `sp_inicial`, pero el constructor actual de la CPU no lo aplica al cargar el archivo; la pila vuelve a su estado vacío mientras se restablecen PC, límite de pila, modo de interrupción y memoria. Esta distinción evita asumir que abrir un RON recupera todo el estado dinámico anterior.
 
 === Contratos de estado y manejo de errores
-// Indicaciones: Definición de `EstadoSimulacion` y del enum tipado `ErrorNucleo` (Stack Overflow, Stack Underflow, contención de bus, dirección inválida) serializados hacia la interfaz.
+
+La comunicación entre el núcleo y la interfaz requiere contratos de datos estables. `EstadoSimulacion` reúne los valores que deben mostrarse después de una operación: registros, `SP`, flip-flops de apoyo, contador `SC`, selección y valor del bus, señales de memoria, ciclos transcurridos y contenido de memoria. La interfaz representa esta respuesta en los paneles de depuración sin volver a calcular las microoperaciones.
+
+Los fallos se expresan mediante variantes de `ErrorNucleo`, entre ellas dirección inválida, selector de bus inválido, contención de fuentes, conflicto de acceso a memoria, controles de registro en conflicto, límite de pila inválido, `Stack Overflow`, `Stack Underflow`, instrucción desconocida, CPU detenida, ciclo combinacional y circuito inválido. Al conservar el tipo del error y su mensaje, la capa de interfaz puede explicar qué condición impidió continuar y resaltar el problema correspondiente.
 
 == Ensamblador e intérprete hexadecimal
 
@@ -434,13 +484,26 @@ Para que la retroalimentación en el IDE sea inmediata durante la edición, el p
 == Puente IPC e interfaz gráfica
 
 === Comunicación concurrente en Tauri
-// Indicaciones: Comandos IPC en `tauri/` (`step_clock`, `reset`, `load_program`, `save_circuit`, `load_circuit`, ensamblado) con estado protegido por `Mutex` y propagación tipada de errores.
+
+Una vez separado el núcleo de la interfaz, Tauri comunica ambos procesos mediante comandos IPC. La interfaz TypeScript envía una solicitud con `invoke`; el comando registrado en `tauri/src/main.rs` recibe sus argumentos, ejecuta la operación en Rust y devuelve una respuesta serializable. En este proyecto, `step_clock` avanza un pulso, `step_instruction` completa la instrucción actual, `get_state` consulta el estado, `reset` restablece la CPU, `load_program` carga palabras en memoria, y los comandos de ensamblado validan o compilan el código antes de cargarlo. Para los circuitos se exponen operaciones de evaluación, carga y guardado.
+
+La sesión compartida mantiene la CPU, la configuración inicial y el circuito activo dentro de un estado administrado por Tauri. Ese estado está protegido por `Mutex`: cada comando adquiere el bloqueo antes de consultar o modificar la sesión y lo libera al finalizar. Así se evita que dos solicitudes cambien simultáneamente los registros o la memoria. Los resultados se devuelven como estructuras serializables, por ejemplo `EstadoSimulacion` o `ResultadoCircuito`; los fallos conservan sus variantes tipadas para que la interfaz muestre un diagnóstico comprensible. El puente se basa en solicitudes y respuestas serializadas, que es el mecanismo de comandos documentado por Tauri (Tauri, s. f.).
+
+El guardado y la apertura de archivos también cruzan este límite. La interfaz convierte el grafo a las estructuras de circuito, incluyendo el puerto de origen y destino de cada conexión, y el comando Rust serializa el archivo RON. En Windows, los comandos de diálogo nativo solicitan una ruta al sistema operativo y escriben o leen el contenido seleccionado. En otros sistemas, la implementación actual del diálogo nativo devuelve un error; por ello, esa capacidad debe entenderse dentro del alcance de plataforma disponible.
 
 === Lienzo interactivo de circuitos
-// Indicaciones: Implementación con `@xyflow/react`: Modo Edición y Modo Interacción, símbolos ANSI, navegación jerárquica por subcircuitos (`Bus16Bits`, `UndCtrl`, `BusqDec` hasta nivel de compuertas lógicas), control de frecuencia de reloj (`0.25 Hz`–`2048.0 kHz`), deshacer (`Ctrl + Z`), temas claro/oscuro (Blueprint Académico) y resaltado visual de errores.
+
+La vista de lienzo se construye con `@xyflow/react` y presenta los componentes como nodos conectables. En Modo Edición se colocan, seleccionan, mueven y conectan los elementos; en Modo Interacción se cambian las entradas y se observa la propagación de las señales. Los puertos visibles permiten distinguir la salida de un nodo y cada entrada de destino, mientras los símbolos de las compuertas y los componentes mantienen una representación propia dentro del grafo. La biblioteca aporta la base de interacción de nodos y conexiones sobre la que se construye esta vista personalizada (React Flow, s. f.).
+
+El modo Computadora complementa el diseño libre con una representación jerárquica de bloques. La navegación permite inspeccionar la unidad de control y su bloque `BusqDec`, el `Bus16Bits`, la ALU, la memoria y los registros; algunos bloques pueden desplegarse en subcircuitos de menor nivel hasta observar sus compuertas. Esta vista ayuda a relacionar el diagrama global con los componentes internos. En paralelo, el control de frecuencia del reloj permite seleccionar valores desde 0.25 Hz hasta 2048.0 kHz; el lienzo también incluye deshacer con `Ctrl + Z`, temas claro y oscuro de estilo Blueprint Académico y avisos visuales cuando el evaluador informa un circuito inválido.
 
 === Paneles de depuración e IDE
-// Indicaciones: Panel derecho con tres pestañas: Registros (con indicadores luminosos de Flip-flops de apoyo), Memoria (cuadrícula `16×256` con zona de pila integrada, marcadores de `AR`/`PC`/`SP`/límite y carga de imagen o manual) e IDE (CodeMirror 6 con acciones Ensamblar e Instrucción).
+
+Para acompañar la ejecución, el panel lateral reúne tres vistas de consulta. La pestaña Registros muestra `AC`, `DR`, `AR`, `IR`, `PC`, `TR`, `SP`, `INPR` y `OUTR` en su ancho correspondiente, junto con indicadores para los flip-flops de apoyo. De esta manera, el valor numérico de cada registro puede relacionarse con las señales de control activas.
+
+La pestaña Memoria representa las 4096 palabras en una cuadrícula de 16 filas por 256 columnas. La zona reservada para la pila se distingue del resto y la vista marca las posiciones señaladas por `AR`, `PC` y `SP`, además del límite de pila. El panel permite cargar valores hexadecimales y editar manualmente una celda, con una acción para deshacer cambios. Estos indicadores permiten observar si la ejecución o el programa están utilizando la región esperada.
+
+Por último, la pestaña IDE integra CodeMirror 6 para editar programas de ensamblador y presenta acciones para revisar, ensamblar y cargar el programa, así como avanzar instrucciones. El editor ofrece numeración de líneas, plegado y resaltado de la línea activa; sus diagnósticos se complementan con los errores, advertencias, símbolos y datos devueltos por el ensamblador. CodeMirror está diseñado como un editor modular que incorpora estas capacidades mediante extensiones (CodeMirror, s. f.).
 
 #pagebreak()
 = Pruebas y validación
@@ -465,7 +528,34 @@ Recomendaciones y trabajo futuro
 
 #pagebreak()
 = Referencias bibliográficas
-// Indicaciones: Fuentes en formato APA con sangría francesa (Morris Mano, documentación oficial de Rust, Tauri, React Flow, CodeMirror y referencias técnicas usadas).
+
+#hang[
+CodeMirror. (s. f.). _Reference manual_. #link("https://codemirror.net/docs/ref/")[https://codemirror.net/docs/ref/]
+]
+
+#hang[
+Mano, M. M. (1993). _Computer system architecture_ (3.ª ed.). Prentice Hall.
+]
+
+#hang[
+React Flow. (s. f.). _Adding interactivity_. #link("https://reactflow.dev/learn/concepts/adding-interactivity")[https://reactflow.dev/learn/concepts/adding-interactivity]
+]
+
+#hang[
+RON Project. (s. f.). _Rusty Object Notation_. #link("https://github.com/ron-rs/ron")[https://github.com/ron-rs/ron]
+]
+
+#hang[
+Rust Project. (s. f.). _The Rust programming language_. #link("https://doc.rust-lang.org/book/")[https://doc.rust-lang.org/book/]
+]
+
+#hang[
+Serde Project. (s. f.). _Data formats_. #link("https://serde.rs/data-format.html")[https://serde.rs/data-format.html]
+]
+
+#hang[
+Tauri. (s. f.). _Inter-process communication_. #link("https://v2.tauri.app/concept/inter-process-communication/")[https://v2.tauri.app/concept/inter-process-communication/]
+]
 
 #pagebreak()
 = Anexos
